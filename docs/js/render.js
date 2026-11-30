@@ -140,6 +140,7 @@ function engancharPartes(vista) {
   if (vista === "cosechas") prepararCierres();
   if (vista === "stock") { engancharAgotados(); engancharModoStock(); prepararResumenStock(); }
   if (vista === "plan") { prepararEdicionCultivos(); if (recalcularSerie) recalcularSerie(); }
+  if (vista === "configuracion") prepararEquipo();
 }
 
 // Lo último que se dibujó, para no redibujar si lo que llega da lo mismo.
@@ -377,7 +378,8 @@ function prepararComunes() {
       e.preventDefault();
       const codigo = fc.codigo.value.trim().toUpperCase();
       const persona = fc.persona.value.trim();
-      if (!codigo || !persona) return aviso("Completá el código y tu nombre.", true);
+      // El nombre puede ir vacío: el servicio usa el de la invitación (30/11).
+      if (!codigo) return aviso("Escribí el código.", true);
       if (!navigator.onLine) return aviso("Para activar el teléfono hace falta señal.", true);
 
       const boton = fc.querySelector("button");
@@ -391,8 +393,10 @@ function prepararComunes() {
           boton.textContent = "Activar este teléfono";
           return;
         }
-        escribir(LS.nombre, persona);
-        aviso(`¡Listo, ${persona}! Este teléfono ya puede cargar ✓`);
+        // El nombre que guardó el servicio, que puede no ser el escrito.
+        const quien = d.persona || persona;
+        escribir(LS.nombre, quien);
+        aviso(`¡Listo, ${quien}! Este teléfono ya puede cargar ✓`);
         configConfirmada = false;
         escribir(LS.configLeida, false);
         await traerConfig();

@@ -516,6 +516,28 @@ actividad salía de una lista global sin relación con él, así que hay registr
 viejos con combinaciones imposibles. **No son un error del código de hoy**: el
 formulario actual no puede producirlas.
 
+## El equipo: un solo lugar (30/11)
+
+- **La hoja «Equipo» de la planilla de accesos es la fuente** de quién
+  trabaja en cada chacra: Nombre · Chacra · Rol · Admin · Ve todas las
+  cuentas · Tarifa · Activo. Rol es texto libre e informativo; Admin, Ve
+  cuentas y Activo se leen como sí si empiezan con S (Activo vacío = sí).
+- **Administradores por chacra** (`esAdminDeChacra`, por la credencial del
+  teléfono; la propiedad `ADMINS` queda de respaldo). Ven la pantalla Equipo
+  en Configuración (`js/equipo.js`): alta, rol y permisos, baja, código.
+- Los desplegables de «quién» salen de `CFG.equipo` (nombre y rol de los
+  activos, **sin tarifas**). Las tarifas viajan solo por `?equipo=1`, a los
+  admins, y la app no las guarda en el teléfono.
+- **El nombre de un teléfono sale de la invitación**, no de lo que se escribe
+  al activar («Luna pc», «Lucas» por «Luqui»). El nombre no se renombra:
+  sigue siendo la llave entre las planillas.
+- `puedeVerTodasLasCuentas` mira la casilla de Equipo y, en la transición,
+  también `CUENTAS_VEN_TODO`.
+- La tarifa de Equipo **todavía no llega a bioma-db**: sale de `Config` de la
+  planilla de horas, y los aumentos van con fecha en «Cambios de tarifa»
+  (si no, se recalcula la temporada). Automatizarlo es la etapa 3
+  (`PENDIENTES.md`, punto 00).
+
 ## Acceso: cómo sabe quién es cada teléfono
 
 - Cada persona canjea **una vez** un código de invitación y su teléfono guarda

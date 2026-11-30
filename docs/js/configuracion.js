@@ -132,9 +132,12 @@ function prepararConfiguracion() {
     guardarConfig({ areas: lista }, `${nombre} agregada ✓`);
   };
 
-  // ---- integrantes
+  // ---- el equipo (30/11): la pantalla de los administradores, en equipo.js
+  prepararEquipo();
+
+  // ---- integrantes (la tarjeta de antes, si la chacra no tiene equipo)
   const fInt = $("#form-integrante");
-  fInt.onsubmit = (e) => {
+  if (fInt) fInt.onsubmit = (e) => {
     e.preventDefault();
     const nombre = fInt.nombre.value.trim();
     if (!nombre) return;

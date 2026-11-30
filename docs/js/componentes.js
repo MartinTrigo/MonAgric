@@ -465,9 +465,9 @@ function tarjetaCanje() {
       <input type="text" name="codigo" autocomplete="off" autocapitalize="characters"
              spellcheck="false" placeholder="Ej: TICA-4F2K" required>
 
-      <label>Tu nombre</label>
+      <label>Tu nombre <small>(si el código ya trae tu nombre, se usa ese)</small></label>
       <input type="text" name="persona" autocomplete="off" maxlength="40"
-             placeholder="Ej: Luna" required>
+             placeholder="Ej: Luna">
 
       <button class="principal">Activar este teléfono</button>
     </form>

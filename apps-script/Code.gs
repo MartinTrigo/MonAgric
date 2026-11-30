@@ -315,8 +315,26 @@ function canjearInvitacion(chacra, codigo, persona, dispositivo) {
         return rechazo("Ese código ya se usó en otro teléfono.");
       }
 
+      // El nombre lo pone quien genero el codigo ("Para quién"), no lo que se
+      // escribe al activar: asi quedaron "Luna pc" y "Lucas" por "Luqui", y con
+      // otro nombre los permisos y la cuenta de sueldos no la reconocen (30/11).
+      // Un codigo viejo sin nombre usa el escrito, pero si la chacra ya tiene
+      // su equipo cargado tiene que ser alguien de ahi.
+      var quien = String(filas[i][2] || "").trim() || String(persona || "").trim();
+      if (!quien) return rechazo("Escribí tu nombre.");
+      try {
+        var equipo = leerEquipo_(chacra);
+        if (equipo.length) {
+          var delEquipo = deEquipo_(chacra, quien);
+          if (!delEquipo || !delEquipo.activo) {
+            return rechazo("«" + quien + "» no está en el equipo de esta chacra. " +
+                           "Pedile a un administrador que te sume.");
+          }
+          quien = delEquipo.nombre;   // escrito como en el equipo
+        }
+      } catch (e) { /* sin hoja Equipo: como antes */ }
+
       var credencial = alAzar(8) + "-" + alAzar(8) + "-" + alAzar(8);
-      var quien = persona || String(filas[i][2] || "");
       registrarDispositivo(chacra, dispositivo, quien, credencial);
 
       var fila = i + 2;
@@ -519,10 +537,23 @@ function equipoParaAdmin(chacra) {
       });
   }
 
+  // Los codigos generados que nadie activo todavia, por persona.
+  var libres = {};
+  var inv = SpreadsheetApp.openById(PLANILLA_ACCESOS_ID).getSheetByName("Invitaciones");
+  if (inv && inv.getLastRow() >= 2) {
+    inv.getRange(2, 1, inv.getLastRow() - 1, INVITACIONES_ENCABEZADOS.length).getValues()
+      .forEach(function (f) {
+        if (String(f[1] || "").toLowerCase() !== chacra) return;
+        if (String(f[3] || "").toLowerCase() === "usado" || !f[0] || !f[2]) return;
+        (libres[claveNombre(f[2])] = libres[claveNombre(f[2])] || []).push(String(f[0]));
+      });
+  }
+
   var lista = equipo.map(function (m) {
     var t = telefonos[claveNombre(m.nombre)] || { activos: 0, ultima: "" };
     var fila = { nombre: m.nombre, rol: m.rol, admin: m.admin, ve_todo: m.ve_todo,
-                 activo: m.activo, telefonos: t.activos, ultima_actividad: t.ultima };
+                 activo: m.activo, telefonos: t.activos, ultima_actividad: t.ultima,
+                 codigos: libres[claveNombre(m.nombre)] || [] };
     if (conTarifa) fila.tarifa = m.tarifa;
     return fila;
   });
@@ -648,6 +679,124 @@ function prepararEquipo() {
   return texto;
 }
 
+// Lo que cambia un administrador desde la pantalla Equipo (etapa 2, 30/11).
+//   { accion: "alta",   nombre, rol, admin, ve_todo, tarifa }
+//   { accion: "cambio", nombre, rol, admin, ve_todo }
+//   { accion: "baja",   nombre }      Activo NO y sus telefonos dados de baja
+//   { accion: "reactivar", nombre }   Activo SÍ (los telefonos, con codigo nuevo)
+// El nombre no se cambia: hoy es la llave entre las planillas. La tarifa se
+// anota en el alta pero todavia NO llega a la planilla de horas (etapa 3):
+// hasta entonces la respuesta lo recuerda.
+function cambiarEquipo(chacra, c, quienCambia) {
+  chacra = String(chacra || "").toLowerCase();
+  c = c || {};
+  var nombre = String(c.nombre || "").trim().replace(/\s+/g, " ");
+  if (!nombre) return { ok: false, error: "Falta el nombre." };
+  if (nombre.length > 40) return { ok: false, error: "El nombre es demasiado largo." };
+  if (/^(trabajador|operador|encargado|integrante|persona|nombre)\s*\d+$/i.test(nombre)) {
+    return { ok: false, error: "Poné el nombre de la persona, no «" + nombre + "»." };
+  }
+  var conTarifa = chacra === CHACRA_CON_HORAS_APARTE;
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var hoja = hojaAccesos("Equipo", EQUIPO_ENCABEZADOS);
+    var n = Math.max(hoja.getLastRow() - 1, 0);
+    var filas = n ? hoja.getRange(2, 1, n, EQUIPO_ENCABEZADOS.length).getValues() : [];
+    var fila = -1;
+    for (var i = 0; i < filas.length; i++) {
+      if (String(filas[i][1] || "").trim().toLowerCase() === chacra &&
+          claveNombre(filas[i][0]) === claveNombre(nombre)) { fila = i; break; }
+    }
+    var si = function (v) { return v ? "SÍ" : ""; };
+    var aviso = "";
+
+    if (c.accion === "alta") {
+      if (fila > -1) {
+        return { ok: false, error: filas[fila][0] + " ya está en el equipo" +
+                 (siNo_(filas[fila][6]) || filas[fila][6] === "" ? "." : ", dado de baja: reactivalo.") };
+      }
+      var tarifa = conTarifa ? Number(c.tarifa) || 0 : "";
+      if (conTarifa && !(tarifa > 0)) {
+        return { ok: false, error: "En esta chacra hace falta la tarifa por hora: sin ella, " +
+                 "las horas se pagarían a $10.000 sin avisar." };
+      }
+      hoja.appendRow([nombre, chacra, String(c.rol || "").trim(), si(c.admin), si(c.ve_todo),
+                      tarifa, "SÍ", new Date(), quienCambia || ""]);
+      if (conTarifa) {
+        aviso = "Falta anotar a " + nombre + " con $" + tarifa +
+                " en Config de la planilla de horas: todavía no se hace solo.";
+      }
+    } else {
+      if (fila < 0) return { ok: false, error: nombre + " no está en el equipo." };
+      var r = fila + 2;
+      if (c.accion === "cambio") {
+        hoja.getRange(r, 3, 1, 3).setValues([[String(c.rol || "").trim(), si(c.admin), si(c.ve_todo)]]);
+      } else if (c.accion === "baja") {
+        // Nadie se saca a si mismo de administrador por error dandose de baja.
+        if (claveNombre(nombre) === claveNombre(quienCambia)) {
+          return { ok: false, error: "No te podés dar de baja a vos mismo." };
+        }
+        hoja.getRange(r, 7).setValue("NO");
+        var bajados = darDeBajaTelefonos_(chacra, nombre);
+        aviso = bajados ? plural_(bajados, "teléfono dejó", "teléfonos dejaron") +
+                          " de poder cargar." : "";
+      } else if (c.accion === "reactivar") {
+        hoja.getRange(r, 7).setValue("SÍ");
+        aviso = "Sus teléfonos viejos siguen de baja: generale un código nuevo.";
+      } else {
+        return { ok: false, error: "No sé hacer «" + c.accion + "»." };
+      }
+      hoja.getRange(r, 8, 1, 2).setValues([[new Date(), quienCambia || ""]]);
+    }
+    olvidarEquipo_(chacra);
+    return { ok: true, aviso: aviso };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function plural_(n, uno, varios) { return n + " " + (n === 1 ? uno : varios); }
+
+// Los telefonos de esa persona en esa chacra quedan en NO, y se olvida su
+// acceso recordado para que la baja corra en el acto y no a los dos minutos.
+function darDeBajaTelefonos_(chacra, nombre) {
+  var hoja = SpreadsheetApp.openById(PLANILLA_ACCESOS_ID).getSheetByName("Dispositivos");
+  if (!hoja || hoja.getLastRow() < 2) return 0;
+  var filas = hoja.getRange(2, 1, hoja.getLastRow() - 1, DISPOSITIVOS_ENCABEZADOS.length).getValues();
+  var cache = CacheService.getScriptCache();
+  var n = 0;
+  for (var i = 0; i < filas.length; i++) {
+    if (String(filas[i][1] || "").toLowerCase() !== chacra) continue;
+    if (claveNombre(filas[i][2]) !== claveNombre(nombre) || !siNo_(filas[i][3])) continue;
+    hoja.getRange(i + 2, 4).setValue("NO");
+    if (filas[i][7]) cache.remove("acceso_" + String(filas[i][7]).slice(0, 40) + "_" + chacra);
+    n++;
+  }
+  return n;
+}
+
+// Un codigo de invitacion para alguien del equipo: va a la hoja Invitaciones
+// con su nombre en "Para quién", que es el que queda al activar. Mismo formato
+// que tools/crear_invitaciones.py (TICA-4F2K).
+function nuevoCodigo(chacra, nombre, quienCambia) {
+  chacra = String(chacra || "").toLowerCase();
+  var m = deEquipo_(chacra, nombre);
+  if (!m) return { ok: false, error: "«" + nombre + "» no está en el equipo." };
+  if (!m.activo) return { ok: false, error: m.nombre + " está dado de baja: reactivalo primero." };
+  var codigo = chacra.toUpperCase().slice(0, 5) + "-" + alAzar(4);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    hojaAccesos("Invitaciones", INVITACIONES_ENCABEZADOS)
+      .appendRow([codigo, chacra, m.nombre, "Libre", new Date(), "", ""]);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, codigo: codigo, nombre: m.nombre };
+}
+
 // ---------- A que planilla escribe cada chacra ----------
 
 function planillaDe(chacra) {
@@ -724,7 +873,8 @@ function atender(p) {
   // de escritorio, que no tienen un telefono asociado.
   if (p.config || p.resumen || p.tareas || p.ranking || p.ultimos || p.micuenta
       || p.catalogo || p.almacigos || p.ficha || p.generaciones || p.columnas || p.stock
-      || p.seguimiento || p.versiones || p.temporada || p.equipo) {
+      || p.seguimiento || p.versiones || p.temporada || p.equipo || p.equipo_cambio
+      || p.nuevocodigo) {
     var permiso = esAdmin(p.clave) ? { ok: true }
                                    : permitido(chacra, p.credencial, p.dispositivo);
     if (!permiso.ok) return respuesta(permiso);
@@ -745,9 +895,19 @@ function atender(p) {
 
     // El equipo completo, con telefonos y tarifas (30/11): solo para los
     // administradores de esa chacra. Quien es admin sale de la credencial.
-    if (p.equipo) {
+    // Cambiarlo y generar codigos tambien: van en el acto, no por la cola,
+    // porque quien da el alta necesita ver el codigo para pasarlo.
+    if (p.equipo || p.equipo_cambio || p.nuevocodigo) {
       if (!esAdmin(p.clave) && !esAdminDeChacra(chacra, permiso.persona)) {
-        return respuesta(rechazo("El equipo lo ven solo los administradores de la chacra."));
+        return respuesta(rechazo("El equipo lo manejan solo los administradores de la chacra."));
+      }
+      var quienCambia = permiso.persona || (esAdmin(p.clave) ? "clave admin" : "");
+      if (p.nuevocodigo) return respuesta(nuevoCodigo(chacra, p.nuevocodigo, quienCambia));
+      if (p.equipo_cambio) {
+        var cambio;
+        try { cambio = JSON.parse(p.equipo_cambio); }
+        catch (e) { return respuesta({ ok: false, error: "El cambio llegó mal escrito." }); }
+        return respuesta(cambiarEquipo(chacra, cambio, quienCambia));
       }
       if (p.refrescar) olvidarEquipo_(chacra);
       return respuesta(equipoParaAdmin(chacra));
@@ -804,6 +964,9 @@ function atender(p) {
         }
       } catch (e) { cfg.equipo_error = String(e).slice(0, 200); }
       cfg.es_admin = esAdmin(p.clave) || esAdminDeChacra(chacra, permiso.persona);
+      // Sabe dar altas, bajas y codigos (?equipo_cambio, ?nuevocodigo; 30/11).
+      // Sin esto la app no muestra la pantalla Equipo.
+      cfg.equipo_pantalla = true;
       // Este servicio sabe corregir y borrar registros. La app muestra los
       // botones solo si lo dice: contra una version anterior quedarian en la
       // cola, fallando para siempre.

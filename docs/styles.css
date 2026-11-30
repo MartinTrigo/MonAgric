@@ -2031,3 +2031,29 @@ h3.subtitulo { font-size: .86rem; color: var(--sage-dark); margin: 14px 0 4px; }
 }
 /* Lo que vino de la foto se marca, para revisarlo antes de guardar. */
 .renglon-pizarra.leido { background: var(--amber-suave, var(--sage-suave)); }
+
+/* ---- Equipo (30/11, js/equipo.js) ---- */
+label.casilla {
+  display: flex; align-items: center; gap: 8px; font-weight: 400;
+  color: var(--texto); margin: 8px 0;
+}
+label.casilla input { width: auto; margin: 0; flex: none; }
+label.casilla small { color: var(--tenue); }
+details.miembro { border-top: 1px solid var(--linea); padding: 8px 0; }
+details.miembro > summary { cursor: pointer; list-style: none; }
+details.miembro > summary::-webkit-details-marker { display: none; }
+details.miembro .detalle small { color: var(--tenue); font-weight: 400; }
+details.miembro.de-baja .detalle { color: var(--tenue); }
+details.miembro[open] > summary { margin-bottom: 6px; }
+.form-miembro { background: var(--sage-suave); border-radius: 10px; padding: 4px 12px 12px; }
+.form-miembro .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.codigo-recien {
+  background: var(--sage-suave); border: 1px solid var(--sage-light);
+  border-radius: 12px; padding: 12px; margin: 8px 0 12px;
+}
+.codigo-recien button { margin-right: 6px; }
+.codigo-grande {
+  font-size: 1.7rem; font-weight: 800; letter-spacing: .08em;
+  color: var(--sage-dark); margin: 4px 0; user-select: all;
+}
+.aviso-error { color: var(--peligro); }

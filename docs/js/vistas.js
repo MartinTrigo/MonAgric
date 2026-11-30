@@ -772,7 +772,7 @@ const plantillas = {
       </form>
     </div>
 
-    <div class="tarjeta">
+    ${tarjetaEquipo() ?? `<div class="tarjeta">
       <h2>Quiénes trabajan <small>${equipo.length}</small></h2>
       <div class="chips-nombres" id="lista-integrantes">
         ${equipo.length ? equipo.map((n) => `<span class="chip-nombre">${esc(n)}
@@ -785,7 +785,7 @@ const plantillas = {
         <input type="text" name="nombre" maxlength="40" placeholder="Ej: Marto" required>
         <button class="secundario">Agregar</button>
       </form>
-    </div>
+    </div>`}
 
     <div class="tarjeta">
       <h2>Áreas de trabajo <small>${areas().length}</small></h2>

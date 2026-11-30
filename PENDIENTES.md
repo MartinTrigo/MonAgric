@@ -709,9 +709,27 @@ o se incorpora, y que el resumen lo cuente aparte.
 
 ## Lo próximo, en orden
 
-### 00. El equipo en un solo lugar (decidido el 30/11) · etapa 1 escrita
+### 00. El equipo en un solo lugar (decidido el 30/11) · etapas 1 y 2 hechas
 
-**Etapa 1, en el código (30/11), falta implementarla.** Probada con planillas
+**Etapa 2 (30/11, v106): la pantalla Equipo.** En Configuración, solo para
+admins (`js/equipo.js`): lista con rol, permisos, tarifa, teléfonos, última
+actividad y códigos sin usar; alta (en Tica pide tarifa), cambio de rol y
+permisos, baja (apaga sus teléfonos en el acto), reactivar y código nuevo
+(con «Copiar mensaje» para WhatsApp). Va en el acto por `?equipo_cambio=` y
+`?nuevocodigo=`, no por la cola. Quien no es admin ve la lista sin poder
+tocarla. Los desplegables de «quién» salen de `CFG.equipo`. **Al activar un
+teléfono el nombre sale de la invitación** («Para quién»); un código viejo
+sin nombre exige un nombre que esté en el equipo. Probado: 41 pruebas del
+servidor con planillas simuladas y la pantalla en el navegador con un
+servicio falso; `pruebas.html` en verde (156). **Falta: pegar `Code.gs` y
+Nueva versión.** Hasta entonces la app nueva muestra la lista sin la
+pantalla de admin (le falta `cfg.equipo_pantalla`).
+
+Etapa 3 (la tarifa llega sola a Config y a «Cambios de tarifa») y etapa 4
+(limpieza) siguen pendientes. Para la 3, antes mirar cómo está armada la hoja
+Config de la planilla de horas (tiene fórmulas que la referencian).
+
+**Etapa 1, implementada el 30/11** (Martín corrió `prepararEquipo`: 29 filas). Probada con planillas
 simuladas. En `Code.gs`: hoja Equipo, `leerEquipo_`, `esAdminDeChacra`,
 `equipoParaAdmin`, `prepararEquipo()`, `?equipo=1` (solo admins), y
 `cfg.equipo` (nombre y rol, sin tarifas) / `cfg.es_admin` en la configuración.

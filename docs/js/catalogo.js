@@ -267,6 +267,9 @@ const esNombreDeRelleno = (n) =>
   /^(trabajador|operador|encargado|integrante|persona|nombre)\s*\d+$/i.test(String(n).trim());
 
 function integrantes() {
+  // La hoja Equipo (30/11), si la chacra ya lo tiene cargado: es la fuente, y
+  // reemplaza a las dos listas de antes.
+  if (Array.isArray(CFG?.equipo) && CFG.equipo.length) return CFG.equipo.map((m) => m.nombre);
   const deConfig = CFG?.integrantes || [];
   if (!horasVanAparte()) return [...deConfig];
   const dePlanilla = leer(LS.nombresPlanilla, []).filter((n) => !esNombreDeRelleno(n));

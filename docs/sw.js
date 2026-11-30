@@ -5,7 +5,7 @@
 // señal se sirve la última copia guardada, que es lo que importa en el campo.
 // Desde el 01/10, al abrir la app se espera a la red un máximo de 3 segundos:
 // con señal débil, la copia (ver abrir()).
-const CACHE = "monagric-v105";
+const CACHE = "monagric-v106";
 const ARCHIVOS = [
   ".",
   "index.html",
@@ -26,6 +26,7 @@ const ARCHIVOS = [
   "js/tareas.js",
   "js/stock.js",
   "js/configuracion.js",
+  "js/equipo.js",
   "js/formularios.js",
   "js/pizarra-foto.js",
   "js/vistas.js",
