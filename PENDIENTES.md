@@ -709,6 +709,70 @@ o se incorpora, y que el resumen lo cuente aparte.
 
 ## Lo próximo, en orden
 
+### 00. El equipo en un solo lugar (decidido el 30/11) · etapa 1 escrita
+
+**Etapa 1, en el código (30/11), falta implementarla.** Probada con planillas
+simuladas. En `Code.gs`: hoja Equipo, `leerEquipo_`, `esAdminDeChacra`,
+`equipoParaAdmin`, `prepararEquipo()`, `?equipo=1` (solo admins), y
+`cfg.equipo` (nombre y rol, sin tarifas) / `cfg.es_admin` en la configuración.
+`puedeVerTodasLasCuentas` mira primero la casilla de Equipo. La app todavía no
+usa nada de esto. Pasos de Martín: (1) propiedad `ADMINS` =
+`{"tica":["Marto","Luna"]}`; (2) pegar `Code.gs` y Nueva versión; (3) correr
+`prepararEquipo` desde el editor y leer el registro (avisa quién quedó sin
+tarifa y qué teléfonos tienen un nombre que no está en el equipo); (4) revisar
+la hoja Equipo y completar Rol.
+
+Pedido de Martín: sumar a un trabajador lo hacen **solo los administradores**,
+en **un solo lugar**, y de ahí se actualiza todo lo demás. Hoy en Tica son
+cuatro a seis lugares sueltos: `Config` de la planilla de horas (nombre y
+tarifa), «Integrantes» de Configuración (lo edita cualquiera), el código de
+`crear_invitaciones.py` pegado a mano, `CUENTAS_VEN_TODO`, «Cambios de
+tarifa» (si se olvida, se recalcula la temporada) e `importarHoras`.
+
+**Decidido:**
+- La pantalla va en **AMA Producción**, visible solo para administradores.
+  La tarifa se ve ahí, pero solo los admins y solo en Tica: la regla «quien
+  trabaja no ve plata por Producción» se mantiene.
+- **Administradores por chacra.** En Tica: Marto y Luna.
+
+**El diseño:**
+- **Hoja «Equipo»** en la planilla de accesos (donde ya están Invitaciones y
+  Dispositivos, y que sirve a las seis chacras): Nombre · Chacra · Rol ·
+  Admin · Ve todas las cuentas · Tarifa · Activo · Alta · Cambiado por. Es
+  **la fuente**, y todo lo demás pasa a ser un reflejo de ella.
+- Quién es admin lo controla el **servidor**, contra la credencial del
+  teléfono, igual que las cuentas. Una propiedad `ADMINS` queda de respaldo,
+  para que nadie pueda quedar afuera por un error en la hoja.
+- **Alta:** desplegable de «¿Quién trabajó?» + código de invitación generado
+  por el servidor (se muestra para mandarlo por WhatsApp) + en Tica, nombre y
+  tarifa escritos en `Config` de la planilla de horas.
+- **Cambio de tarifa:** pide «desde qué día»; el servidor escribe la nueva en
+  `Config` y la fila de «Cambios de tarifa» a la vez.
+- **Baja:** sale del desplegable y sus teléfonos quedan inactivos. Si se le
+  debe plata, sigue apareciendo en Pagos (eso ya lo resuelve bioma-db).
+- **«Nuevo código»** para un teléfono perdido o cambiado.
+- **«Ve todas las cuentas»** pasa a ser una casilla y reemplaza a
+  `CUENTAS_VEN_TODO`.
+- **bioma-db no cambia**: sigue leyendo `Config` y «Cambios de tarifa». El
+  trabajador nuevo aparece en Pagos con el próximo `importarHoras`.
+- **El nombre no se puede renombrar**: hoy es la llave entre las tres
+  planillas. Lo de los identificadores por persona sigue pendiente.
+
+**Etapas** (cada una se publica y se verifica antes de pasar a la siguiente):
+1. Servidor: hoja Equipo, una función que la llena con lo que hay hoy
+   (`Config` de horas, integrantes de cada chacra, `CUENTAS_VEN_TODO`), y
+   `cfg.equipo` / `cfg.es_admin` en la configuración. Lo viejo sigue andando.
+2. App: pantalla «Equipo» (solo admins) y desplegable desde `cfg.equipo`,
+   con respaldo en lo de hoy si el servicio es viejo.
+3. Escrituras derivadas a la planilla de horas. **No se prueba en
+   producción**: primero sobre una copia de la planilla de horas (propiedad
+   apuntando a la copia), o con un modo que solo simula.
+4. Limpieza: sacar «Integrantes» editable de Configuración y
+   `CUENTAS_VEN_TODO`; `crear_invitaciones.py` queda de respaldo.
+
+De paso cierra el punto 0.1 de abajo (horas sin tarifa): no se puede dar de
+alta a alguien en Tica sin tarifa.
+
 ### 0. Tres agujeros del alta de personas — salieron del caso de Mili
 
 Mili cargó 7 horas el 15/09 y le calcularon $10.000 la hora en vez de $7.500.

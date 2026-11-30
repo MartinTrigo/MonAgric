@@ -387,6 +387,267 @@ function marcarActividad(fila, cuantos, laHuella) {
   } catch (err) { /* que no se caiga el registro por no poder anotar la visita */ }
 }
 
+// ---------- Equipo: quien trabaja en cada chacra (30/11) ----------
+//
+// Antes, sumar a alguien en Tica eran cuatro a seis lugares sueltos: Config de
+// la planilla de horas (nombre y tarifa), "Integrantes" de la configuracion de
+// la chacra, el codigo de invitacion pegado a mano, CUENTAS_VEN_TODO y "Cambios
+// de tarifa". Si faltaba uno, nada avisaba (Mili cobro $10.000 en vez de
+// $7.500 porque no estaba en Config).
+//
+// La hoja "Equipo" de la planilla de accesos pasa a ser LA fuente, para las
+// seis chacras: una fila por persona y chacra. Lo demas va a ser un reflejo
+// que escribe este servicio (etapa 3). La editan solo los administradores de
+// cada chacra, desde la app (etapa 2) o a mano en la planilla.
+//
+//   Nombre                el mismo con que carga horas y con que canjeo su
+//                         codigo: hoy el nombre es la llave entre las planillas
+//   Chacra                codigo corto (tica, milpa...)
+//   Rol                   texto: Socio, Operador... (informativo)
+//   Admin                 SÍ: ve la pantalla Equipo y suma o da de baja gente
+//   Ve todas las cuentas  SÍ: ve las cuentas de sueldos de todo el equipo
+//   Tarifa ($/h)          solo en Tica (la de hoy; los aumentos, por fecha,
+//                         van a "Cambios de tarifa" de la planilla de horas)
+//   Activo                SÍ / NO. Vacio cuenta como SÍ
+//   Alta, Cambiado por    cuando y quien la toco por ultima vez
+//
+// Mientras dure la transicion, quien figura en las propiedades viejas sigue
+// pudiendo lo mismo (ADMINS, CUENTAS_VEN_TODO): nadie pierde nada por un
+// error en la hoja. Se sacan en la etapa 4.
+var EQUIPO_ENCABEZADOS = ["Nombre", "Chacra", "Rol", "Admin", "Ve todas las cuentas",
+                          "Tarifa ($/h)", "Activo", "Alta", "Cambiado por"];
+
+function siNo_(v) {
+  return String(v || "").trim().toUpperCase().indexOf("S") === 0;
+}
+
+// Se recuerda dos minutos, como los accesos: la config se pide al abrir la app.
+function leerEquipo_(chacra) {
+  chacra = String(chacra || "").toLowerCase();
+  var cache = CacheService.getScriptCache();
+  var llave = "equipo_" + chacra;
+  var guardado = cache.get(llave);
+  if (guardado) { try { return JSON.parse(guardado); } catch (e) { /* se vuelve a leer */ } }
+
+  var lista = [];
+  var hoja = SpreadsheetApp.openById(PLANILLA_ACCESOS_ID).getSheetByName("Equipo");
+  if (hoja && hoja.getLastRow() >= 2) {
+    hoja.getRange(2, 1, hoja.getLastRow() - 1, EQUIPO_ENCABEZADOS.length).getValues()
+      .forEach(function (f) {
+        var nombre = String(f[0] || "").trim();
+        if (!nombre || String(f[1] || "").trim().toLowerCase() !== chacra) return;
+        lista.push({
+          nombre: nombre,
+          rol: String(f[2] || "").trim(),
+          admin: siNo_(f[3]),
+          ve_todo: siNo_(f[4]),
+          tarifa: Number(f[5]) || 0,
+          activo: String(f[6] || "").trim() === "" ? true : siNo_(f[6]),
+        });
+      });
+  }
+  cache.put(llave, JSON.stringify(lista), 120);
+  return lista;
+}
+
+function olvidarEquipo_(chacra) {
+  CacheService.getScriptCache().remove("equipo_" + String(chacra || "").toLowerCase());
+}
+
+function deEquipo_(chacra, persona) {
+  if (!persona) return null;
+  var equipo = leerEquipo_(chacra);
+  for (var i = 0; i < equipo.length; i++) {
+    if (claveNombre(equipo[i].nombre) === claveNombre(persona)) return equipo[i];
+  }
+  return null;
+}
+
+// Nombres de una propiedad {"tica":["Marto","Luna"]}. Mal escrita: ninguno.
+function nombresDePropiedad_(propiedad, chacra) {
+  try {
+    var p = PropertiesService.getScriptProperties().getProperty(propiedad);
+    if (!p) return [];
+    var lista = JSON.parse(p)[String(chacra).toLowerCase()] || [];
+    return Array.isArray(lista) ? lista : [];
+  } catch (e) { return []; }
+}
+
+function estaEnPropiedad_(propiedad, chacra, persona) {
+  if (!persona) return false;
+  return nombresDePropiedad_(propiedad, chacra).some(function (n) {
+    return claveNombre(n) === claveNombre(persona);
+  });
+}
+
+// Administrador de ESA chacra: lo dice la hoja Equipo (Admin SÍ y activo) o,
+// de respaldo, la propiedad ADMINS {"tica":["Marto","Luna"]}. La persona sale
+// de la credencial del telefono, nunca de lo que el telefono diga.
+function esAdminDeChacra(chacra, persona) {
+  if (!persona) return false;
+  try {
+    var yo = deEquipo_(chacra, persona);
+    if (yo && yo.admin && yo.activo) return true;
+  } catch (e) { /* sin hoja Equipo: vale la propiedad */ }
+  return estaEnPropiedad_("ADMINS", chacra, persona);
+}
+
+// Lo que ve un administrador en la pantalla Equipo: cada persona, con sus
+// telefonos activos y la ultima vez que alguno cargo algo, y los telefonos
+// cuyo nombre no esta en el equipo (para revisar: "Lucas" por "Luqui").
+// La tarifa va solo donde hay sueldos (Tica).
+function equipoParaAdmin(chacra) {
+  chacra = String(chacra || "").toLowerCase();
+  var conTarifa = chacra === CHACRA_CON_HORAS_APARTE;
+  var equipo = leerEquipo_(chacra);
+
+  var telefonos = {};   // claveNombre -> { activos, ultima }
+  var hoja = SpreadsheetApp.openById(PLANILLA_ACCESOS_ID).getSheetByName("Dispositivos");
+  if (hoja && hoja.getLastRow() >= 2) {
+    hoja.getRange(2, 1, hoja.getLastRow() - 1, DISPOSITIVOS_ENCABEZADOS.length).getValues()
+      .forEach(function (f) {
+        if (String(f[1] || "").toLowerCase() !== chacra) return;
+        if (!siNo_(f[3])) return;
+        var k = claveNombre(f[2]);
+        var t = telefonos[k] = telefonos[k] || { nombre: String(f[2] || "").trim(),
+                                                 activos: 0, ultima: "" };
+        t.activos++;
+        if (f[5] instanceof Date) {
+          var u = Utilities.formatDate(f[5], Session.getScriptTimeZone(), "yyyy-MM-dd");
+          if (u > t.ultima) t.ultima = u;
+        }
+      });
+  }
+
+  var lista = equipo.map(function (m) {
+    var t = telefonos[claveNombre(m.nombre)] || { activos: 0, ultima: "" };
+    var fila = { nombre: m.nombre, rol: m.rol, admin: m.admin, ve_todo: m.ve_todo,
+                 activo: m.activo, telefonos: t.activos, ultima_actividad: t.ultima };
+    if (conTarifa) fila.tarifa = m.tarifa;
+    return fila;
+  });
+  var enEquipo = {};
+  equipo.forEach(function (m) { enEquipo[claveNombre(m.nombre)] = true; });
+  var sueltos = Object.keys(telefonos).filter(function (k) { return k && !enEquipo[k]; })
+    .map(function (k) { return telefonos[k]; });
+
+  return { ok: true, chacra: chacra, con_tarifa: conTarifa, equipo: lista,
+           telefonos_sin_equipo: sueltos };
+}
+
+// Las tarifas de hoy de la hoja Config de la planilla de horas de Tica. Se
+// busca por contenido, como en bioma-db: la fila que dice "Trabajador" y
+// "Tarifa", y debajo nombre y numero.
+function tarifasDeTica_() {
+  var hoja = SpreadsheetApp.openById(PLANILLA_HORAS_TICA).getSheetByName("Config");
+  var tarifas = {};
+  if (!hoja || hoja.getLastRow() < 1) return tarifas;
+  var v = hoja.getDataRange().getValues();
+  for (var i = 0; i < v.length && i < 40; i++) {
+    var cNombre = -1, cTarifa = -1;
+    for (var c = 0; c < v[i].length; c++) {
+      var celda = claveNombre(v[i][c]);
+      if (cNombre < 0 && celda.indexOf("trabajador") === 0) cNombre = c;
+      if (cTarifa < 0 && celda.indexOf("tarifa") > -1) cTarifa = c;
+    }
+    if (cNombre < 0 || cTarifa < 0) continue;
+    for (var j = i + 1; j < v.length; j++) {
+      var nombre = String(v[j][cNombre] || "").trim();
+      var monto = Number(v[j][cTarifa]);
+      if (!nombre) continue;
+      if (monto > 0) tarifas[claveNombre(nombre)] = { nombre: nombre, tarifa: monto };
+    }
+    break;
+  }
+  return tarifas;
+}
+
+// Se ejecuta A MANO desde el editor, una vez (se puede repetir: no duplica).
+// Crea la hoja Equipo y la llena con lo que hay hoy:
+//   · los integrantes de la configuracion de cada chacra;
+//   · en Tica, el equipo y las tarifas de Config de la planilla de horas;
+//   · Admin, de la propiedad ADMINS; Ve todas las cuentas, de CUENTAS_VEN_TODO.
+// No suma los nombres de los telefonos: hay algunos mal escritos ("Lucas" por
+// "Luqui"). Los lista en el registro para revisarlos a mano.
+function prepararEquipo() {
+  var hoja = hojaAccesos("Equipo", EQUIPO_ENCABEZADOS);
+  var ya = {};
+  if (hoja.getLastRow() >= 2) {
+    hoja.getRange(2, 1, hoja.getLastRow() - 1, 2).getValues().forEach(function (f) {
+      ya[String(f[1] || "").toLowerCase() + "|" + claveNombre(f[0])] = true;
+    });
+  }
+
+  var chacras = chacrasConocidas();
+  if (!chacras.length) chacras = [CHACRA_CON_HORAS_APARTE];
+  var nuevas = [], informe = [];
+
+  chacras.forEach(function (chacra) {
+    chacra = String(chacra).toLowerCase();
+    var nombres = [];            // en orden, sin repetir
+    var vistos = {};
+    var sumar = function (n) {
+      n = String(n || "").trim();
+      if (!n || /^(trabajador|operador|encargado|integrante|persona|nombre)\s*\d+$/i.test(n)) return;
+      if (vistos[claveNombre(n)]) return;
+      vistos[claveNombre(n)] = true;
+      nombres.push(n);
+    };
+
+    var tarifas = {};
+    if (chacra === CHACRA_CON_HORAS_APARTE) {
+      try {
+        tarifas = tarifasDeTica_();
+        Object.keys(tarifas).forEach(function (k) { sumar(tarifas[k].nombre); });
+        nombresDeHorasTica().forEach(sumar);
+      } catch (e) { informe.push(chacra + ": no se pudo leer la planilla de horas (" + e + ")"); }
+    }
+    try { (leerConfig(chacra).integrantes || []).forEach(sumar); }
+    catch (e) { informe.push(chacra + ": no se pudo leer su configuracion (" + e + ")"); }
+    nombresDePropiedad_("ADMINS", chacra).forEach(sumar);
+
+    var agregados = [];
+    nombres.forEach(function (n) {
+      if (ya[chacra + "|" + claveNombre(n)]) return;
+      ya[chacra + "|" + claveNombre(n)] = true;
+      var t = tarifas[claveNombre(n)];
+      nuevas.push([n, chacra, "",
+                   estaEnPropiedad_("ADMINS", chacra, n) ? "SÍ" : "",
+                   estaEnPropiedad_("CUENTAS_VEN_TODO", chacra, n) ? "SÍ" : "",
+                   t ? t.tarifa : "", "SÍ", new Date(), "prepararEquipo"]);
+      agregados.push(n + (t ? " ($" + t.tarifa + ")" : ""));
+    });
+    informe.push(chacra + ": " + (agregados.length ? "se suman " + agregados.join(", ")
+                                                   : "nada nuevo"));
+    if (chacra === CHACRA_CON_HORAS_APARTE) {
+      var sinTarifa = nombres.filter(function (n) { return !tarifas[claveNombre(n)]; });
+      if (sinTarifa.length) informe.push("  ⚠ sin tarifa en Config de horas: " + sinTarifa.join(", "));
+    }
+    olvidarEquipo_(chacra);
+  });
+
+  if (nuevas.length) {
+    hoja.getRange(hoja.getLastRow() + 1, 1, nuevas.length, EQUIPO_ENCABEZADOS.length)
+        .setValues(nuevas);
+    hoja.getRange(2, 6, hoja.getLastRow() - 1, 1).setNumberFormat('"$"#,##0');
+  }
+
+  // Telefonos activos cuyo nombre no quedo en el equipo: para mirar a mano.
+  chacras.forEach(function (chacra) {
+    try {
+      var r = equipoParaAdmin(chacra);
+      if (r.telefonos_sin_equipo.length) {
+        informe.push("  ⚠ " + chacra + ", telefonos con un nombre que no esta en el equipo: " +
+          r.telefonos_sin_equipo.map(function (t) { return t.nombre; }).join(", "));
+      }
+    } catch (e) { /* solo es un aviso */ }
+  });
+
+  var texto = "Equipo: " + nuevas.length + " filas nuevas.\n" + informe.join("\n");
+  Logger.log(texto);
+  return texto;
+}
+
 // ---------- A que planilla escribe cada chacra ----------
 
 function planillaDe(chacra) {
@@ -463,7 +724,7 @@ function atender(p) {
   // de escritorio, que no tienen un telefono asociado.
   if (p.config || p.resumen || p.tareas || p.ranking || p.ultimos || p.micuenta
       || p.catalogo || p.almacigos || p.ficha || p.generaciones || p.columnas || p.stock
-      || p.seguimiento || p.versiones || p.temporada) {
+      || p.seguimiento || p.versiones || p.temporada || p.equipo) {
     var permiso = esAdmin(p.clave) ? { ok: true }
                                    : permitido(chacra, p.credencial, p.dispositivo);
     if (!permiso.ok) return respuesta(permiso);
@@ -480,6 +741,16 @@ function atender(p) {
       } catch (err) {
         return respuesta({ ok: false, error: "No se pudieron leer las cuentas: " + err });
       }
+    }
+
+    // El equipo completo, con telefonos y tarifas (30/11): solo para los
+    // administradores de esa chacra. Quien es admin sale de la credencial.
+    if (p.equipo) {
+      if (!esAdmin(p.clave) && !esAdminDeChacra(chacra, permiso.persona)) {
+        return respuesta(rechazo("El equipo lo ven solo los administradores de la chacra."));
+      }
+      if (p.refrescar) olvidarEquipo_(chacra);
+      return respuesta(equipoParaAdmin(chacra));
     }
 
     if (p.catalogo) {
@@ -522,6 +793,17 @@ function atender(p) {
       // Le avisa a la app si esta chacra tiene cuentas de sueldos. Las que no,
       // ni siquiera ven la seccion.
       cfg.cuentas = !!urlCuentasDe(chacra);
+      // El equipo de la hoja Equipo (30/11): solo nombre y rol de los activos,
+      // para el desplegable "¿Quién trabajó?". Nunca tarifas: eso va por
+      // ?equipo=1, solo para administradores. Si la hoja todavia no tiene a
+      // nadie de esta chacra no viaja, y la app sigue como antes.
+      try {
+        var equipo = leerEquipo_(chacra).filter(function (m) { return m.activo; });
+        if (equipo.length) {
+          cfg.equipo = equipo.map(function (m) { return { nombre: m.nombre, rol: m.rol }; });
+        }
+      } catch (e) { cfg.equipo_error = String(e).slice(0, 200); }
+      cfg.es_admin = esAdmin(p.clave) || esAdminDeChacra(chacra, permiso.persona);
       // Este servicio sabe corregir y borrar registros. La app muestra los
       // botones solo si lo dice: contra una version anterior quedarian en la
       // cola, fallando para siempre.
@@ -2527,6 +2809,12 @@ function urlCuentasDe(chacra) {
 // si: sabe de quien es cada telefono por su credencial, no por el nombre que
 // eligio en una lista. Por eso el filtro se hace aca.
 function puedeVerTodasLasCuentas(chacra, persona) {
+  // La hoja Equipo (30/11): la casilla "Ve todas las cuentas". Mientras dure
+  // la transicion, la propiedad de abajo sigue valiendo tambien.
+  try {
+    var yo = deEquipo_(chacra, persona);
+    if (yo && yo.ve_todo && yo.activo) return true;
+  } catch (e) { /* sin hoja Equipo: vale la propiedad */ }
   try {
     var p = PropertiesService.getScriptProperties().getProperty("CUENTAS_VEN_TODO");
     if (!p) return false;
