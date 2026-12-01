@@ -178,6 +178,10 @@ function filaMiembro(m) {
         <button type="button" class="secundario chico" data-accion="codigo">Código nuevo</button>
         <button type="button" class="secundario chico peligro" data-accion="baja">Dar de baja</button>
       </div>
+      ${distinta ? `<p class="nota aviso-error">La hoja Equipo dice $${num(m.tarifa)}, pero lo que
+        cobra es lo de Config: $${num(m.tarifa_config)}.</p>
+      <button type="button" class="secundario chico" data-accion="igualar">Poner $${num(m.tarifa_config)}
+        en Equipo</button>` : ""}
       ${equipoAdmin.con_tarifa && m.tarifa_config ? `
       <h3 class="sub">Cambiar tarifa <small>hoy $${num(m.tarifa_config)}/h</small></h3>
       <div class="fila">
@@ -264,6 +268,13 @@ function prepararEquipo() {
                        "no van a poder entrar. Se puede reactivar.")) return;
           return cambiarEnElEquipo({ accion: "baja", nombre }, `${nombre} dado de baja`);
         }
+        // Equipo dice otra cosa que Config: se iguala a Config, sin anotar un
+        // cambio de tarifa (lo que cobra no cambia).
+        if (accion === "igualar") {
+          const m = (equipoAdmin?.equipo || []).find((x) => x.nombre === nombre) || {};
+          return cambiarEnElEquipo({ accion: "tarifa", nombre, tarifa: m.tarifa_config, desde: hoy() },
+                                   `Equipo de ${nombre} corregido ✓`);
+        }
         if (accion === "tarifa") {
           const nueva = Number(String(f.tarifa_nueva.value).replace(/[$\s.]/g, "").replace(",", "."));
           const desde = f.tarifa_desde.value;
@@ -271,6 +282,11 @@ function prepararEquipo() {
           if (!desde) return aviso("Elegí desde qué día rige.", true);
           const m = (equipoAdmin?.equipo || []).find((x) => x.nombre === nombre) || {};
           const antes = tarifaReal(m);
+          if (nueva === antes) {
+            return aviso(m.tarifa !== antes
+              ? `Ya cobra $${num(antes)}. Para corregir la hoja Equipo, tocá «Poner $${num(antes)} en Equipo».`
+              : `${nombre} ya cobra $${num(antes)}.`, true);
+          }
           const pasado = desde < hoy()
             ? `\n\nOjo: la fecha ya pasó. Las horas cargadas desde el ${fechaCorta(desde)} se recalculan ` +
               `con la nueva, y le va a cambiar lo que se le debe.` : "";

@@ -759,6 +759,9 @@ function cambiarEquipo(chacra, c, quienCambia) {
           res = cambiarTarifaEnHoras_(filas[fila][0], Number(c.tarifa) || 0, String(c.desde || ""),
                                       quienCambia);
         } catch (e) { return { ok: false, error: e.message }; }
+        if (res.igual && Number(filas[fila][5]) === res.tarifa) {
+          return { ok: false, error: filas[fila][0] + " ya cobra $" + res.tarifa + "." };
+        }
         hoja.getRange(r, 6).setValue(res.tarifa);
         aviso = res.aviso;
       } else if (c.accion === "baja") {
@@ -947,7 +950,14 @@ function cambiarTarifaEnHoras_(nombre, nueva, desdeIso, quien) {
   var p = t.buscar(nombre);
   if (!p) throw new Error(nombre + " no está en Config de la planilla de horas.");
   if (!(p.tarifa > 0)) throw new Error(nombre + " no tiene tarifa en Config: ponela a mano primero.");
-  if (p.tarifa === nueva) throw new Error(p.nombre + " ya cobra $" + nueva + ".");
+  // Config ya dice eso: lo que cobra no cambia, asi que no se anota ningun
+  // cambio (seria un aumento que no existio). Solo se corrige Equipo (01/12:
+  // Jota figuraba $8.000 en Equipo y $10.000 en Config).
+  if (p.tarifa === nueva) {
+    return { tarifa: nueva, igual: true,
+             aviso: "En Config ya cobraba $" + nueva + ": solo se corrigió la hoja Equipo, " +
+                    "sin anotar un cambio de tarifa." };
+  }
 
   // Un cambio con fecha anterior a otro ya anotado desordenaria la historia:
   // la "anterior" de uno no coincidiria con la "nueva" del otro.
