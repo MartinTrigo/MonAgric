@@ -93,8 +93,8 @@ function tarjetaEquipo() {
         ${casillasPermisos({})}
         <label class="casilla"><input type="checkbox" name="codigo" checked>
           Generar su código para el teléfono</label>
-        ${conTarifa ? `<p class="nota">La tarifa todavía hay que anotarla también en
-          <b>Config</b> de la planilla de horas: de eso sale lo que cobra.</p>` : ""}
+        ${conTarifa ? `<p class="nota">La tarifa se anota también en Config de la planilla de
+          horas, que es de donde AMA Economía calcula lo que cobra.</p>` : ""}
         <button class="principal"${equipoTrabajando ? " disabled" : ""}>Sumar al equipo</button>
       </form>
     </details>
@@ -141,14 +141,23 @@ function listaDelEquipo() {
   </div>`;
 }
 
+// Lo que cobra de verdad: Config de la planilla de horas (tarifa_config).
+// La de Equipo es la copia; si no coinciden, se marca para revisar.
+const tarifaReal = (m) => m.tarifa_config || m.tarifa || 0;
+
 function filaMiembro(m) {
   const k = "equipo-" + claveArea(m.nombre);
+  const real = tarifaReal(m);
+  const distinta = equipoAdmin.con_tarifa && m.tarifa && m.tarifa_config && m.tarifa !== m.tarifa_config;
   const etiquetas = [
     !m.activo ? `<span class="etiqueta alerta">de baja</span>` : "",
     m.admin ? `<span class="etiqueta ok">admin</span>` : "",
     m.ve_todo && CFG?.cuentas ? `<span class="etiqueta">ve cuentas</span>` : "",
-    m.tarifa ? `<span class="etiqueta">$${num(m.tarifa)}/h</span>` : "",
-    equipoAdmin.con_tarifa && !m.tarifa && m.activo ? `<span class="etiqueta alerta">sin tarifa</span>` : "",
+    real ? `<span class="etiqueta">$${num(real)}/h</span>` : "",
+    equipoAdmin.con_tarifa && !m.tarifa_config && m.activo && "tarifa_config" in m
+      ? `<span class="etiqueta alerta">no está en Config de horas</span>` : "",
+    equipoAdmin.con_tarifa && !real && m.activo ? `<span class="etiqueta alerta">sin tarifa</span>` : "",
+    distinta ? `<span class="etiqueta alerta">en Equipo dice $${num(m.tarifa)}</span>` : "",
   ].join(" ");
   const telefonos = m.telefonos
     ? `${plural(m.telefonos, "teléfono", "teléfonos")}${m.ultima_actividad ? ` · usó la app el ${fechaCorta(m.ultima_actividad)}` : ""}`
@@ -168,7 +177,21 @@ function filaMiembro(m) {
         <button class="secundario chico" data-accion="cambio">Guardar</button>
         <button type="button" class="secundario chico" data-accion="codigo">Código nuevo</button>
         <button type="button" class="secundario chico peligro" data-accion="baja">Dar de baja</button>
-      </div>` : `
+      </div>
+      ${equipoAdmin.con_tarifa && m.tarifa_config ? `
+      <h3 class="sub">Cambiar tarifa <small>hoy $${num(m.tarifa_config)}/h</small></h3>
+      <div class="fila">
+        <div>
+          <label>Tarifa nueva ($/h)</label>
+          <input type="text" name="tarifa_nueva" inputmode="numeric" placeholder="Ej: 9000">
+        </div>
+        <div>
+          <label>Desde el día</label>
+          <input type="date" name="tarifa_desde" value="${hoy()}">
+        </div>
+      </div>
+      <p class="nota">Lo trabajado antes de ese día se sigue pagando a $${num(m.tarifa_config)}.</p>
+      <button type="button" class="secundario chico" data-accion="tarifa">Cambiar tarifa</button>` : ""}` : `
       <p class="nota">Dado de baja: no aparece para cargar y sus teléfonos no pueden entrar.
       Si se le debe plata, sigue apareciendo en las cuentas.</p>
       <button type="button" class="secundario chico" data-accion="reactivar">Reactivar</button>`}
@@ -241,6 +264,21 @@ function prepararEquipo() {
                        "no van a poder entrar. Se puede reactivar.")) return;
           return cambiarEnElEquipo({ accion: "baja", nombre }, `${nombre} dado de baja`);
         }
+        if (accion === "tarifa") {
+          const nueva = Number(String(f.tarifa_nueva.value).replace(/[$\s.]/g, "").replace(",", "."));
+          const desde = f.tarifa_desde.value;
+          if (!(nueva > 0)) return aviso("Poné la tarifa nueva.", true);
+          if (!desde) return aviso("Elegí desde qué día rige.", true);
+          const m = (equipoAdmin?.equipo || []).find((x) => x.nombre === nombre) || {};
+          const antes = tarifaReal(m);
+          const pasado = desde < hoy()
+            ? `\n\nOjo: la fecha ya pasó. Las horas cargadas desde el ${fechaCorta(desde)} se recalculan ` +
+              `con la nueva, y le va a cambiar lo que se le debe.` : "";
+          if (!confirm(`${nombre} pasa de $${num(antes)} a $${num(nueva)} la hora desde el ` +
+                       `${fechaCorta(desde)}. Lo trabajado antes sigue a $${num(antes)}.${pasado}`)) return;
+          return cambiarEnElEquipo({ accion: "tarifa", nombre, tarifa: nueva, desde },
+                                   `Tarifa de ${nombre} cambiada ✓`);
+        }
         if (accion === "reactivar") {
           return cambiarEnElEquipo({ accion: "reactivar", nombre }, `${nombre} reactivado ✓`);
         }
@@ -273,7 +311,8 @@ async function cambiarEnElEquipo(cambio, mensaje) {
   try {
     const d = await pedirAlEquipo("equipo_cambio=" + encodeURIComponent(JSON.stringify(cambio)));
     if (!d.ok) { aviso(d.error || "No se pudo guardar.", true); return false; }
-    aviso(d.aviso ? `${mensaje}. ${d.aviso}` : mensaje, !!d.aviso);
+    // En rojo solo si algo quedó a medias (el servicio lo marca con ⚠).
+    aviso(d.aviso ? `${mensaje}. ${d.aviso}` : mensaje, /⚠/.test(d.aviso || ""));
     await traerEquipo(true);
     // Los nombres de los desplegables vienen con la configuración.
     traerConfig();

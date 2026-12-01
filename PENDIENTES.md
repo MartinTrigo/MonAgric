@@ -709,7 +709,25 @@ o se incorpora, y que el resumen lo cuente aparte.
 
 ## Lo próximo, en orden
 
-### 00. El equipo en un solo lugar (decidido el 30/11) · etapas 1 y 2 hechas
+### 00. El equipo en un solo lugar (decidido el 30/11) · etapas 1, 2 y 3 hechas
+
+**Etapa 3 (01/12, v107): Equipo → planilla de horas de Tica.** El alta
+inserta a la persona en `Config` **debajo de la última fila de la tabla**
+(«Resumen General de Horas» lee Config con fórmulas fila por fila: un renglón
+en el medio le correría las referencias) con tarifa y rol; si ya estaba, no
+la pisa y avisa. **Cambiar tarifa** (en cada persona) pide desde qué día y
+escribe `Config` + «Cambios de tarifa» + Equipo juntas; rechaza un cambio con
+fecha anterior a otro ya anotado, la misma tarifa, o alguien que no está en
+Config. Una baja NO toca Config (si se le debe, bioma-db necesita su tarifa).
+El rol se copia a «Rol / Notas». `?equipo=1` trae `tarifa_config` y la
+pantalla muestra esa (la que cobra) y marca si Equipo dice otra cosa o si no
+está en Config. Probado con planillas simuladas (57 casos) y la pantalla con
+un servicio falso. **Falta: pegar `Code.gs` y Nueva versión.**
+Para revisar en la planilla: «Resumen General de Horas» es una lista fija
+que no tiene a Jota ni a Toni; la cuenta buena está en AMA Economía.
+
+Queda la **etapa 4** (limpieza): sacar `CUENTAS_VEN_TODO` cuando Equipo
+tenga las casillas bien puestas, y `crear_invitaciones.py` queda de respaldo.
 
 **Etapa 2 (30/11, v106): la pantalla Equipo.** En Configuración, solo para
 admins (`js/equipo.js`): lista con rol, permisos, tarifa, teléfonos, última

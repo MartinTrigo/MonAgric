@@ -537,6 +537,9 @@ function equipoParaAdmin(chacra) {
       });
   }
 
+  var deConfig = {};
+  if (conTarifa) { try { deConfig = tarifasDeTica_(); } catch (e) { /* sin planilla: sin comparar */ } }
+
   // Los codigos generados que nadie activo todavia, por persona.
   var libres = {};
   var inv = SpreadsheetApp.openById(PLANILLA_ACCESOS_ID).getSheetByName("Invitaciones");
@@ -554,7 +557,12 @@ function equipoParaAdmin(chacra) {
     var fila = { nombre: m.nombre, rol: m.rol, admin: m.admin, ve_todo: m.ve_todo,
                  activo: m.activo, telefonos: t.activos, ultima_actividad: t.ultima,
                  codigos: libres[claveNombre(m.nombre)] || [] };
-    if (conTarifa) fila.tarifa = m.tarifa;
+    if (conTarifa) {
+      fila.tarifa = m.tarifa;
+      // Lo que cobra de verdad es lo de Config: si no coincide, se avisa.
+      var enConfig = deConfig[claveNombre(m.nombre)];
+      fila.tarifa_config = enConfig ? enConfig.tarifa : 0;
+    }
     return fila;
   });
   var enEquipo = {};
@@ -684,9 +692,10 @@ function prepararEquipo() {
 //   { accion: "cambio", nombre, rol, admin, ve_todo }
 //   { accion: "baja",   nombre }      Activo NO y sus telefonos dados de baja
 //   { accion: "reactivar", nombre }   Activo SÍ (los telefonos, con codigo nuevo)
-// El nombre no se cambia: hoy es la llave entre las planillas. La tarifa se
-// anota en el alta pero todavia NO llega a la planilla de horas (etapa 3):
-// hasta entonces la respuesta lo recuerda.
+//   { accion: "tarifa", nombre, tarifa, desde }   solo Tica (etapa 3, 01/12)
+// El nombre no se cambia: hoy es la llave entre las planillas. En Tica, el
+// alta y la tarifa se escriben tambien en la planilla de horas (ver
+// "Equipo → planilla de horas").
 function cambiarEquipo(chacra, c, quienCambia) {
   chacra = String(chacra || "").toLowerCase();
   c = c || {};
@@ -724,15 +733,34 @@ function cambiarEquipo(chacra, c, quienCambia) {
       }
       hoja.appendRow([nombre, chacra, String(c.rol || "").trim(), si(c.admin), si(c.ve_todo),
                       tarifa, "SÍ", new Date(), quienCambia || ""]);
+      // Y en Config de la planilla de horas, que es de donde cobra (etapa 3).
       if (conTarifa) {
-        aviso = "Falta anotar a " + nombre + " con $" + tarifa +
-                " en Config de la planilla de horas: todavía no se hace solo.";
+        try { aviso = anotarEnConfigDeHoras_(nombre, tarifa, String(c.rol || "").trim()); }
+        catch (e) {
+          aviso = "⚠ No se pudo anotar en Config de la planilla de horas (" + e.message +
+                  "): anotalo a mano con $" + tarifa + ".";
+        }
       }
     } else {
       if (fila < 0) return { ok: false, error: nombre + " no está en el equipo." };
       var r = fila + 2;
       if (c.accion === "cambio") {
         hoja.getRange(r, 3, 1, 3).setValues([[String(c.rol || "").trim(), si(c.admin), si(c.ve_todo)]]);
+        if (conTarifa) rolEnConfigDeHoras_(nombre, String(c.rol || "").trim());
+      } else if (c.accion === "tarifa") {
+        // Config y "Cambios de tarifa" juntas; si algo no cierra, no se toca
+        // nada y vuelve el motivo.
+        if (!conTarifa) return { ok: false, error: "Esta chacra no lleva tarifas." };
+        if (!(siNo_(filas[fila][6]) || filas[fila][6] === "")) {
+          return { ok: false, error: filas[fila][0] + " está dado de baja." };
+        }
+        var res;
+        try {
+          res = cambiarTarifaEnHoras_(filas[fila][0], Number(c.tarifa) || 0, String(c.desde || ""),
+                                      quienCambia);
+        } catch (e) { return { ok: false, error: e.message }; }
+        hoja.getRange(r, 6).setValue(res.tarifa);
+        aviso = res.aviso;
       } else if (c.accion === "baja") {
         // Nadie se saca a si mismo de administrador por error dandose de baja.
         if (claveNombre(nombre) === claveNombre(quienCambia)) {
@@ -795,6 +823,158 @@ function nuevoCodigo(chacra, nombre, quienCambia) {
     lock.releaseLock();
   }
   return { ok: true, codigo: codigo, nombre: m.nombre };
+}
+
+// ---------- Equipo → planilla de horas de Tica (etapa 3, 01/12) ----------
+//
+// bioma-db calcula lo que cobra cada uno con dos hojas de la planilla de horas:
+//   Config              la tarifa de HOY (tabla Trabajador · Tarifa · Rol)
+//   Cambios de tarifa   cada aumento con su fecha: las horas anteriores se
+//                       siguen pagando con la tarifa vieja
+// Si se cambia Config sin anotar el cambio, se recalcula la temporada entera.
+// Por eso desde la pantalla Equipo las dos se escriben JUNTAS, en el mismo
+// paso, y nunca una sola.
+//
+// Reglas:
+//   · Una persona nueva se inserta DEBAJO de la ultima de la tabla de Config:
+//     "Resumen General de Horas" la lee con formulas fila por fila, y un
+//     renglon metido en el medio le correria las referencias.
+//   · Una baja NO toca Config: si se le debe plata, bioma-db necesita su
+//     tarifa (sin ella cobraria la de defecto, $10.000).
+//   · El nombre se escribe como esta en Config si ya figura ahi.
+var HOJA_CAMBIOS_TARIFA = "Cambios de tarifa";
+var CAMBIOS_TARIFA_ENCABEZADOS = ["Trabajador", "Desde", "Tarifa anterior ($/h)",
+                                  "Tarifa nueva ($/h)", "Nota"];
+
+// La tabla de Config: la fila que dice "Trabajador" y "Tarifa", y debajo las
+// personas hasta el primer renglon vacio.
+function tablaConfigHoras_(hoja) {
+  var v = hoja.getDataRange().getValues();
+  for (var i = 0; i < v.length && i < 40; i++) {
+    var cN = -1, cT = -1, cR = -1;
+    for (var c = 0; c < v[i].length; c++) {
+      var k = claveNombre(v[i][c]);
+      if (cN < 0 && k.indexOf("trabajador") === 0) cN = c;
+      if (cT < 0 && k.indexOf("tarifa") > -1) cT = c;
+      if (cR < 0 && k.indexOf("rol") === 0) cR = c;
+    }
+    if (cN < 0 || cT < 0) continue;
+    var personas = [];
+    for (var j = i + 1; j < v.length; j++) {
+      var n = String(v[j][cN] || "").trim();
+      if (!n) break;
+      personas.push({ fila: j + 1, nombre: n, tarifa: Number(v[j][cT]) || 0 });
+    }
+    return { cNombre: cN + 1, cTarifa: cT + 1, cRol: cR > -1 ? cR + 1 : 0, personas: personas,
+             ultima: personas.length ? personas[personas.length - 1].fila : i + 1 };
+  }
+  return null;
+}
+
+function configDeHoras_() {
+  var hoja = SpreadsheetApp.openById(PLANILLA_HORAS_TICA).getSheetByName("Config");
+  if (!hoja) throw new Error("La planilla de horas no tiene la hoja Config.");
+  var t = tablaConfigHoras_(hoja);
+  if (!t) throw new Error("No encontré la tabla Trabajador / Tarifa en Config de la planilla de horas.");
+  t.hoja = hoja;
+  t.buscar = function (nombre) {
+    for (var i = 0; i < t.personas.length; i++) {
+      if (claveNombre(t.personas[i].nombre) === claveNombre(nombre)) return t.personas[i];
+    }
+    return null;
+  };
+  return t;
+}
+
+// Alta: la suma a Config con su tarifa y su rol. Si ya estaba, no la pisa.
+// Devuelve el texto para el aviso.
+function anotarEnConfigDeHoras_(nombre, tarifa, rol) {
+  var t = configDeHoras_();
+  var ya = t.buscar(nombre);
+  if (ya) {
+    if (ya.tarifa === tarifa) return "Ya estaba en Config de la planilla de horas con $" + tarifa + ".";
+    return "⚠ Ya estaba en Config de la planilla de horas con $" + ya.tarifa +
+           ", y eso no se cambió. Si cobra distinto, usá «Cambiar tarifa».";
+  }
+  t.hoja.insertRowAfter(t.ultima);
+  var r = t.ultima + 1;
+  t.hoja.getRange(r, t.cNombre).setValue(nombre);
+  t.hoja.getRange(r, t.cTarifa).setValue(tarifa);
+  if (t.cRol && rol) t.hoja.getRange(r, t.cRol).setValue(rol);
+  return "Anotado en Config de la planilla de horas con $" + tarifa + ".";
+}
+
+// El rol tambien esta en Config ("Rol / Notas"): se mantiene igual. Sin
+// drama si no esta: es informativo.
+function rolEnConfigDeHoras_(nombre, rol) {
+  try {
+    var t = configDeHoras_();
+    var p = t.buscar(nombre);
+    if (p && t.cRol) t.hoja.getRange(p.fila, t.cRol).setValue(rol || "");
+  } catch (e) { /* el rol no cambia lo que cobra nadie */ }
+}
+
+function cambiosDeTarifaHoja_() {
+  var libro = SpreadsheetApp.openById(PLANILLA_HORAS_TICA);
+  var h = libro.getSheetByName(HOJA_CAMBIOS_TARIFA);
+  if (!h) {
+    h = libro.insertSheet(HOJA_CAMBIOS_TARIFA);
+    h.getRange(1, 1, 1, CAMBIOS_TARIFA_ENCABEZADOS.length).setValues([CAMBIOS_TARIFA_ENCABEZADOS])
+     .setFontWeight("bold");
+    h.setFrozenRows(1);
+  }
+  return h;
+}
+
+function fechaDesdeTexto_(iso) {
+  var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+
+function textoFecha_(d) {
+  return Utilities.formatDate(d, Session.getScriptTimeZone(), "dd/MM/yyyy");
+}
+
+// Cambio de tarifa con fecha: Config pasa a la nueva y "Cambios de tarifa"
+// anota desde cuando, con la anterior. Asi las horas de antes no cambian.
+// Devuelve { tarifa, aviso } o lanza un error con el motivo.
+function cambiarTarifaEnHoras_(nombre, nueva, desdeIso, quien) {
+  var desde = fechaDesdeTexto_(desdeIso);
+  if (!desde) throw new Error("Falta desde qué día rige la tarifa nueva.");
+  if (!(nueva > 0)) throw new Error("Poné la tarifa nueva.");
+
+  var t = configDeHoras_();
+  var p = t.buscar(nombre);
+  if (!p) throw new Error(nombre + " no está en Config de la planilla de horas.");
+  if (!(p.tarifa > 0)) throw new Error(nombre + " no tiene tarifa en Config: ponela a mano primero.");
+  if (p.tarifa === nueva) throw new Error(p.nombre + " ya cobra $" + nueva + ".");
+
+  // Un cambio con fecha anterior a otro ya anotado desordenaria la historia:
+  // la "anterior" de uno no coincidiria con la "nueva" del otro.
+  var h = cambiosDeTarifaHoja_();
+  if (h.getLastRow() >= 2) {
+    var filas = h.getRange(2, 1, h.getLastRow() - 1, 2).getValues();
+    for (var i = 0; i < filas.length; i++) {
+      if (claveNombre(filas[i][0]) !== claveNombre(nombre)) continue;
+      var otra = filas[i][1] instanceof Date ? filas[i][1] : fechaDesdeTexto_(filas[i][1]);
+      if (otra && otra.getTime() >= desde.getTime()) {
+        throw new Error("Ya hay un cambio de tarifa de " + p.nombre + " desde el " + textoFecha_(otra) +
+                        ". Uno nuevo tiene que ser posterior; para corregir aquel, editá la hoja " +
+                        "«Cambios de tarifa».");
+      }
+    }
+  }
+
+  var r = h.getLastRow() + 1;
+  h.getRange(r, 1, 1, 5).setValues([[p.nombre, desde, p.tarifa, nueva,
+                                     "desde AMA" + (quien ? " · " + quien : "")]]);
+  h.getRange(r, 2).setNumberFormat("dd/mm/yyyy");
+  h.getRange(r, 3, 1, 2).setNumberFormat('"$"#,##0');
+  t.hoja.getRange(p.fila, t.cTarifa).setValue(nueva);
+
+  return { tarifa: nueva,
+           aviso: "Desde el " + textoFecha_(desde) + " cobra $" + nueva + "; lo trabajado antes sigue a $" +
+                  p.tarifa + ". AMA Economía lo toma en la próxima importación de horas." };
 }
 
 // ---------- A que planilla escribe cada chacra ----------

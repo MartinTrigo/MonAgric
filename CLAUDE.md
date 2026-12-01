@@ -533,10 +533,12 @@ formulario actual no puede producirlas.
   sigue siendo la llave entre las planillas.
 - `puedeVerTodasLasCuentas` mira la casilla de Equipo y, en la transición,
   también `CUENTAS_VEN_TODO`.
-- La tarifa de Equipo **todavía no llega a bioma-db**: sale de `Config` de la
-  planilla de horas, y los aumentos van con fecha en «Cambios de tarifa»
-  (si no, se recalcula la temporada). Automatizarlo es la etapa 3
-  (`PENDIENTES.md`, punto 00).
+- **Lo que cobra cada uno sale de `Config` de la planilla de horas** (bioma-db
+  no lee Equipo), y los aumentos van con fecha en «Cambios de tarifa» (si
+  no, se recalcula la temporada). Desde el 01/12 la pantalla Equipo escribe
+  las dos juntas: el alta inserta debajo de la última fila de la tabla (hay
+  fórmulas que leen Config fila por fila) y «Cambiar tarifa» pide desde
+  qué día. Nunca escribir solo Config. Una baja no saca a nadie de Config.
 
 ## Acceso: cómo sabe quién es cada teléfono
 
