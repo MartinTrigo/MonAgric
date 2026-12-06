@@ -136,11 +136,20 @@ function stockAl(fecha) {
    La cámara, lo elaborado y lo demás siguen yendo por lugar. Además, lo
    relevado en los bancales de una generación terminada, hasta el día del
    cierre, ya no está (apagado). Igual que stockDe en Code.gs.
+   Desde el 05/12 vale para TODOS los tipos, cada uno con su último día
+   (pedido de Martín): el 03/12 relevó los plantines y ya no había de
+   lechuga, pero seguía la lechuga del 21/11 porque no se volvió a nombrar.
+   Plantines, elaborados, fruta, cosechado y otros: lo que no se anotó el
+   último día que se relevó ese tipo, no está.
    ultimos queda en la firma por compatibilidad: los agotados no cuentan. */
 function fotoDelCampo(lista, ultimos, apagado = () => false) {
-  const ultimoDia = lista.filter((d) => esDeCampo(d) && (Number(d.kg) > 0 || Number(d.cantidad) > 0))
-    .reduce((m, d) => (d.fecha > m ? d.fecha : m), "");
-  return lista.filter((d) => !esDeCampo(d) || (d.fecha >= ultimoDia && !apagado(d)));
+  const ultimoDia = {};
+  lista.filter((d) => Number(d.kg) > 0 || Number(d.cantidad) > 0).forEach((d) => {
+    const t = d.tipo || "En campo";
+    if (d.fecha > (ultimoDia[t] || "")) ultimoDia[t] = d.fecha;
+  });
+  return lista.filter((d) => d.fecha >= (ultimoDia[d.tipo || "En campo"] || "")
+    && !(esDeCampo(d) && apagado(d)));
 }
 
 /* Terminar una generación apaga su stock en el campo (22/11): lo relevado de
@@ -228,6 +237,10 @@ function stockAgrupado(lista, fecha) {
 const CATEGORIAS_STOCK = [
   // color: la franja del título (22/11), ver .stock-cat en styles.css.
   { nombre: "Verduras en el campo", tipos: ["En campo"], enKg: true, color: "verde" },
+  // Lo del campo que estará listo más de DIAS_SEMANA_STOCK después del
+  // relevamiento (05/12): no entra en el bolsón de la semana, pero se ve
+  // qué viene. No tiene tipos propios: lo separa resumenStock.
+  { nombre: "Verduras futuro", tipos: [], enKg: true, color: "gris", futuro: true },
   { nombre: "Verduras cosechadas", tipos: ["Cosechado"], enKg: true, color: "verde" },
   { nombre: "Fruta", tipos: ["Fruta"], enKg: true, color: "ambar" },
   { nombre: "Plantines", tipos: ["Plantines"], enKg: false, color: "verde" },
@@ -239,23 +252,39 @@ const categoriaStock = (d) => CATEGORIAS_STOCK.find((c) => c.tipos.includes(d.ti
 // En la lista de plantines, «Plantín de Tomate» es «Tomate».
 const sinPrefijoPlantin = (n) => String(n || "").replace(/^plant[ií]n(es)?\s+de\s+/i, "");
 
-// Cuántos hay, en lo que se cuentan: «8 frascos», «25 plantines · 2 bandejas».
-function unidadesStock(regs, esPlantin) {
-  const por = new Map();
+/* Cuántos hay, en unidades (05/12): «20 u.». Plantines y elaborados se
+   cuentan, y si alguno quedó anotado en kg o en frascos es igual una unidad
+   (el polen salía «18 unidades · 15 frascos»). Las bandejas y las cajas
+   llevan varias adentro: esas van aparte, «2 bandejas». */
+const CONTIENEN_VARIAS = ["bandeja", "caja"];
+function unidadesStock(regs) {
+  let u = 0;
+  const otras = new Map();
   regs.forEach((d) => {
     const f = d.formato || "kg";
-    por.set(f, (por.get(f) || 0) + (Number(f === "kg" ? d.kg || d.cantidad : d.cantidad) || 0));
+    const n = Number(f === "kg" ? d.cantidad || d.kg : d.cantidad) || 0;
+    if (CONTIENEN_VARIAS.includes(f)) otras.set(f, (otras.get(f) || 0) + n);
+    else u += n;
   });
-  return [...por.entries()].map(([f, n]) => (f === "kg" ? kgTexto(n)
-    : esPlantin && f === "unidad" ? `${num(n)} ${n === 1 ? "plantín" : "plantines"}` : enFormato(n, f))).join(" · ");
+  return [u || !otras.size ? `${num(u, u % 1 ? 1 : 0)} u.` : "",
+    ...[...otras.entries()].map(([f, n]) => enFormato(n, f))].filter(Boolean).join(" · ");
 }
+
+// Hasta cuántos días después del relevamiento algo del campo entra en la
+// semana (05/12): es lo que se vende la semana que viene.
+const DIAS_SEMANA_STOCK = 7;
 
 function resumenStock(lista, fecha) {
   // El último día que se relevó algo: lo relevado antes se marca, para
   // revisarlo (puede que ya no esté).
   const ultimoDia = lista.reduce((m, d) => (d.fecha > m ? d.fecha : m), "");
+  // La semana se cuenta desde el relevamiento del campo, no desde hoy.
+  const diaCampo = lista.filter(esDeCampo).reduce((m, d) => (d.fecha > m ? d.fecha : m), "") || fecha;
+  const limite = sumarDias(diaCampo, DIAS_SEMANA_STOCK);
+  const esFuturo = (d) => esDeCampo(d) && (d.disponible || d.fecha) > limite;
   return CATEGORIAS_STOCK.map((cat) => {
-    const deCat = lista.filter((d) => categoriaStock(d) === cat);
+    const deCat = cat.futuro ? lista.filter(esFuturo)
+      : lista.filter((d) => categoriaStock(d) === cat && !esFuturo(d));
     const esPlantin = cat.tipos.includes("Plantines");
     const grupos = new Map();
     deCat.forEach((d) => {
@@ -271,7 +300,7 @@ function resumenStock(lista, fecha) {
         variedades: [...new Set(regs.map((d) => String(d.variedad || "").trim()).filter(Boolean))],
         regs,
         kg: Math.round(regs.reduce((a, d) => a + (Number(d.kg) || 0), 0) * 100) / 100,
-        cantidad: cat.enKg ? cantidadParaMensaje(regs) : unidadesStock(regs, esPlantin),
+        cantidad: cat.enKg ? cantidadParaMensaje(regs) : unidadesStock(regs),
         faltan: Math.max(0, diasEntre(fecha, disponible) || 0),
         disponible, relevado, viejo: relevado < ultimoDia,
         obs: [...new Set(regs.map((d) => String(d.observaciones || "").trim())
@@ -286,7 +315,7 @@ function resumenStock(lista, fecha) {
     }).sort((a, b) => (a.faltan > 0) - (b.faltan > 0) || rangoApuro(a.apuro) - rangoApuro(b.apuro)
       || a.faltan - b.faltan || a.nombre.localeCompare(b.nombre));
     const kg = items.reduce((a, it) => a + it.kg, 0);
-    return { ...cat, items, kg, total: cat.enKg ? kgTexto(kg) : unidadesStock(deCat, esPlantin) };
+    return { ...cat, items, kg, total: cat.enKg ? kgTexto(kg) : unidadesStock(deCat) };
   }).filter((c) => c.items.length);
 }
 
@@ -795,13 +824,16 @@ function tarjetaResumenStock() {
       </div>
     </div>
     ${parte("stock-periodo", periodoStock())}
-    <button type="button" class="principal" id="btn-stock-compartir">Compartir por WhatsApp</button>
-    <div class="fila">
-      <div><button type="button" class="secundario" data-stock-descargar="lista">Planilla (Excel)</button></div>
-      <div><button type="button" class="secundario" data-stock-descargar="texto">Texto</button></div>
+    <label>Compartir el stock</label>
+    <div class="fila stock-compartir">
+      <div><button type="button" class="principal" data-stock-compartir="texto">Texto</button></div>
+      <div><button type="button" class="principal" data-stock-compartir="imagen">Imagen</button></div>
+      <div><button type="button" class="principal" data-stock-compartir="lista">Planilla</button></div>
     </div>
+    <p class="nota">Abre el menú del teléfono para mandarlo por WhatsApp o lo que quieras.
+      <a href="#" data-stock-descargar="texto">Bajar el texto (.txt)</a></p>
     <button type="button" class="secundario" data-stock-descargar="registros">Registros del período, bancal por bancal</button>
-    <p class="nota">El mensaje, la <b>planilla</b> y el <b>texto</b> son lo disponible a esa fecha,
+    <p class="nota">El texto, la <b>imagen</b> y la <b>planilla</b> son lo disponible a esa fecha,
       ordenado por categoría y con un renglón por cultivo o producto, como en «Hoy». Los
       <b>registros</b> son cada relevamiento cargado en el período. La planilla se abre con
       Excel o con la planilla de Google.</p>
@@ -824,13 +856,21 @@ function periodoStock() {
 // ---- Descargar y compartir ----
 // CSV con punto y coma y coma decimal, que es lo que Excel en castellano abre
 // directo en columnas. La marca del principio (BOM) hace que lea bien las tildes.
-function descargarCSV(nombre, encabezados, filas) {
+function blobCSV(encabezados, filas) {
   const celda = (v) => {
     const t = typeof v === "number" ? String(v).replace(".", ",") : String(v ?? "");
     return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
   const texto = "﻿" + [encabezados, ...filas].map((f) => f.map(celda).join(";")).join("\r\n");
-  const url = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
+  return new Blob([texto], { type: "text/csv;charset=utf-8" });
+}
+
+function descargarCSV(nombre, encabezados, filas) {
+  descargarBlob(nombre, blobCSV(encabezados, filas));
+}
+
+function descargarBlob(nombre, blob) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = nombre;
@@ -849,28 +889,11 @@ const filaCSVStock = (d) => [d.fecha, d.cultivo, d.variedad, d.tipo || "En campo
 function descargarStock(cual) {
   const fecha = fechaStock();
   const sufijo = (chacraCodigo() || "chacra") + "_" + fecha.replace(/-/g, "");
-  if (cual === "lista") {
-    // Un renglón por cultivo o producto, en el orden de «Hoy» (22/11).
-    const cats = resumenStock(stockAl(fecha).lista, fecha);
-    if (!cats.length) return aviso("No hay stock disponible a esa fecha.", true);
-    descargarCSV(`stock_${sufijo}.csv`,
-      ["Categoría", "Producto", "Variedad", "Cantidad", "Kg", "Cuándo", "Apuro", "Observaciones", "Dónde", "Relevado"],
-      cats.flatMap((c) => c.items.map((it) => [c.nombre, it.nombre, it.variedades.join(", "), it.cantidad,
-        c.tipos.includes("Plantines") || !it.kg ? "" : it.kg, cuandoItem(it), it.apuro, it.obs.join(" · "),
-        it.lugares, it.relevado])));
-    return;
-  }
   if (cual === "texto") {
     const texto = textoStock(false);
     if (!texto) return aviso("No hay stock disponible a esa fecha.", true);
-    const url = URL.createObjectURL(new Blob(["﻿" + texto.replace(/\n/g, "\r\n")], { type: "text/plain;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `stock_${sufijo}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    descargarBlob(`stock_${sufijo}.txt`,
+      new Blob(["﻿" + texto.replace(/\n/g, "\r\n")], { type: "text/plain;charset=utf-8" }));
     return;
   }
   const g = stockGuardado(fecha, desdeStock());
@@ -935,20 +958,218 @@ function textoStock(conFormato = true) {
     + (ultimoDia && ultimoDia !== fecha ? ` · relevado el ${fechaCorta(ultimoDia)}` : ""), ...bloques].join("\n");
 }
 
-async function compartirStock() {
-  const texto = textoStock();
-  if (!texto) return aviso("No hay stock disponible para compartir.", true);
+/* Compartir (05/12): texto, imagen o planilla, por el menú del teléfono
+   (WhatsApp o lo que se elija). Donde no hay menú para compartir (la
+   computadora), el texto se copia y los archivos se bajan. */
+async function compartirStock(cual) {
+  const fecha = fechaStock();
+  const cats = resumenStock(stockAl(fecha).lista, fecha);
+  if (!cats.length) return aviso("No hay stock disponible para compartir.", true);
+  const sufijo = (chacraCodigo() || "chacra") + "_" + fecha.replace(/-/g, "");
+  if (cual === "texto") {
+    const texto = textoStock();
+    try {
+      if (navigator.share) { await navigator.share({ text: texto }); return; }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;     // se arrepintió: no es un error
+    }
+    try {
+      await navigator.clipboard.writeText(texto);
+      aviso("Copiado: pegalo donde quieras ✓");
+    } catch {
+      descargarStock("texto");
+    }
+    return;
+  }
+  if (cual === "lista") {
+    // Un renglón por cultivo o producto, en el orden de «Hoy» (22/11).
+    const blob = blobCSV(
+      ["Categoría", "Producto", "Variedad", "Cantidad", "Kg", "Cuándo", "Apuro", "Observaciones", "Dónde", "Relevado"],
+      cats.flatMap((c) => c.items.map((it) => [c.nombre, it.nombre, it.variedades.join(", "), it.cantidad,
+        !c.enKg || !it.kg ? "" : it.kg, cuandoItem(it), it.apuro, it.obs.join(" · "),
+        it.lugares, it.relevado])));
+    return compartirArchivo(`stock_${sufijo}.csv`, blob);
+  }
+  if (cual === "imagen") {
+    try {
+      const blob = await imagenStock(cats, fecha);
+      return compartirArchivo(`stock_${sufijo}.png`, blob);
+    } catch (e) {
+      return aviso("No se pudo armar la imagen.", true);
+    }
+  }
+}
+
+async function compartirArchivo(nombre, blob) {
+  const archivo = new File([blob], nombre, { type: blob.type });
   try {
-    if (navigator.share) { await navigator.share({ text: texto }); return; }
+    if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+      await navigator.share({ files: [archivo] });
+      return;
+    }
   } catch (e) {
-    if (e && e.name === "AbortError") return;     // se arrepintió: no es un error
+    if (e && e.name === "AbortError") return;
   }
-  try {
-    await navigator.clipboard.writeText(texto);
-    aviso("Copiado: pegalo en WhatsApp ✓");
-  } catch {
-    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
-  }
+  descargarBlob(nombre, blob);
+}
+
+/* ---- La imagen del stock (05/12) ----
+   Un PNG para mandar por WhatsApp: el nombre de la chacra y la fecha
+   arriba, y cada categoría con su título de color y un renglón por cultivo
+   o producto, con lo mismo que dice el texto. Siempre en los colores del
+   modo claro, aunque el teléfono esté en oscuro: se lee mejor en el chat.
+   Los colores salen de las variables de styles.css (las de :root sin
+   data-tema), para no tener otra paleta escrita a mano. */
+function coloresClaros() {
+  // Un instante en claro, sin dibujar la pantalla: se leen y se vuelve.
+  const html = document.documentElement;
+  const antes = html.getAttribute("data-tema");
+  html.setAttribute("data-tema", "claro");
+  const cs = getComputedStyle(html);
+  const v = (n) => cs.getPropertyValue(n).trim();
+  const c = {
+    fondo: v("--superficie"), tarjeta: v("--crema"), texto: v("--texto"), tenue: v("--tenue"),
+    linea: v("--linea"), verde: v("--sage"), verdeOsc: v("--sage-dark"), verdeSuave: v("--sage-suave"),
+    ambar: v("--amber"), ambarSuave: v("--amber-suave"), ambarTx: v("--amber-tx"),
+    alerta: v("--alerta"), peligroSuave: v("--peligro-suave"), sobrePrim: v("--sobre-prim"),
+    gris: v("--linea-fuerte"),
+  };
+  if (antes === null) html.removeAttribute("data-tema"); else html.setAttribute("data-tema", antes);
+  return c;
+}
+
+async function imagenStock(cats, fecha) {
+  const C = coloresClaros();
+  const fuente = "Figtree, system-ui, sans-serif";
+  await Promise.all([400, 600, 800].map((w) => document.fonts.load(`${w} 20px Figtree`).catch(() => null)));
+  const ancho = 1080, margen = 56, interior = ancho - margen * 2;
+  const lienzo = document.createElement("canvas");
+  const ctx = lienzo.getContext("2d");
+  const letra = (peso, tam) => { ctx.font = `${peso} ${tam}px ${fuente}`; };
+
+  // Parte un texto en renglones que entren en el ancho.
+  const partir = (texto, max) => {
+    const palabras = String(texto).split(" ");
+    const lineas = [];
+    let l = "";
+    palabras.forEach((p) => {
+      const prueba = l ? `${l} ${p}` : p;
+      if (ctx.measureText(prueba).width > max && l) { lineas.push(l); l = p; } else l = prueba;
+    });
+    if (l) lineas.push(l);
+    return lineas;
+  };
+
+  const colorCat = (c) => (c.futuro ? { fondo: C.linea, tx: C.tenue }
+    : c.color === "ambar" ? { fondo: C.ambar, tx: C.sobrePrim } : c.color === "gris" ? { fondo: C.gris, tx: C.texto }
+    : { fondo: C.verde, tx: C.sobrePrim });
+
+  // Primero se arma todo como una lista de cosas para dibujar y se mide;
+  // después se dibuja en un lienzo del alto justo.
+  const nombre = chacraActual()?.nombre || "la chacra";
+  const ultimoDia = stockAl(fecha).lista.reduce((m, d) => (d.fecha > m ? d.fecha : m), "");
+  const piezas = [];
+  let y = margen;
+  piezas.push({ tipo: "cabecera", y }); y += 210;
+  cats.forEach((c) => {
+    y += 28;
+    piezas.push({ tipo: "categoria", c, y }); y += 76;
+    c.items.forEach((it, i) => {
+      letra(700, 34);
+      const nombreIt = it.nombre + (it.variedades.length ? ` (${it.variedades.join(", ")})` : "");
+      const cantidad = it.cantidad;
+      // Lo que se cuenta (plantines, elaborados) lleva la cantidad a la
+      // derecha del nombre: un renglón por producto.
+      const alLado = !c.enKg;
+      letra(400, 28);
+      const linCant = alLado ? [] : partir(cantidad, interior - 40);
+      const extra = [it.faltan ? cuandoItem(it) : "", it.viejo ? `relevado el ${fechaCorta(it.relevado)}` : ""]
+        .filter(Boolean).join(" · ");
+      letra(400, 24);
+      const linObs = it.obs.flatMap((o) => partir(o, interior - 40));
+      const alto = 24 + 40 + linCant.length * 36 + (extra ? 34 : 0) + linObs.length * 32 + (alLado ? 12 : 20);
+      piezas.push({ tipo: "item", it, nombreIt, linCant, alLado, extra, linObs, y, alto, par: i % 2 });
+      y += alto;
+    });
+  });
+  y += 40;
+  piezas.push({ tipo: "pie", y }); y += 50 + margen;
+
+  const escala = 2;
+  lienzo.width = ancho * escala;
+  lienzo.height = y * escala;
+  ctx.scale(escala, escala);
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = C.fondo;
+  ctx.fillRect(0, 0, ancho, y);
+
+  const redondeado = (x, yy, w, h, r, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, yy, w, h, r) : ctx.rect(x, yy, w, h);
+    ctx.fill();
+  };
+
+  piezas.forEach((p) => {
+    if (p.tipo === "cabecera") {
+      redondeado(margen, p.y, interior, 180, 28, C.verde);
+      ctx.fillStyle = C.sobrePrim;
+      letra(600, 30);
+      ctx.fillText("STOCK", margen + 40, p.y + 58);
+      letra(800, 62);
+      ctx.fillText(partir(nombre, interior - 80)[0], margen + 40, p.y + 124);
+      letra(400, 28);
+      ctx.fillText(`${fecha === hoy() ? "Hoy" : "Al"} ${fechaCorta(fecha)}${
+        ultimoDia && ultimoDia !== fecha ? ` · relevado el ${fechaCorta(ultimoDia)}` : ""}`, margen + 40, p.y + 162);
+    } else if (p.tipo === "categoria") {
+      const col = colorCat(p.c);
+      redondeado(margen, p.y, interior, 64, 18, col.fondo);
+      ctx.fillStyle = col.tx;
+      letra(800, 32);
+      ctx.fillText(p.c.nombre.toUpperCase(), margen + 28, p.y + 43);
+      letra(600, 28);
+      const tot = p.c.total;
+      ctx.fillText(tot, margen + interior - 28 - ctx.measureText(tot).width, p.y + 43);
+    } else if (p.tipo === "item") {
+      if (p.par) redondeado(margen, p.y + 6, interior, p.alto - 6, 14, C.tarjeta);
+      let yy = p.y + 24 + 34;
+      const x = margen + 28;
+      letra(700, 34);
+      ctx.fillStyle = C.texto;
+      ctx.fillText(p.nombreIt, x, yy);
+      if (p.it.apuro === "Urgente") {
+        const ancho0 = ctx.measureText(p.nombreIt).width;
+        letra(800, 22);
+        const w = ctx.measureText("URGENTE").width + 24;
+        redondeado(x + ancho0 + 16, yy - 28, w, 34, 17, C.alerta);
+        ctx.fillStyle = C.sobrePrim;
+        ctx.fillText("URGENTE", x + ancho0 + 28, yy - 4);
+      }
+      if (p.alLado) {
+        letra(700, 32);
+        ctx.fillStyle = C.verdeOsc;
+        ctx.fillText(p.it.cantidad, margen + interior - 28 - ctx.measureText(p.it.cantidad).width, yy);
+      }
+      letra(400, 28);
+      ctx.fillStyle = C.texto;
+      p.linCant.forEach((l) => { yy += 36; ctx.fillText(l, x, yy); });
+      if (p.extra) {
+        yy += 34;
+        letra(600, 24);
+        ctx.fillStyle = p.it.faltan ? C.ambarTx : C.tenue;
+        ctx.fillText(p.extra, x, yy);
+      }
+      letra("italic 400", 24);
+      ctx.fillStyle = C.tenue;
+      p.linObs.forEach((l) => { yy += 32; ctx.fillText(l, x, yy); });
+    } else if (p.tipo === "pie") {
+      letra(400, 22);
+      ctx.fillStyle = C.tenue;
+      ctx.fillText("AMA Producción", margen, p.y + 30);
+    }
+  });
+
+  return new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error("sin imagen"))), "image/png"));
 }
 
 // ---- Pedirle el stock al servicio ----
@@ -1149,10 +1370,11 @@ function prepararResumenStock() {
   fecha.onchange = cambiar;
   desde.onchange = cambiar;
   document.querySelectorAll("[data-stock-descargar]").forEach((b) => {
-    b.onclick = () => descargarStock(b.dataset.stockDescargar);
+    b.onclick = (e) => { e.preventDefault(); descargarStock(b.dataset.stockDescargar); };
   });
-  const compartir = $("#btn-stock-compartir");
-  if (compartir) compartir.onclick = compartirStock;
+  document.querySelectorAll("[data-stock-compartir]").forEach((b) => {
+    b.onclick = () => compartirStock(b.dataset.stockCompartir);
+  });
 }
 
 // "Agotado" en una línea de lo disponible: se terminó. Es un relevamiento más, con

@@ -417,7 +417,12 @@ las fechas:
   borró de la vista todo el 21/11). **Terminar una generación apaga su stock**
   en sus bancales hasta el cierre (`fotoDelCampo` y `apagadoPorCierres` en
   stock.js, `stockApagadoPorCierres_` en Code.gs). Reemplaza a la foto por
-  cultivo del 14/11.
+  cultivo del 14/11. **Desde el 05/12 vale para todos los tipos**, cada uno
+  con su último día: plantines, elaborados, fruta, cosechado y otros.
+- **Verduras futuro** (05/12): lo del campo listo más de 7 días después del
+  relevamiento del campo va en su propia categoría. Plantines y elaborados se
+  muestran en «u.». Se comparte como texto, imagen (PNG, `imagenStock`) o
+  planilla, por el menú del teléfono.
 - Los días a cosecha se guardan también como fecha («Disponible desde»):
   "7 días" cargado hace dos semanas ya es "listo".
 - El servicio avisa `cfg.stock`; sin eso la pestaña no se muestra.

@@ -2712,12 +2712,19 @@ function stockDe(chacra, fecha, desde) {
   // El dia de relevamiento es el ultimo con algo anotado: un "Agotado" suelto
   // apaga su bancal y nada mas (el 22/11, marcar dos bancales agotados
   // borraba todo lo relevado el 21/11).
-  var ultimoDia = "";
-  ultimas.filter(deCampo).filter(hayAlgo)
-    .forEach(function (o) { if (o.Fecha > ultimoDia) ultimoDia = o.Fecha; });
+  // Desde el 05/12 vale para TODOS los tipos, cada uno con su ultimo dia: los
+  // plantines de lechuga del 21/11 seguian aunque el 03/12 ya no habia.
+  var ultimoDiaDe = {};
+  ultimas.filter(hayAlgo).forEach(function (o) {
+    var t = o.Tipo || "En campo";
+    if (o.Fecha > (ultimoDiaDe[t] || "")) ultimoDiaDe[t] = o.Fecha;
+  });
+  var ultimoDia = ultimoDiaDe["En campo"] || "";
   var apagado = stockApagadoPorCierres_(chacra, ultimoDia, hasta);
   var vigente = ultimas.filter(hayAlgo)
-    .filter(function (o) { return !deCampo(o) || (o.Fecha >= ultimoDia && !apagado(o)); })
+    .filter(function (o) {
+      return o.Fecha >= (ultimoDiaDe[o.Tipo || "En campo"] || "") && !(deCampo(o) && apagado(o));
+    })
     .map(limpia);
   // Lo ultimo de un lugar que quedo en cero (24/10): la vista por semanas lo
   // necesita para no volver a mostrar ese bancal como "lo que dice el plan".

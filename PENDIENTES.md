@@ -6,6 +6,35 @@ que falta hacer.
 
 ---
 
+## Stock: futuro, unidades, foto por tipo y compartir (05/12, v109) — PUBLICADO, FALTA NUEVA VERSIÓN
+
+Pedido de Martín al bajar el stock del 03/12:
+- **Verduras futuro**: lo del campo listo más de 7 días después del último
+  relevamiento del campo (`DIAS_SEMANA_STOCK`) va aparte; «Verduras en el
+  campo» queda con lo de la semana (bolsón, extras, lo urgente).
+- **Plantines y elaborados en unidades** («Acelga: 20 u.», `unidadesStock`):
+  frasco, unidad y kg suman como unidades; bandejas y cajas aparte.
+- **Cada tipo es la foto de su último relevamiento** (`fotoDelCampo` y
+  `stockDe`): lo que no se anotó el último día que se relevó ese tipo, no
+  está. Los plantines de lechuga del 21/11 seguían el 03/12.
+  **Falta pegar `Code.gs` y hacer Nueva versión** para que AMA Economía
+  (`?stockcomercial=1`) lo vea igual; la app ya lo calcula sola.
+- **Compartir**: Texto / Imagen / Planilla por el menú del teléfono
+  (`compartirStock`, `compartirArchivo`); la imagen es un PNG en canvas
+  (`imagenStock`), siempre en colores claros, con el nombre de la chacra de la
+  configuración (Martín la va a renombrar «Chacra Tika»).
+
+### Lo que sigue: «Cargar en masa» en Stock — PROPUESTA
+
+Una tabla con todo para relevar de una vez, cambiando solo los números. La
+lista se arma con **lo del último relevamiento de cada tipo** (con su número
+puesto), más los productos de la hoja de la tienda para elaborados, y un «+
+agregar» por sección. Lo que se deja vacío no está (y el próximo relevamiento
+ya no lo ofrece): así se van solos los plantines cuando se dejen de vender.
+**Falta que Martín decida**: en el campo, ¿una fila por cultivo y bancal
+(recomendado: el mapa y los cierres necesitan el bancal, y es media Recorrida)
+o una por cultivo?
+
 ## Stock «Hoy» por categoría (22/11, v103) — PUBLICADO
 
 Pedido de Martín para el bolsón del miércoles 25/11: Stock abre en «Hoy», la

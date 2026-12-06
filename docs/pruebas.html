@@ -556,28 +556,34 @@ almacenamiento del teléfono.</p>
     ];
     const cats = resumenStock(lista, "2026-11-22");
     igual("stock hoy: categorías en orden, sin las vacías",
-      cats.map((c) => c.nombre), ["Verduras en el campo", "Plantines", "Elaborados"]);
+      cats.map((c) => c.nombre), ["Verduras en el campo", "Verduras futuro", "Plantines", "Elaborados"]);
     igual("stock hoy: la acelga de dos bancales es un renglón con el total",
       cats[0].items.find((it) => it.nombre === "Acelga").cantidad, "40 atados de 0,5 kg (20 kg)");
     igual("stock hoy: lo listo primero, lo que viene después",
-      cats[0].items.map((it) => it.nombre), ["Acelga", "Rabanito", "Lechuga"]);
+      cats[0].items.map((it) => it.nombre), ["Acelga", "Rabanito"]);
+    // 05/12: listo más de 7 días después del relevamiento del campo (21/11) es futuro.
+    igual("stock hoy: lo que está listo después de la semana va a Verduras futuro",
+      [cats[1].items.map((it) => it.nombre), cats[1].total], [["Lechuga"], "120 kg"]);
     igual("stock hoy: lo relevado antes del último día queda marcado",
-      cats[0].items.map((it) => it.viejo), [false, true, true]);
-    igual("stock hoy: los plantines se cuentan y sin «Plantín de»",
-      [cats[1].items[0].nombre, cats[1].items[0].cantidad, cats[1].total], ["Tomate", "35 plantines", "35 plantines"]);
-    igual("stock hoy: los elaborados en frascos, sin sumar kilos",
-      cats[2].total, "8 frascos");
-    igual("stock hoy: el total de verduras en kg", cats[0].total, "190 kg");
+      cats[0].items.map((it) => it.viejo), [false, true]);
+    igual("stock hoy: los plantines se cuentan en unidades y sin «Plantín de»",
+      [cats[2].items[0].nombre, cats[2].items[0].cantidad, cats[2].total], ["Tomate", "35 u.", "35 u."]);
+    igual("stock hoy: los elaborados en unidades, sin sumar kilos",
+      cats[3].total, "8 u.");
+    igual("stock hoy: el total de verduras en kg", cats[0].total, "70 kg");
+    igual("stock: frascos, unidades y kg de un elaborado son unidades; las bandejas aparte",
+      unidadesStock([{ formato: "unidad", cantidad: 18 }, { formato: "frasco", cantidad: 15 },
+        { formato: "kg", cantidad: 2, kg: 2 }, { formato: "bandeja", cantidad: 2 }]), "35 u. · 2 bandejas");
     {
       const conApuro = lista.concat(
         r("h1", "2026-11-21", "En campo", "Hakusai", "unidad", 110, 0.45, { bancal: 4, apuro: "Sin apuro" }),
         r("m1", "2026-11-21", "En campo", "Mix de hojas", "unidad", 128, 0.25, { bancal: 12, apuro: "Urgente" }),
         r("a3", "2026-11-21", "En campo", "Acelga", "atado", 5, 0.5, { bancal: 3, apuro: "Urgente" }));
       const it = resumenStock(conApuro, "2026-11-22")[0].items;
-      igual("stock hoy: lo urgente arriba, lo sin apuro abajo, lo que viene al final",
-        it.map((x) => x.nombre), ["Acelga", "Mix de hojas", "Rabanito", "Hakusai", "Lechuga"]);
+      igual("stock hoy: lo urgente arriba, lo sin apuro abajo",
+        it.map((x) => x.nombre), ["Acelga", "Mix de hojas", "Rabanito", "Hakusai"]);
       igual("stock hoy: un bancal urgente hace urgente al cultivo; vacío es Normal",
-        it.map((x) => x.apuro), ["Urgente", "Urgente", "Normal", "Sin apuro", "Normal"]);
+        it.map((x) => x.apuro), ["Urgente", "Urgente", "Normal", "Sin apuro"]);
     }
     igual("stock: los plantines vienen en unidades, los elaborados en frascos",
       [formatoDeTipo("Plantines"), formatoDeTipo("Elaborado"), formatoDeTipo("En campo")], ["unidad", "frasco", "kg"]);
@@ -612,6 +618,15 @@ almacenamiento del teléfono.</p>
       const conAgot = stockVigente(viejos.concat(nuevos, agot), "2026-11-15");
       igual("stock en campo: un agotado suelto no borra el último relevamiento",
         fotoDelCampo(conAgot, conAgot.concat(agot)).map((x) => x.id).sort(), ["c1", "n1", "n2"]);
+      // 05/12: cada tipo es su propia foto. El 03/12 ya no había plantines de
+      // lechuga, y seguían los del 21/11 porque nadie los volvió a nombrar.
+      const pl = (id, fecha, cultivo) => r(id, fecha, cultivo, 10,
+        { tipo: "Plantines", sector: "", bancal: "", lugar: "Plantinera" });
+      const conPlant = viejos.concat(nuevos, pl("p1", "2026-11-21", "Plantín de Lechuga"),
+        pl("p2", "2026-12-03", "Plantín de Acelga"));
+      const vigP = stockVigente(conPlant, "2026-12-03");
+      igual("stock: cada tipo es la foto de su último relevamiento",
+        fotoDelCampo(vigP, vigP).map((x) => x.id).sort(), ["c1", "n1", "n2", "p2"]);
     }
     {
       // 22/11: el rabanito G1 se cerró el 20/11; su stock del 14/11 se apaga,
