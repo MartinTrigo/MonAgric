@@ -1959,7 +1959,11 @@ button.secundario.chico { width: auto; margin: 0; padding: 5px 11px; font-size: 
 /* Con el quinto y sexto reloj (rinde logrado, 12/11; siembras logradas,
    20/11): en el teléfono, dos por fila; con más lugar, tres y tres. */
 @media (min-width: 560px) {
-  .relojes.seis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .relojes.seis, .relojes.cinco { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Con el séptimo (lugar del plan, 07/12): cuatro y tres. */
+@media (min-width: 560px) {
+  .relojes.siete { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .bala .cuando { font-size: .74rem; color: var(--tenue); margin-top: 5px; }
 .bala-cab .gen { font-weight: 400; color: var(--tenue); }
@@ -2057,3 +2061,40 @@ details.miembro[open] > summary { margin-bottom: 6px; }
   color: var(--sage-dark); margin: 4px 0; user-select: all;
 }
 .aviso-error { color: var(--peligro); }
+
+/* Mapa, 07/12: lo planificado que todavía no fue al campo va tenue y con
+   borde punteado; lleno queda solo lo plantado. Al elegirla o pasar por
+   encima se ve entera, para leer el nombre. */
+.lz-puesta.plan { opacity: .5; outline: 1.5px dashed var(--tenue); outline-offset: -1.5px; }
+.lz-puesta.plan:hover, .lz-puesta.plan.elegida { opacity: .9; }
+.ley-planificado { opacity: .55; outline: 1.5px dashed var(--tenue); outline-offset: -1.5px; }
+.lz-comparacion { display: block; width: 100%; font-size: .84rem; color: var(--texto); }
+
+/* Trasplantes, 07/12: el croquis del sector para tocar los bancales. El del
+   plan va con borde punteado; lo elegido, lleno; lo ocupado ese día por otra
+   generación, rayado. */
+.croquis-elegir {
+  border: 1px solid var(--sage-light); border-radius: 9px;
+  padding: 9px 10px; background: var(--blanco); margin: 10px 0 4px;
+}
+.croquis-bancales { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px; }
+.croquis-bancales button {
+  margin: 0; padding: 0; min-height: 38px; width: 100%;
+  border-radius: 6px; border: 1.5px solid var(--linea);
+  background: var(--crema); color: var(--texto); font-weight: 600; font-size: .9rem;
+}
+.croquis-bancales button.del-plan { border: 2px dashed var(--sage-dark); }
+.croquis-bancales button.ocupado {
+  background-image: repeating-linear-gradient(135deg, var(--linea-fuerte) 0 2px, transparent 2px 8px);
+}
+.croquis-bancales button.elegido { background: var(--sage); border-color: var(--sage); color: var(--sobre-prim); }
+.croquis-bancales button.elegido.del-plan { border-style: solid; border-color: var(--sage-dark); }
+.croquis-leyenda i { width: 14px; height: 12px; border-radius: 3px; border: 1.5px solid var(--linea); background: var(--crema); }
+.croquis-leyenda i.ley-elegido { background: var(--sage); border-color: var(--sage); }
+.croquis-leyenda i.ley-del-plan { border: 2px dashed var(--sage-dark); }
+.croquis-leyenda i.ley-ocupado { background-image: repeating-linear-gradient(135deg, var(--linea-fuerte) 0 2px, transparent 2px 7px); }
+.aviso-lugar {
+  background: var(--amber-suave); color: var(--amber-tx);
+  border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: .88rem;
+}
+.aviso-lugar p { margin: 3px 0; }

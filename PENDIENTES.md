@@ -6,6 +6,18 @@ que falta hacer.
 
 ---
 
+## Plan contra real en el lugar (07/12, v110) — EN PR, FALTA NUEVA VERSIÓN PARA LA HERRAMIENTA
+
+Mapa con el plan tenue, reloj «Lugar del plan», croquis y aviso en
+Trasplantes: andan sin tocar el servicio. Para corregir la hoja Trasplantes
+de Tica (los bancales de Verano contados al revés por Tomás):
+1. Pegar `Code.gs` → Implementar → Administrar → ✏ → **Nueva versión**.
+2. `python tools/corregir_bancales.py --solo-espejo` y leer la lista.
+3. Si está bien, lo mismo con `--aplicar`. Después, sin `--solo-espejo`,
+   mirar lo demás que propone y la lista «A MANO».
+4. Poner estacas o carteles con el número en la cabecera de cada bancal
+   (recomendado: el aviso de la app solo salta si hay plan para ese bancal).
+
 ## Stock: futuro, unidades, foto por tipo y compartir (05/12, v109) — PUBLICADO, FALTA NUEVA VERSIÓN
 
 Pedido de Martín al bajar el stock del 03/12:

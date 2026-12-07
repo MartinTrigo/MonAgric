@@ -1029,11 +1029,14 @@ function atender(p) {
 
   // El panel y exportar son cosa de la administracion: van con la clave de
   // admin, que solo esta en las herramientas de escritorio de Martin.
-  if (p.panel || p.exportar || p.diagfechas || p.lugares) {
+  if (p.panel || p.exportar || p.diagfechas || p.lugares || p.lugaresverificados) {
     if (!esAdmin(p.clave)) return respuesta(rechazo("Esto es solo para la administración."));
     // Corregir los lugares registrados despues de partir o renombrar sectores
     // (tools/corregir_sectores.py). Sin aplicar=1 solo dice que cambiaria.
     if (p.lugares) return respuesta(corregirLugares(chacra, JSON.parse(p.lugares), p.aplicar === "1"));
+    // Llevar Trasplantes y Siembras al lugar verificado en el mapa
+    // (tools/corregir_bancales.py, 07/12). Sin aplicar=1 solo dice que cambiaria.
+    if (p.lugaresverificados) return respuesta(corregirSegunLoVerificado(chacra, p.aplicar === "1", p.solo === "espejo"));
     if (p.diagfechas) return respuesta(diagnosticoFechas());
     if (p.panel) return respuesta(actualizarPanel(chacra));
     return respuesta({ ok: true, hoja: p.exportar, filas: exportarHoja(chacra, p.exportar) });
@@ -2528,6 +2531,162 @@ function corregirLugares(chacra, tabla, aplicar) {
     CacheService.getScriptCache().removeAll(["resumen_" + chacra, "seguimiento_" + String(chacra).toLowerCase()]);
     marcarHojasCambiadas_(chacra, ["siembras", "trasplantes", "stock"]);
   }
+  return informe;
+}
+
+// ---------- Llevar los registros al lugar verificado (07/12) ----------
+//
+// En Tica, Tomas conto los bancales de Verano desde la otra punta (su 1 era
+// el 12) y los trasplantes quedaron anotados con el numero al reves. El mapa
+// esta bien, porque Martin verifico cada generacion en el campo y lo
+// verificado le gana a los registros; la hoja Trasplantes no. Esto compara
+// cada trasplante (y cada siembra directa) con el lugar verificado de su
+// generacion y propone corregir el bancal solo cuando la respuesta es una:
+//   - "espejo": el bancal contado desde la otra punta (n + 1 - b) cae en lo
+//     verificado. Es el error de Tomas.
+//   - "unico": un solo registro fuera de lugar y un solo bancal verificado
+//     sin registro.
+// Todo lo demas sale en "a_mano", con lo registrado y lo verificado, para
+// mirarlo. Sin `aplicar` no escribe nada. Con `aplicar`, toca solo el sector
+// y el bancal de cada fila, y deja en Cambios como decia.
+
+// La cuenta sola, sin planilla, para poder probarla.
+// gens: [{ llave, cultivo, generacion, lugares: [{ sector, bancal }] }]  (verificado)
+// filas: [{ hoja, id, llave, fecha, sector, bancal }]
+// sectores: { "Verano A": 12, ... }
+function propuestaDeLugares_(gens, filas, sectores) {
+  var porLlave = {};
+  gens.forEach(function (g) {
+    if (!g.lugares || !g.lugares.length) return;
+    var x = porLlave[g.llave] || (porLlave[g.llave] = { cultivo: g.cultivo, generacion: g.generacion, v: {} });
+    g.lugares.forEach(function (l) { x.v[claveNombre(l.sector) + "|" + l.bancal] = { sector: l.sector, bancal: l.bancal }; });
+  });
+  var nombreDe = {}, cuantos = {};
+  Object.keys(sectores).forEach(function (s) { nombreDe[claveNombre(s)] = s; cuantos[claveNombre(s)] = Number(sectores[s]) || 0; });
+  var texto = function (l) { return (l.sector || "sin sector") + " " + (l.bancal || "?"); };
+  var lista = function (m) { return Object.keys(m).map(function (k) { return texto(m[k]); }).sort().join(" · "); };
+
+  var cambios = [], aMano = [];
+  Object.keys(porLlave).forEach(function (llave) {
+    var g = porLlave[llave];
+    var suyas = filas.filter(function (f) { return f.llave === llave; });
+    if (!suyas.length) return;
+    var bien = {}, mal = [];
+    suyas.forEach(function (f) {
+      var k = claveNombre(f.sector) + "|" + (Number(f.bancal) || 0);
+      if (g.v[k]) bien[k] = true; else mal.push(f);
+    });
+    if (!mal.length) return;
+    var libres = Object.keys(g.v).filter(function (k) { return !bien[k]; });
+    var propuesta = null;
+    var espejo = mal.map(function (f) {
+      var ks = claveNombre(f.sector), n = cuantos[ks], b = Number(f.bancal) || 0;
+      if (!n || !b || b > n) return null;
+      var k = ks + "|" + (n + 1 - b);
+      return g.v[k] ? { f: f, a: g.v[k] } : null;
+    });
+    if (espejo.every(function (x) { return x; })) {
+      propuesta = espejo.map(function (x) { return { f: x.f, a: x.a, motivo: "contado desde la otra punta" }; });
+    } else if (mal.length === 1 && libres.length === 1) {
+      propuesta = [{ f: mal[0], a: g.v[libres[0]], motivo: "único bancal verificado sin registro" }];
+    }
+    if (propuesta) {
+      propuesta.forEach(function (p) {
+        cambios.push({ hoja: p.f.hoja, id: p.f.id, cultivo: g.cultivo, generacion: g.generacion,
+                       fecha: p.f.fecha, de: texto(p.f), a: texto(p.a),
+                       de_sector: p.f.sector, de_bancal: Number(p.f.bancal) || "",
+                       sector: nombreDe[claveNombre(p.a.sector)] || p.a.sector, bancal: p.a.bancal,
+                       motivo: p.motivo });
+      });
+    } else {
+      aMano.push({ cultivo: g.cultivo, generacion: g.generacion,
+                   registrado: suyas.map(texto).join(" · "), verificado: lista(g.v) });
+    }
+  });
+  return { cambios: cambios, a_mano: aMano };
+}
+
+function corregirSegunLoVerificado(chacra, aplicar, soloEspejo) {
+  var libro = planillaDe(chacra);
+  var tz = Session.getScriptTimeZone();
+  var fechaTexto = function (v) { return (v instanceof Date) ? Utilities.formatDate(v, tz, "yyyy-MM-dd") : String(v || ""); };
+  var sectores = {};
+  (leerConfigDe(libro, chacra).sectores || []).forEach(function (s) { sectores[s.sector] = s.bancales; });
+
+  // Lo verificado, de Plan generaciones (columnas 15 y 16).
+  var gens = [];
+  var hp = libro.getSheetByName(HOJAS.generaciones.nombre);
+  if (hp && hp.getLastRow() > 1) {
+    hp.getRange(2, 1, hp.getLastRow() - 1, LUGAR_VERIFICADO.desde + 2).getValues().forEach(function (f) {
+      var s = String(f[14] || "").trim();
+      var bs = String(f[15] instanceof Date ? "" : f[15] || "").split(",")
+        .map(function (b) { return parseInt(b, 10); }).filter(function (b) { return b > 0; });
+      if (!f[0] || !f[2] || !s || !bs.length) return;
+      var gen = Number(f[3]) || 1;
+      gens.push({ llave: claveCultivo(f[2]) + "|" + gen, cultivo: String(f[2]), generacion: gen,
+                  lugares: bs.map(function (b) { return { sector: s, bancal: b }; }) });
+    });
+  }
+
+  // Los registros que ponen una generacion en el campo: [hoja, col. sector, columnas a leer].
+  var DONDE = { trasplantes: 12, siembras: 11 };
+  var filas = [], rangos = {};
+  Object.keys(DONDE).forEach(function (cual) {
+    var hoja = libro.getSheetByName(HOJAS[cual].nombre);
+    if (!hoja || hoja.getLastRow() < 2) return;
+    var n = hoja.getLastRow() - 1;
+    var v = hoja.getRange(2, 1, n, HOJAS[cual].encabezados.length).getValues();
+    rangos[cual] = { hoja: hoja, n: n };
+    v.forEach(function (f, i) {
+      if (!f[0]) return;
+      var cultivo, gen;
+      if (cual === "trasplantes") { cultivo = f[8]; gen = Number(f[10]) || 1; }
+      else {
+        if (!/directa/i.test(String(f[5] || ""))) return;
+        cultivo = f[3]; gen = Number(f[6]) || 1;
+      }
+      var c = DONDE[cual] - 1;
+      filas.push({ hoja: cual, id: String(f[0]), fila: i + 2, llave: claveCultivo(cultivo) + "|" + gen,
+                   fecha: fechaTexto(f[2]), sector: String(f[c] || "").trim(), bancal: Number(f[c + 1]) || 0 });
+    });
+  });
+
+  var informe = propuestaDeLugares_(gens, filas, sectores);
+  // Con solo=espejo se corrige unicamente lo contado desde la otra punta.
+  if (soloEspejo) {
+    informe.dejados = informe.cambios.filter(function (c) { return c.motivo !== "contado desde la otra punta"; });
+    informe.cambios = informe.cambios.filter(function (c) { return c.motivo === "contado desde la otra punta"; });
+  }
+  informe.ok = true;
+  informe.aplicado = !!aplicar;
+  if (!aplicar || !informe.cambios.length) return informe;
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var paraCambios = [];
+    informe.cambios.forEach(function (c) {
+      var r = rangos[c.hoja];
+      // Todas las filas con ese id que todavia dicen lo de antes: si alguien
+      // ya lo corrigio, no se pisa.
+      filas.filter(function (f) {
+        return f.hoja === c.hoja && f.id === c.id && f.sector === c.de_sector && f.bancal === c.de_bancal;
+      }).forEach(function (f) {
+        r.hoja.getRange(f.fila, DONDE[c.hoja], 1, 2).setValues([[c.sector, c.bancal]]);
+        paraCambios.push([new Date(), HOJAS[c.hoja].nombre, c.id, "lugar corregido", "administración",
+                          JSON.stringify({ antes: c.de, ahora: c.sector + " " + c.bancal, motivo: c.motivo })]);
+      });
+    });
+    if (paraCambios.length) {
+      var hc = obtenerHoja(libro, CAMBIOS);
+      hc.getRange(hc.getLastRow() + 1, 1, paraCambios.length, 6).setValues(paraCambios);
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  olvidarPlan_(chacra);
+  CacheService.getScriptCache().removeAll(["resumen_" + chacra, "seguimiento_" + String(chacra).toLowerCase()]);
+  marcarHojasCambiadas_(chacra, ["siembras", "trasplantes"]);
   return informe;
 }
 

@@ -940,6 +940,33 @@ almacenamiento del teléfono.</p>
       igual("cosecha: bancales seguidos se escriben como tramo",
         [tramosDeBancales([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), tramosDeBancales([1, 2, 5]), tramosDeBancales([4])],
         ["1 a 12", "1, 2, 5", "4"]);
+
+      // 07/12: plan contra real en el lugar, y el aviso al trasplantar.
+      igual("lugar del plan: planificada en Verano 3, 4 y plantada en Primavera 7, 8 queda en otro lugar; sin plantar o sin plan no cuenta",
+        lugarContraPlan(lista).map((x) => [x.generacion, x.dentro, x.enParte, textoDeLugares(x.plan), textoDeLugares(x.plantado)]),
+        [[1, false, false, "Verano 3, 4", "Primavera 7, 8"]]);
+      igual("lugar del plan: con una parte verificada en su bancal del plan, queda «en parte»",
+        lugarContraPlan(conV).map((x) => [x.dentro, x.enParte]), [[false, true]]);
+      const enSuLugar = [p("d", 4, "Verano", "24, 25", [{ sector: "Verano", bancales: [25] }])];
+      igual("lugar del plan: plantar en menos bancales de los planificados sigue siendo su lugar",
+        [lugarDelPlan(enSuLugar).pct, lugarDelPlan(lista).pct, lugarDelPlan([lista[2]]).pct], [100, 0, null]);
+      igual("fechas contra el plan: fue al campo un día tarde, y libera el bancal un día después",
+        (({ dias, diasLibera }) => [dias, diasLibera])(fechasContraPlan(lista[0])), [1, 1]);
+      igual("fechas contra el plan: sin trasplante no hay comparación",
+        fechasContraPlan(lista[2]), null);
+      const e = p("e", 5, "Verano", "24, 25", null);
+      const conE = lista.concat(e);
+      const tipos = (lugares, fecha = "") => avisosDeLugar("Repollo bco", 5, fecha, lugares, conE).map((a) => a.tipo);
+      igual("trasplante: en los bancales del plan no hay aviso",
+        tipos([{ sector: "Verano", bancal: "24" }, { sector: "Verano", bancal: "25" }]), []);
+      igual("trasplante: contado desde la otra punta (Verano 1 y 2 en vez de 25 y 24) pregunta si se contó al revés",
+        tipos([{ sector: "Verano", bancal: "1" }, { sector: "Verano", bancal: "2" }]), ["espejo"]);
+      igual("trasplante: otro bancal cualquiera avisa que no es el del plan",
+        tipos([{ sector: "Verano", bancal: "10" }]), ["plan"]);
+      igual("trasplante: un bancal ocupado ese día por otra generación también avisa",
+        tipos([{ sector: "Verano", bancal: "5" }], "2026-10-01"), ["plan", "ocupado"]);
+      igual("trasplante: una generación sin plan solo avisa si el bancal está ocupado",
+        avisosDeLugar("Repollo bco", 8, "2026-10-01", [{ sector: "Verano", bancal: "5" }], conE).map((a) => a.tipo), ["ocupado"]);
     }
 
     igual("tablero: sin generaciones en el plan no se dibuja",

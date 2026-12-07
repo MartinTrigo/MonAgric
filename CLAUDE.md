@@ -345,6 +345,31 @@ las fechas:
   `tools/corregir_sectores.py` (`corregirLugares` en el servicio): toca solo
   sector y bancal, deja copia en Cambios, y sin `--aplicar` solo simula.
 
+## Plan contra real en el lugar, y el aviso al trasplantar (07/12, v110)
+
+En Tica, Tomás contó los bancales de Verano desde la otra punta (su 1 era el
+12) y los trasplantes quedaron anotados en otro bancal que el del plan. El
+mapa estaba bien porque Martín verificó cada generación; la hoja no.
+
+- **En el mapa, lo planificado que no fue al campo va tenue** (clase `plan`,
+  borde punteado); lleno queda solo lo plantado. Al elegir una generación
+  plantada, una línea dice cuándo fue al campo contra el plan, si quedó en
+  su lugar y cuándo libera el bancal (`comparacionDeLaElegida`,
+  `fechasContraPlan`).
+- **Reloj «Lugar del plan»** (séptimo, `lugarDelPlan` / `lugarContraPlan`):
+  de lo plantado con lugar en el plan, cuánto quedó en los bancales
+  planificados. Plantar en menos bancales de los planificados sigue siendo su
+  lugar. Las partes de una generación se juntan. Aparece con `cfg.lugar_real`.
+- **El formulario de trasplante tiene un croquis del sector**: se tocan los
+  bancales, con los del plan marcados y los ocupados ese día rayados. Si lo
+  elegido no es del plan, avisa (`avisosDeLugar`): «no es del plan», «¿contaste
+  desde la otra punta?» (n + 1 − b cae en el plan) u «ocupado por…». Al
+  guardar pregunta; no prohíbe.
+- **Corregir la hoja contra lo verificado**: `tools/corregir_bancales.py`
+  (`corregirSegunLoVerificado` en Code.gs). Propone solo lo que tiene una
+  respuesta (espejo, o un único bancal verificado libre); lo demás, a mano.
+  `--solo-espejo` deja solo lo contado al revés.
+
 ## De qué bancal sale una cosecha (15/11, v97)
 
 - Cada renglón de Cosechas (lista y pizarra) pregunta **de qué bancal**
