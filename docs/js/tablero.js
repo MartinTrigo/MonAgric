@@ -297,6 +297,9 @@ function datosDelTablero() {
     rinde: rindeLogrado(ventanas, cierresVigentes()),
     siembras: siembrasLogradas(gens, cierresVigentes(), (seg && seg.resiembras) || []),
     hayCierres: !!CFG?.cierres,
+    // Dónde se plantó contra dónde lo decía el plan (07/12). Solo con un
+    // servicio que sabe dónde se plantó (cfg.lugar_real).
+    lugar: CFG?.lugar_real ? lugarDelPlan(gens) : null,
   };
 }
 
@@ -335,7 +338,9 @@ function relojesDelTablero(d) {
   const tocaCosecha = h && h.plan >= 1;
   const pctCosecha = tocaCosecha ? (h.real / h.plan) * 100 : null;
   const s = d.siembras;
-  return `<div class="relojes${d.hayCierres ? " seis" : ""}">
+  const l = d.lugar;
+  const cuantos = 4 + (d.hayCierres ? 2 : 0) + (l ? 1 : 0);
+  return `<div class="relojes${{ 5: " cinco", 6: " seis", 7: " siete" }[cuantos] || ""}">
     ${reloj("ritmo", {
       pct: ritmo.pct, titulo: "Ritmo del plan",
       valor: ritmo.pct === null ? "—" : pctTexto(ritmo.pct),
@@ -371,6 +376,12 @@ function relojesDelTablero(d) {
       valor: s.pct === null ? "—" : pctTexto(s.pct),
       detalle: s.pct === null ? "todavía ninguna llegó al campo"
         : `${num(s.logradas)} de ${plural(s.logradas + s.fallidas.length, "llegó al campo", "llegaron al campo")}`,
+    }) : ""}
+    ${l ? reloj("lugar", {
+      pct: l.pct, titulo: "Lugar del plan",
+      valor: l.pct === null ? "—" : pctTexto(l.pct),
+      detalle: l.pct === null ? "todavía no hay nada plantado con lugar en el plan"
+        : `${num(l.dentro)} de ${plural(l.filas.length, "generación plantada", "generaciones plantadas")} donde decía el plan`,
     }) : ""}
   </div>`;
 }
@@ -604,6 +615,29 @@ function detalleSiembras(d) {
   </div>`;
 }
 
+/* Lugar del plan (07/12): de lo que fue al campo con lugar en el plan,
+   cuánto quedó en los bancales planificados. Lo que no, con lo planificado
+   y lo plantado al lado: así se ve si fue un cambio a propósito o un bancal
+   contado al revés. */
+function detalleLugar(d) {
+  const l = d.lugar;
+  const TOPE = 10;
+  const texto = (ls) => esc(textoDeLugares(ls));
+  return `<div class="reloj-panel">
+    <p class="nota">De las generaciones que fueron al campo y tenían lugar en el mapa, cuántas quedaron
+      en los bancales que les dio el plan. Lo plantado es lo verificado en el campo o, si nadie lo
+      verificó, lo que dice el registro del trasplante. Las fechas se miran aparte, en Puntualidad.</p>
+    ${l.fuera.length ? `<h3 class="subtitulo">En otro lugar que el plan</h3>
+      ${l.fuera.slice(0, TOPE).map((x) => `<div class="registro">
+        <div><div class="detalle">${nombreEtapa(x)}</div>
+          <div class="cuando">plan ${texto(x.plan)} · plantada en ${texto(x.plantado)}${
+            x.verificado ? "" : " · <span class=\"lz-perdida\">sin verificar</span>"}</div></div>
+        ${x.enParte ? `<span class="etiqueta espera">en parte</span>` : ""}
+      </div>`).join("")}${tantosMas(l.fuera, TOPE)}`
+      : l.pct !== null ? `<p class="nota"><b>Todo lo plantado está donde decía el plan.</b></p>` : ""}
+  </div>`;
+}
+
 const SECCION_DE = { siembras: "Siembras", trasplantes: "Trasplantes", cosechas: "Cosechas" };
 
 function detalleRevisar(d) {
@@ -627,7 +661,8 @@ function tarjetaTablero() {
   const d = datosDelTablero();
   if (!d) return "";
   const detalle = { ritmo: detalleRitmo, cosecha: detalleCosecha, puntualidad: detallePuntualidad,
-                    revisar: detalleRevisar, rinde: detalleRinde, siembras: detalleSiembras }[relojAbierto];
+                    revisar: detalleRevisar, rinde: detalleRinde, siembras: detalleSiembras,
+                    lugar: detalleLugar }[relojAbierto];
   return `<div class="tarjeta tablero">
     <h2>Cómo viene la temporada <small>plan contra real</small></h2>
     ${relojesDelTablero(d)}

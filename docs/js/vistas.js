@@ -225,6 +225,11 @@ const plantillas = {
         <div id="renglones-bancal">${renglonBancal(0)}</div>
         <button type="button" class="secundario mas" id="btn-mas-bancal">
           + Agregar otro bancal</button>
+        <!-- El croquis del sector (07/12): se tocan los bancales en vez de
+             elegir un número, con lo que el plan le dio marcado. Y abajo, si
+             lo elegido no es lo del plan, el aviso. -->
+        <div id="croquis-trasplante"></div>
+        <div id="avisos-trasplante"></div>
 
         <h3 class="sub">Marco de plantación</h3>
         <p class="nota">Viene sugerido del plan de la temporada. Si en el campo

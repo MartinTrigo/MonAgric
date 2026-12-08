@@ -317,7 +317,90 @@ function prepararTrasplantes() {
              total: Math.round(bancales ? lugares.reduce((a, l) => a + enBancal(l.sector), 0) : 0) };
   };
 
-  const recalcular = () => {
+  /* El croquis y los avisos del lugar (07/12). En Tica, Tomás contó los
+     bancales de Verano desde la otra punta y los trasplantes quedaron
+     anotados en otro bancal que el del plan. Tocar el bancal en un dibujo
+     con el del plan marcado, y un aviso si no coincide, lo hacen difícil
+     de repetir sin darse cuenta. */
+  const genElegida = () => parseInt(f.generacion.value, 10) || 1;
+  function lugarActual() {
+    const todas = leer(LS.generaciones, []) || [];
+    const elegidos = destinos().filter((d) => d.sector && d.bancal);
+    const plan = f.cultivo.value ? bancalesPlanificados(f.cultivo.value, genElegida()) : [];
+    // Los sectores a dibujar: los elegidos en los renglones y, si no hay
+    // ninguno, los del plan.
+    const nombres = [...new Set(destinos().map((d) => d.sector).filter(Boolean))];
+    if (!nombres.length) plan.forEach((l) => { if (!nombres.includes(l.sector)) nombres.push(l.sector); });
+    return { todas, elegidos, plan, nombres };
+  }
+  function actualizarLugar() {
+    const croquis = $("#croquis-trasplante"), avisos = $("#avisos-trasplante");
+    if (!croquis || !avisos) return;
+    const { todas, elegidos, plan, nombres } = lugarActual();
+    const fecha = f.fecha.value;
+    const k = claveGen(f.cultivo.value, genElegida());
+    const esta = (lista, sector, b) => lista.some((l) => claveArea(l.sector) === claveArea(sector) && Number(l.bancal) === b);
+    // Qué otra generación ocupa cada bancal ese día (plantada o en el plan).
+    const ocupante = (sector, b) => todas.find((g) => {
+      if (claveGen(g.cultivo, g.generacion) === k) return false;
+      const o = ocupacionDe(g);
+      return o && fecha && o.desde <= fecha && fecha < o.hasta
+        && lugaresDe(g, todas).some((l) => claveArea(l.sector) === claveArea(sector) && l.bancal === b);
+    });
+    croquis.innerHTML = nombres.map((nombre) => {
+      const s = sectores().find((x) => x.sector === nombre);
+      if (!s) return "";
+      const n = Number(s.bancales) || 0;
+      return `<div class="croquis-elegir">
+        <div class="croquis-cab"><b>${esc(s.sector)}</b><span>tocá los bancales donde se plantó</span></div>
+        <div class="croquis-bancales" style="--cols:${Math.min(n, 12)}">
+          ${Array.from({ length: n }, (_, i) => i + 1).map((b) => {
+            const otra = ocupante(s.sector, b);
+            const clases = [esta(elegidos, s.sector, b) ? "elegido" : "", esta(plan, s.sector, b) ? "del-plan" : "",
+                            otra ? "ocupado" : ""].filter(Boolean).join(" ");
+            return `<button type="button" class="${clases}" data-croquis="${esc(s.sector)}" data-bancal-n="${b}"
+              title="${esc(s.sector)} ${b}${esta(plan, s.sector, b) ? " · del plan" : ""}${
+                otra ? ` · ${esc(otra.cultivo)} ${nombreGen(otra, todas)}` : ""}">${b}</button>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }).join("") + (nombres.length ? `<div class="leyenda croquis-leyenda">
+        <span><i class="ley-elegido"></i>elegido</span>
+        ${plan.length ? `<span><i class="ley-del-plan"></i>el plan lo pone acá</span>` : ""}
+        <span><i class="ley-ocupado"></i>ocupado ese día</span>
+      </div>` : "");
+    croquis.querySelectorAll("[data-croquis]").forEach((btn) => {
+      btn.onclick = () => tocarBancal(btn.dataset.croquis, Number(btn.dataset.bancalN));
+    });
+    const lista = f.cultivo.value ? avisosDeLugar(f.cultivo.value, genElegida(), fecha, elegidos, todas) : [];
+    avisos.innerHTML = lista.length ? `<div class="aviso-lugar">${lista.map((a) => `<p>${esc(a.texto)}</p>`).join("")}</div>` : "";
+  }
+  // Tocar un bancal del croquis: si estaba elegido se saca; si no, va al
+  // primer renglón vacío o a uno nuevo.
+  function tocarBancal(sector, b) {
+    const divs = [...renglones.querySelectorAll(".renglon-bancal")];
+    const de = (div) => ({ sector: div.querySelector("[data-sector]").value, bancal: Number(div.querySelector("[data-bancal]").value) || 0 });
+    const ya = divs.find((div) => de(div).sector === sector && de(div).bancal === b);
+    if (ya) {
+      if (divs.length > 1) ya.remove();
+      else ya.querySelector("[data-bancal]").innerHTML = opcionesBancal(sector, "");
+    } else {
+      let div = divs.find((d) => !de(d).sector || (de(d).sector === sector && !de(d).bancal));
+      if (!div) {
+        renglones.insertAdjacentHTML("beforeend", renglonBancal(proximo++));
+        div = renglones.lastElementChild;
+      }
+      div.querySelector("[data-sector]").value = sector;
+      div.querySelector("[data-bancal]").innerHTML = opcionesBancal(sector, b);
+    }
+    engancharRenglones();
+    recalcular();
+  }
+  f.generacion.addEventListener("input", actualizarLugar);
+  f.fecha.addEventListener("change", actualizarLugar);
+
+  const recalcular = () => { cuentaDePlantines(); actualizarLugar(); };
+  const cuentaDePlantines = () => {
     const c = cuentas();
     if (!c.porBancal) { calculo.innerHTML = ""; return; }
     const s = elegido();
@@ -360,6 +443,7 @@ function prepararTrasplantes() {
     });
   };
   engancharRenglones();
+  actualizarLugar();
 
   // Deja un renglón por cada bancal del plan, con su sector y su número.
   function ponerDestinos(lista) {
@@ -435,6 +519,11 @@ function prepararTrasplantes() {
     const lugares = destinos();
     if (!lugares.length) return aviso("Elegí al menos un bancal.", true);
     if (lugares.some((l) => !l.sector || !l.bancal)) return aviso("Falta elegir el sector o el bancal en algún renglón.", true);
+    // Si no coincide con el plan, que sea a propósito (07/12).
+    const avisos = avisosDeLugar(cultivo, parseInt(f.generacion.value, 10) || 1, f.fecha.value, lugares,
+                                 leer(LS.generaciones, []) || []);
+    if (avisos.length && !confirm("Esto no coincide con el plan:\n\n" + avisos.map((a) => "• " + a.texto).join("\n")
+                                  + "\n\n¿Guardar igual?")) return;
     escribir(LS.nombre, f.operador.value);
 
     // Una fila por bancal: comparten siembra de origen, fecha y marco, pero

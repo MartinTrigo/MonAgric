@@ -145,6 +145,118 @@ function ocupacionDe(g) {
   return { desde: t.campo, hasta: t.fin };
 }
 
+/* ---- Plan contra real: dónde y cuándo (07/12) ----
+   En Tica, Tomás contó los bancales de Verano desde la otra punta (su 1 era
+   el 12): los trasplantes quedaron anotados en otro bancal que el del plan.
+   Martín lo arregló en el mapa verificando cada generación, y pidió ver
+   cuánto se cumplió el plan en el lugar, no solo en las fechas.
+
+   lugarContraPlan: por generación (cultivo y número, juntando sus partes),
+   lo planificado y lo plantado. «En el lugar del plan» = todo lo plantado
+   cae en bancales que el plan le había dado (plantar en menos bancales de
+   los planificados sigue estando en su lugar). Solo cuentan las que tienen
+   las dos cosas: plan con lugar y lugar plantado. */
+function lugarContraPlan(todas) {
+  const plantadas = plantadasDe(todas);
+  const porGen = new Map();
+  todas.forEach((g) => {
+    const k = claveGen(g.cultivo, g.generacion);
+    const x = porGen.get(k) || { cultivo: g.cultivo, generacion: Number(g.generacion) || 1,
+                                 plan: new Map(), plantado: new Map(), verificado: "" };
+    if (estaUbicada(g)) bancalesDe(g).forEach((b) => x.plan.set(`${claveArea(g.sector)}|${b}`, { sector: g.sector, bancal: b }));
+    (plantadas.get(g.id) || []).forEach((l) => x.plantado.set(`${claveArea(l.sector)}|${l.bancal}`, l));
+    if (g.lugar_verificado) x.verificado = g.lugar_verificado;
+    porGen.set(k, x);
+  });
+  return [...porGen.values()]
+    .filter((x) => x.plan.size && x.plantado.size)
+    .map((x) => {
+      const fuera = [...x.plantado.keys()].filter((k) => !x.plan.has(k));
+      const orden = (m) => [...m.values()].sort((a, b) => a.sector.localeCompare(b.sector, "es") || a.bancal - b.bancal);
+      return { cultivo: x.cultivo, generacion: x.generacion, verificado: x.verificado,
+               plan: orden(x.plan), plantado: orden(x.plantado),
+               dentro: !fuera.length, enParte: fuera.length < x.plantado.size };
+    })
+    .sort((a, b) => a.cultivo.localeCompare(b.cultivo, "es") || a.generacion - b.generacion);
+}
+
+function lugarDelPlan(todas) {
+  const filas = lugarContraPlan(todas);
+  const dentro = filas.filter((x) => x.dentro).length;
+  return { filas, dentro, fuera: filas.filter((x) => !x.dentro),
+           pct: filas.length ? (dentro / filas.length) * 100 : null };
+}
+
+/* Cuándo fue al campo contra cuándo lo decía el plan, y cuándo libera el
+   bancal contra cuándo lo iba a liberar. La liberación planificada es la
+   ida al campo planificada más lo mismo que se le calcula ahora: así la
+   diferencia es solo la que trae el atraso. Una generación terminada libera
+   el día del cierre y no se compara. */
+function fechasContraPlan(g) {
+  const t = tramosDe(g);
+  if (!t || !t.real.campo || !t.plan.campo) return null;
+  const dias = diasEntre(t.plan.campo, t.real.campo);
+  const largo = diasEntre(t.campo, t.fin) || 0;
+  const finPlan = t.cerrada ? "" : (largo ? sumarDias(t.plan.campo, largo) : t.plan.campo);
+  return { campo: t.real.campo, campoPlan: t.plan.campo, dias,
+           libera: t.fin, liberaPlan: finPlan, cerrada: t.cerrada || "",
+           diasLibera: finPlan ? diasEntre(finPlan, t.fin) : null };
+}
+
+// "5 días tarde", "2 días antes", "el día del plan"
+function textoDeDias(n) {
+  if (n === null || n === undefined) return "";
+  if (n === 0) return "el día del plan";
+  return `${Math.abs(n)} ${Math.abs(n) === 1 ? "día" : "días"} ${n > 0 ? "tarde" : "antes"}`;
+}
+
+/* ---- Antes de guardar un trasplante (07/12) ----
+   Qué dice el plan de los bancales elegidos. No prohíbe nada: quien está en
+   el campo sabe más que el plan, pero tiene que ser a propósito.
+   - un bancal que el plan no le dio a esta generación;
+   - todos dados vuelta: el bancal contado desde la otra punta del sector
+     (n + 1 - b) es justo el del plan. Es lo que pasó en Verano;
+   - un bancal ocupado ese día por otra generación (plantada, o en el plan).
+   Devuelve [{ tipo, texto }]. */
+function avisosDeLugar(cultivo, generacion, fecha, lugares, todas) {
+  const k = claveGen(cultivo, generacion);
+  const clave = (l) => `${claveArea(l.sector)}|${Number(l.bancal)}`;
+  const plan = (todas || []).filter((g) => claveGen(g.cultivo, g.generacion) === k && estaUbicada(g))
+    .flatMap((g) => bancalesDe(g).map((b) => ({ sector: g.sector, bancal: b })));
+  const enPlan = new Set(plan.map(clave));
+  const elegidos = lugares.filter((l) => l.sector && Number(l.bancal));
+  const out = [];
+  const fuera = elegidos.filter((l) => !enPlan.has(clave(l)))
+    .map((l) => ({ sector: l.sector, bancal: Number(l.bancal) }))
+    .sort((a, b) => a.sector.localeCompare(b.sector, "es") || a.bancal - b.bancal);
+  if (plan.length && fuera.length) {
+    const n = (sector) => Number((sectores().find((x) => claveArea(x.sector) === claveArea(sector)) || {}).bancales) || 0;
+    const espejo = fuera.every((l) => n(l.sector) && enPlan.has(`${claveArea(l.sector)}|${n(l.sector) + 1 - Number(l.bancal)}`));
+    const textoPlan = textoDeLugares(plan);
+    if (espejo) {
+      out.push({ tipo: "espejo", texto: `¿Contaste los bancales desde la otra punta? El plan pone ${cultivo} G${generacion} en ${
+        textoPlan}, y contando desde el otro lado eso da ${textoDeLugares(fuera)}. El bancal 1 es el que figura primero en el mapa.` });
+    } else {
+      out.push({ tipo: "plan", texto: `${textoDeLugares(fuera)} no ${fuera.length === 1 ? "es" : "son"} del plan: el plan pone ${
+        cultivo} G${generacion} en ${textoPlan}.` });
+    }
+  }
+  if (fecha) {
+    elegidos.forEach((l) => {
+      const otras = (todas || []).filter((g) => {
+        if (claveGen(g.cultivo, g.generacion) === k) return false;
+        const o = ocupacionDe(g);
+        if (!o || !(o.desde <= fecha && fecha < o.hasta)) return false;
+        return lugaresDe(g, todas).some((x) => clave(x) === clave(l));
+      });
+      const plantadas = plantadasDe(todas);
+      otras.forEach((g) => out.push({ tipo: "ocupado", texto: `${l.sector} ${l.bancal} ${plantadas.has(g.id)
+        ? "tiene plantada" : "está planificado para"} ${g.cultivo} ${nombreGen(g)} hasta el ${fechaCorta(ocupacionDe(g).hasta)}.` }));
+    });
+  }
+  return out;
+}
+
 // Los bancales que una generación tomaría si se la pone empezando en `inicio`.
 // Se usa tanto para dibujar la vista previa como para guardar.
 function bancalesQueOcuparia(g, inicio, cuantosHay) {
@@ -250,6 +362,27 @@ function franjaLibre(g, sector, n, todas, e) {
     width:${(z - a + 1) * LZ.bancal}px;top:${top}px;height:${alto}px"></i>`).join("");
 }
 
+/* Lo que pasó contra lo planificado, en una línea, para la generación
+   elegida en el mapa (07/12): cuándo fue al campo, si quedó en el lugar del
+   plan y cuándo libera el bancal. */
+function comparacionDeLaElegida(sel, todas) {
+  const f = fechasContraPlan(sel);
+  const k = claveGen(sel.cultivo, sel.generacion);
+  const l = lugarContraPlan(todas).find((x) => claveGen(x.cultivo, x.generacion) === k);
+  const partes = [];
+  if (f) {
+    partes.push(`fue al campo el ${fechaCorta(f.campo)}, <b>${textoDeDias(f.dias)}</b>${
+      f.dias ? ` (plan: ${fechaCorta(f.campoPlan)})` : ""}`);
+  }
+  if (l) partes.push(l.dentro ? "en el lugar del plan" : l.enParte ? "<b>en parte en otro lugar</b>" : "<b>en otro lugar que el plan</b>");
+  if (f && f.cerrada) partes.push(`terminada el ${fechaCorta(f.cerrada)}`);
+  else if (f && f.liberaPlan) {
+    partes.push(`libera el bancal el ${fechaCorta(f.libera)}${f.diasLibera
+      ? ` (plan: ${fechaCorta(f.liberaPlan)}, ${textoDeDias(f.diasLibera).replace("tarde", "después")})` : ""}`);
+  }
+  return partes.length ? `<span class="lz-comparacion">${partes.join(" · ")}</span>` : "";
+}
+
 function mapaDeCultivos() {
   const todas = (leer(LS.generaciones, []) || []);
   const plantadas = plantadasDe(todas);
@@ -341,12 +474,14 @@ function mapaDeCultivos() {
         <span>${esc(g.cultivo)} ${nombreGen(g)}</span>
       </div>`;
     }
-    return `<div class="lz-puesta${sembrada ? " sembrada" : ""}${acostado ? " acostada" : ""}${
+    // Lo planificado que todavía no fue al campo va tenue (07/12): lleno
+    // queda solo lo plantado, que es lo que pasó.
+    return `<div class="lz-puesta plan${sembrada ? " sembrada" : ""}${acostado ? " acostada" : ""}${
       g.id === genSeleccionada ? " elegida" : ""}" data-puesta="${esc(g.id)}"
       style="left:${(desdeB - 1) * LZ.bancal}px;width:${ancho - 1}px;top:${top}px;
              height:${fin - top}px;background:${colorEtapa(g.cultivo, sembrada ? "cosecha" : "campo")}"
       title="${esc(g.cultivo)} ${nombreGen(g)} · bancal ${bs.join(", ")} · ${
-        fechaCorta(o.desde)} a ${fechaCorta(o.hasta)}${sembrada ? " · sembrada" : ""}">
+        fechaCorta(o.desde)} a ${fechaCorta(o.hasta)} · planificada${sembrada ? ", sembrada en bandeja" : ""}">
       <span>${esc(g.cultivo)} ${nombreGen(g)}${acostado
         ? `<small>${fechaCorta(o.desde)} – ${fechaCorta(o.hasta)}</small>` : ""}</span>
     </div>`;
@@ -413,6 +548,7 @@ function mapaDeCultivos() {
                estaUbicada(sel) ? ` · el plan decía ${esc(sel.sector)} ${bancalesDe(sel).join(", ")}` : ""}`
              : estaUbicada(sel) ? ` · planificada en ${esc(sel.sector)} ${bancalesDe(sel).join(", ")}`
              : ubicacionPerdida(sel) ? ` · sin ubicar (estaba en ${esc(ubicacionPerdida(sel))}, que ya no existe)` : " · sin ubicar"}</span>
+         ${comparacionDeLaElegida(sel, todas)}
          <span class="lz-ayuda">${verificandoLugar === sel.id
            ? "Tocá en el mapa el bancal donde está de verdad."
            : plantadas.has(sel.id)
@@ -454,7 +590,7 @@ function mapaDeCultivos() {
           <button type="button" class="secundario ajustar" id="ajustar-mapa"
                   title="Que entre todo el campo">Ajustar</button>
           <span class="lz-leyenda"><i class="ley-plantado"></i>plantado
-            <i class="ley-planificado"></i>planificado
+            <i class="ley-planificado"></i>planificado, todavía no fue al campo
             <i class="ley-fantasma"></i>se había planificado acá</span>
         </div>
         <div class="lz-vista" id="lz-vista">
