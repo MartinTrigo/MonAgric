@@ -21,8 +21,7 @@ Producción.** Lo que en `HISTORIAL.md` dice «FALTA NUEVA VERSIÓN» ya no corr
 Pendiente menor: sumar a `version_servicio.py` las señales de lo nuevo que
 no revisa (Equipo, foto por tipo del stock, corregir bancales, copia local).
 
-Del lado de **Economía** no se pudo verificar: ver si bioma-db ya tiene el
-`Code.gs` de la hoja de productos por categoría (28/11, `economia\PLAN.md`).
+**Economía** también: bioma-db tiene su `Code.gs` al día (Martín, 14/12).
 
 ## 2. Corregir datos de Tica — lo hace Martín (o con él)
 
@@ -38,15 +37,19 @@ simulación del 14/12 propone:
 - A mano: Acelga G1, Zapallo G1 (registrado en Otoño, verificado en
   Invierno), Zapallito G1, Lechuga G1, Zucchini G1, Mix Lechuga Semillas G1.
 
-**Sueltos, de noviembre** (revisar si ya se hicieron; detalle en `HISTORIAL.md`):
-- Rúcula G1: «Se perdió» = 27/10 en Cierres.
-- Stock del 21/11: Plantín de Apio y de Zapallo Tetsukabuto quedaron en kg;
-  Chutney Durazno ¿5 frascos? Lechuga y Rabanito viejos: marcar agotados.
-- Mapa: Verano A 8 («coles»: ¿Brócoli G4 o Pak choi G1?), tercera parte del
-  Tomate G1 que no está en el campo, Albahaca G1 en Verano A 11, Mix G4,
-  «Corredor Biológico G2», Brócoli G4 con dos siembras.
-- Mix G1 sin siembra cargada; Lechuga G2 y Perejil G1 sin lugar.
-- Hakusai G1 y G2: repartir los 135 kg sin asignar.
+**Sueltos de noviembre: lo que queda** (revisado contra el servicio el
+14/12; ya resueltos: el stock, que se relevó entero el 13/12 en unidades;
+Pak choi G1, Albahaca G1, la tercera parte del Tomate G1, Mix G4,
+Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
+- **Rúcula G1**: «Se perdió» sigue vacía. Poner 27/10 en su fila de Cierres
+  (el reloj Rinde logrado marca de menos hasta entonces).
+- **Brócoli G4**: los registros lo ponen en Otoño B 12 y Primavera B 6, sin
+  verificar. ¿Es la col de Verano A 8? Verificarlo en el mapa.
+- **Lechuga G2** (Primavera 14) y **Perejil G1** (Primavera 1): siguen en
+  sectores que ya no existen. Ubicarlas o terminarlas si ya se cosecharon.
+- **Tomate G2**: trasplantado el 13/11, sin lugar.
+- **Mix G1**: tiene una siembra directa del 01/11, posterior a cuando ya
+  estaba en el campo (verificado en Primavera A 12). ¿Es de otra generación?
 
 **Catálogo** (planilla «AMA - Catálogo de cultivos», compartida por las seis):
 - Borrar «ZZ Prueba».
