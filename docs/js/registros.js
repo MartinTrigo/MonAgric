@@ -17,8 +17,14 @@ function historialDe(tipo) {
   // devolvió. Si no, el registro parecía desaparecer apenas se guardaba.
   // Las horas de Tica vuelven de la planilla de Bioma con otro id (su marca
   // temporal): de las locales se muestran solo las que todavía no salieron.
+  // Lo ya enviado se muestra solo los primeros diez minutos (13/12): la lista
+  // de la chacra trae las últimas 15 filas, y lo enviado hace días quedaba
+  // fuera de ellas y aparecía arriba como «Enviado» para siempre (las
+  // cosechas del 27/11). Pasado ese rato, ya está abajo con su lápiz.
+  const hace10 = Date.now() - 10 * 60 * 1000;
+  const recienEnviados = enviados.filter((r) => Date.parse(r.enviado_en || "") > hace10);
   const soloPorEnviar = tipo === "horas" && horasVanAparte();
-  const locales = (soloPorEnviar ? pendientes : pendientes.concat(enviados))
+  const locales = (soloPorEnviar ? pendientes : pendientes.concat(recienEnviados))
     .filter((r) => r.tipo === tipo && !yaEnLaPlanilla.has(String(r.id)))
     .slice(0, 5);
 
