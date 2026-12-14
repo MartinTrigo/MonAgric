@@ -466,7 +466,8 @@ mapa estaba bien porque Martín verificó cada generación; la hoja no.
 - **«Hoy»** (22/11, la vista que abre): la foto por categoría (Verduras en
   el campo, cosechadas, Fruta, Plantines, Elaborados, Otros;
   `CATEGORIAS_STOCK` y `resumenStock`). Verdura y fruta, un renglón por
-  cultivo con el total en kg y la presentación; plantines y elaborados, por
+  cultivo **y variedad** (13/12, v111: seis lechugas en un renglón no
+  entraban en la imagen) con el total en kg y la presentación; plantines y elaborados, por
   producto y variedad, **contados, sin kilos**. Lo relevado antes del último
   día de relevamiento se marca en rojo para revisarlo. Las observaciones van
   a la vista. **Apuro** (22/11, columna al final, `cfg.stock_apuro`):

@@ -231,8 +231,8 @@ function stockAgrupado(lista, fecha) {
 /* ---- La foto de hoy, por categoría (22/11) ----
    Lo que se mira para armar el bolsón: qué hay, cuánto y con qué apuro,
    ordenado por categoría y no por fecha. Las verduras y la fruta van por
-   cultivo, con el total en kg y la presentación (comercialización vende
-   por cultivo); los plantines y los elaborados, por producto y variedad,
+   cultivo y variedad (13/12: antes juntaba las variedades en un renglón),
+   con el total en kg y la presentación; los plantines y los elaborados, por producto y variedad,
    contados en unidades: sus kilos no le dicen nada a nadie. */
 const CATEGORIAS_STOCK = [
   // color: la franja del título (22/11), ver .stock-cat en styles.css.
@@ -288,7 +288,9 @@ function resumenStock(lista, fecha) {
     const esPlantin = cat.tipos.includes("Plantines");
     const grupos = new Map();
     deCat.forEach((d) => {
-      const k = claveArea(d.cultivo) + (cat.enKg ? "" : "|" + textoPlano(d.variedad));
+      // Cada variedad es un producto aparte, también en las verduras
+      // (13/12): seis lechugas en un renglón no entraban en la imagen.
+      const k = claveArea(d.cultivo) + "|" + textoPlano(d.variedad);
       if (!grupos.has(k)) grupos.set(k, []);
       grupos.get(k).push(d);
     });
@@ -313,7 +315,8 @@ function resumenStock(lista, fecha) {
     // Lo listo primero, y ahí lo urgente arriba y lo que no tiene apuro abajo;
     // después lo que viene, por fecha.
     }).sort((a, b) => (a.faltan > 0) - (b.faltan > 0) || rangoApuro(a.apuro) - rangoApuro(b.apuro)
-      || a.faltan - b.faltan || a.nombre.localeCompare(b.nombre));
+      || a.faltan - b.faltan || a.nombre.localeCompare(b.nombre)
+      || a.variedades.join().localeCompare(b.variedades.join()));
     const kg = items.reduce((a, it) => a + it.kg, 0);
     return { ...cat, items, kg, total: cat.enKg ? kgTexto(kg) : unidadesStock(deCat) };
   }).filter((c) => c.items.length);

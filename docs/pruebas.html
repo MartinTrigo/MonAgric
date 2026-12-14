@@ -585,6 +585,17 @@ almacenamiento del teléfono.</p>
       igual("stock hoy: un bancal urgente hace urgente al cultivo; vacío es Normal",
         it.map((x) => x.apuro), ["Urgente", "Urgente", "Normal", "Sin apuro"]);
     }
+    {
+      // 13/12: cada variedad de lechuga es un renglón aparte.
+      const lechugas = [
+        r("v1", "2026-11-21", "En campo", "Lechuga", "kg", 5, "", { bancal: 7, variedad: "Morada" }),
+        r("v2", "2026-11-21", "En campo", "Lechuga", "kg", 3, "", { bancal: 8, variedad: "Crespa" }),
+        r("v3", "2026-11-21", "En campo", "Lechuga", "kg", 2, "", { bancal: 9, variedad: "Morada" }),
+      ];
+      const it = resumenStock(lechugas, "2026-11-22")[0].items;
+      igual("stock hoy: cada variedad es un producto aparte",
+        it.map((x) => [x.nombre, x.variedades.join(), x.kg]), [["Lechuga", "Crespa", 3], ["Lechuga", "Morada", 7]]);
+    }
     igual("stock: los plantines vienen en unidades, los elaborados en frascos",
       [formatoDeTipo("Plantines"), formatoDeTipo("Elaborado"), formatoDeTipo("En campo")], ["unidad", "frasco", "kg"]);
   }
