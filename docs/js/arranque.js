@@ -23,6 +23,7 @@ window.addEventListener("online", () => sincronizar());
     if (r.ok) CAT = await r.json();
   } catch { /* sin catálogo la app igual arranca, con las listas vacías */ }
 
+  await cargarCopia();     // la temporada guardada en el teléfono (copia.js)
   render(chacraActual() ? "inicio" : "inicio");
   refrescarEstado();
   await traerConfig();   // en Tica trae también los nombres de la planilla de horas

@@ -523,6 +523,25 @@ Cinco de las seis chacras no tienen nada que ver con la economía de Bioma.
 - Lo que estaba en la cola sin chacra se le asigna, una vez al arrancar, a
   la activa. La barra avisa «N de otra chacra esperan».
 
+## La temporada en el teléfono (17/12, v115)
+
+- `js/copia.js` guarda en **IndexedDB** (`monagric-copia`, nunca en
+  localStorage) la temporada entera de Siembras, Trasplantes, Cosechas,
+  Cierres, Stock y Horas, por chacra. Pide `?versiones=1` en cada
+  sincronización y baja (`?temporada=<hoja>`) solo la hoja cuyo número
+  cambió; además, cada hoja una vez por día (lo editado a mano en la
+  planilla no mueve el número). Aparece con `cfg.copia_local`.
+- **La planilla siempre gana**: lo que llega reemplaza la hoja entera de la
+  copia. Lo cargado acá y no enviado sigue en la cola, aparte.
+- **Para leer filas de una hoja, `filasDe(tipo)`**, nunca
+  `leer(LS.ultimos)`: da la temporada si hay copia y, si no, las últimas 15
+  (lo de antes). Lo nuevo más arriba, igual que antes.
+- Corregir o borrar toca la copia al instante (`tocarCopia`, desde
+  `tocarUltimos`).
+- En «Últimos movimientos», con copia, un buscador encuentra cualquier
+  registro de la temporada (todas las palabras, sin tildes; la fecha como se
+  ve, «03/12») y se corrige o borra desde ahí.
+
 ## La configuración, entera o por partes (30/09)
 
 `guardarConfig` reescribe la hoja Config entera con la copia del teléfono:

@@ -9,8 +9,11 @@
 // teléfono: primero lo que está esperando enviarse de acá, después lo que ya
 // está en la planilla. Para el detalle completo está la planilla.
 function historialDe(tipo) {
-  const delEquipo = (leer(LS.ultimos, {})[tipo] || []).slice(0, 15);
-  const yaEnLaPlanilla = new Set(delEquipo.map((f) => String(f.Id)));
+  // Con la copia de la temporada (copia.js) se conocen todas las filas; si
+  // no, las últimas 15. Se muestran siempre las 15 más nuevas.
+  const todas = filasDe(tipo);
+  const delEquipo = todas.slice(0, 15);
+  const yaEnLaPlanilla = new Set(todas.map((f) => String(f.Id)));
 
   // Lo cargado en este teléfono que todavía no figura en la lista de la chacra:
   // sea porque falta enviarlo o porque recién se envió y la planilla aún no lo
@@ -32,11 +35,19 @@ function historialDe(tipo) {
     ? locales.map(filaRegistro).join("") + delEquipo.map((f) => filaEquipo(tipo, f)).join("")
     : `<p class="nota">Todavía no hay registros cargados.</p>`;
 
+  // Buscar en toda la temporada: solo con la copia (si no, buscaría en 15).
+  const buscador = hayCopia(tipo) ? `<input type="search" class="buscar-registros"
+      data-buscar-registros="${tipo}" value="${esc(busquedaRegistros[tipo] || "")}"
+      placeholder="Buscar en toda la temporada (cultivo, persona, fecha…)" autocomplete="off">` : "";
+  const buscando = hayCopia(tipo) && (busquedaRegistros[tipo] || "").trim();
+
   return `<div class="tarjeta" id="historial-${tipo}">
     <h2>Últimos movimientos <small>de la chacra</small></h2>
     ${CFG?.corregir && delEquipo.length ? `<p class="nota">✎ corrige un registro y 🗑 lo borra.
       Lo que se cambia queda copiado, como estaba, en la hoja «Cambios» de la planilla.</p>` : ""}
-    ${cuerpo}
+    ${buscador}
+    <div data-encontrados="${tipo}">${buscando ? encontradosHTML(tipo) : ""}</div>
+    <div data-ultimos="${tipo}"${buscando ? " hidden" : ""}>${cuerpo}</div>
     ${tipo === "horas" && horasVanAparte()
       // Las horas de Tica viven en la planilla de horas de Bioma: la hoja
       // Horas de la chacra es solo una copia que se rehace una vez por día.
@@ -405,13 +416,21 @@ function tocarUltimos(tipo, id, datos) {
     return [nueva];
   });
   escribir(LS.ultimos, u);
+  // Y en la copia de la temporada, con la misma receta.
+  tocarCopia(tipo, id, (f) => {
+    if (!datos) return [];
+    const nueva = { ...f };
+    Object.entries(DE_LA_HOJA[tipo]).forEach(([k, c]) => { nueva[c] = datos[k]; });
+    return [nueva];
+  });
 }
 
 function prepararCorrecciones() {
+  prepararBuscadorRegistros();
   const buscarFila = (clave) => {
     const [tipo, ...resto] = clave.split("|");
     const id = resto.join("|");
-    const f = (leer(LS.ultimos, {})[tipo] || []).find((x) => String(x.Id) === id);
+    const f = filasDe(tipo).find((x) => String(x.Id) === id);
     return { tipo, id, f };
   };
   document.querySelectorAll("[data-corregir]").forEach((b) => {
@@ -443,7 +462,7 @@ function prepararCorrecciones() {
       const que = [f.Cultivo || f.Integrante, f.Fecha ? fechaCorta(f.Fecha) : ""].filter(Boolean).join(" del ");
       // Una siembra con trasplantes deja a esos trasplantes sin su origen.
       const hijos = tipo === "siembras"
-        ? (leer(LS.ultimos, {}).trasplantes || []).filter((x) => String(x["Siembra origen"]) === id).length : 0;
+        ? filasDe("trasplantes").filter((x) => String(x["Siembra origen"]) === id).length : 0;
       if (!confirm(`¿Borrar ${que}?` + (hijos ? `\nOJO: tiene ${hijos} trasplante(s) cargado(s) que salen de esta siembra.` : "")
                    + "\nQueda una copia en la hoja «Cambios» de la planilla.")) return;
       guardarRegistro("registro_borrar", { hoja: tipo, id }, "Registro borrado ✓");

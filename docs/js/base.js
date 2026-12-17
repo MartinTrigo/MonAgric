@@ -31,7 +31,7 @@
 // propiedad CHACRAS del Apps Script (ver docs/README.md).
 // Se muestra en Ajustes: sirve para saber por telefono si alguien quedo con
 // una copia vieja, que es dificil de adivinar de otro modo.
-const VERSION_APP = "versión 114 · 17/12/2026";
+const VERSION_APP = "versión 115 · 17/12/2026";
 
 const CHACRAS = [
   { codigo: "tica", nombre: "Chacra Tica", horasAparte: true },
@@ -259,6 +259,7 @@ const chacraCodigo = () => leer(LS.chacra, "");
 function cambiarChacra(codigo) {
   escribir(LS.chacra, codigo || "");
   cargarCola(codigo || "");
+  if (typeof cargarCopia === "function") cargarCopia(codigo || "");
 }
 
 // Antes de cambiar: si quedan registros sin enviar, se avisa que no se pierden

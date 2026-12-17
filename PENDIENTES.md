@@ -6,8 +6,8 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App publicada: **v114** (17/12): la cola guarda su chacra (v113) y Stock se
-carga en masa (v114).
+App publicada: **v115** (17/12): la cola guarda su chacra (v113), Stock se
+carga en masa (v114) y la temporada se guarda en el teléfono (v115).
 
 ---
 
@@ -48,6 +48,14 @@ Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
 - **Mix G1**: tiene una siembra directa del 01/11, posterior a cuando ya
   estaba en el campo (verificado en Primavera A 12). ¿Es de otra generación?
 
+**Zapallito y Zucchini (17/12, hecho):** la segunda tanda estaba cargada
+como «G1 parte b» (`gen-zapallito-1-b`, `gen-zucchini-1-b`): la app la daba
+por sembrada con la G1 y nunca la pidió. Se borraron esas dos filas de Plan
+generaciones (copia en Cambios); la segunda tanda es la G2, cargada el 17/12.
+**Falta que Martín confirme en el mapa** dónde está cada G1: lo verificado
+dice Zapallito Verano B 4, 5 y Zucchini Verano B 6, 7, pero los trasplantes
+dicen 2, 3 y 4, 5 (Verano B se contó desde la otra punta).
+
 **Catálogo** (planilla «AMA - Catálogo de cultivos», compartida por las seis):
 - Borrar «ZZ Prueba».
 - «Ajo de verdeo» tiene los datos de la cebolla de verdeo: preguntar a Foco
@@ -69,14 +77,12 @@ Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
 
 ## 4. Lo que sigue en el código, por valor
 
-1. **Bajar la temporada a cada teléfono — la mitad del servidor YA ESTÁ.**
-   `Code.gs` responde `?versiones=1` y `?temporada=<hoja>` y avisa
-   `cfg.copia_local` (implementado). **Falta la app**: guardar en IndexedDB
-   (no en `localStorage`), bajar solo lo que cambió y una vez por día todo,
-   y que la planilla siempre gane. Decidido el 22/11: Horas entra igual que
-   lo demás; lo que ya anda por pedidos al servicio queda como está. Lo
-   primero que lo usa: **buscar y corregir registros viejos** (hoy «Últimos
-   movimientos» solo ve las últimas 15 filas). Conversación propia.
+1. **La temporada en cada teléfono — HECHO (v115, 17/12)**, `js/copia.js`.
+   Lo primero que la usa: buscar en «Últimos movimientos» y corregir
+   cualquier registro de la temporada. Falta pasar a la copia lo que todavía
+   pide al servicio o mira 15 filas: el tablero (`?seguimiento=1`), la ficha
+   de un cultivo, Stock (`?stock=1`), y el resumen de Horas. Hacerlo de a
+   uno, comparando con lo que da el servicio antes de soltarlo.
 2. **La Recorrida**: consigna en `PROMPT-RECORRIDA.md`. Recorrer un sector
    bancal por bancal y confirmar o corregir en dos toques (trasplante,
    cosecha, cierre, plaga, malezas). Escribe el mismo `lugar_verificado`.

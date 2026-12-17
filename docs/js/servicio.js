@@ -176,6 +176,8 @@ async function sincronizarUnaVez(silencioso) {
                      traerConfig(cambioConfig), traerCatalogo(tipos.has("cultivo"))]);
   refrescarEstado();
   if (["inicio", "plan", "horas", "tareas"].includes(vistaActual)) redibujarConDatos(vistaActual);
+  // La temporada en el teléfono (copia.js): baja solo las hojas que cambiaron.
+  sincronizarCopia();
 }
 
 // Totales de toda la chacra (lo que cargaron todos los teléfonos).

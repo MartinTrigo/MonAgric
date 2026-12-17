@@ -47,6 +47,7 @@ almacenamiento del teléfono.</p>
 <script src="js/equipo.js"></script>
 <script src="js/formularios.js"></script>
 <script src="js/pizarra-foto.js"></script>
+<script src="js/copia.js"></script>
 <script src="js/vistas.js"></script>
 <script src="js/render.js"></script>
 <script>
@@ -648,6 +649,25 @@ almacenamiento del teléfono.</p>
     }
     igual("stock: los plantines vienen en unidades, los elaborados en frascos",
       [formatoDeTipo("Plantines"), formatoDeTipo("Elaborado"), formatoDeTipo("En campo")], ["unidad", "frasco", "kg"]);
+  }
+
+  // --- la temporada en el teléfono (17/12, copia.js) ---
+  {
+    const antes = [COPIA, copiaDe];
+    try {
+      COPIA = {}; copiaDe = "otra-chacra";
+      igual("sin copia de esta chacra, filasDe vuelve a las últimas filas", hayCopia("cosechas"), false);
+      copiaDe = chacraCodigo();
+      COPIA = { cosechas: { filas: [
+        { Id: "c3", Fecha: "2026-12-17", Cultivo: "Zapallito", Kg: 65 },
+        { Id: "c2", Fecha: "2026-12-03", Cultivo: "Acelga", Kg: 29.5 },
+        { Id: "c1", Fecha: "2026-11-04", Cultivo: "Acélga", Kg: 7.5 }] } };
+      igual("con la copia, filasDe trae la temporada entera", filasDe("cosechas").length, 3);
+      igual("buscar sin tildes encuentra con y sin tilde",
+        filasBuscadas("cosechas", "acelga").map((f) => f.Id), ["c2", "c1"]);
+      igual("buscar por fecha como se ve (03/12)",
+        filasBuscadas("cosechas", "acelga 03/12").map((f) => f.Id), ["c2"]);
+    } finally { [COPIA, copiaDe] = antes; }
   }
 
   // --- stock en masa: el tipo sale del producto (17/12) ---

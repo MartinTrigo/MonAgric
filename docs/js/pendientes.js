@@ -11,7 +11,7 @@
 // Se miran también las que esperan en la cola de este teléfono, para que un
 // trasplante recién cargado no ofrezca de nuevo el mismo almácigo.
 function almacigosPendientes() {
-  const ultimos = leer(LS.ultimos, {});
+  const ultimos = { trasplantes: filasDe("trasplantes"), siembras: filasDe("siembras") };
   const yaHechos = new Set([
     ...(ultimos.trasplantes || []).map((f) => String(f["Siembra origen"] || "")),
     ...pendientes.concat(enviados).filter((r) => r.tipo === "trasplantes")
@@ -157,7 +157,7 @@ function trasplantadaEl(g) {
   const fechas = [
     ...pendientes.concat(enviados).filter((r) => r.tipo === "trasplantes"
       && esDeEsta(r.datos.siembra_id, r.datos.cultivo, r.datos.generacion)).map((r) => r.datos.fecha),
-    ...((leer(LS.ultimos, {}) || {}).trasplantes || []).filter((f) =>
+    ...filasDe("trasplantes").filter((f) =>
       esDeEsta(String(f["Siembra origen"] || ""), f.Cultivo, f["Generación"])).map((f) => aFechaISO(f.Fecha)),
   ].filter(Boolean).sort();
   return fechas[0] || "";
@@ -295,7 +295,7 @@ function ultimaVariedad(cultivo) {
     .filter((r) => r.tipo === "siembras" && claveArea(r.datos.cultivo) === k && r.datos.variedad)
     .map((r) => r.datos.variedad);
   if (locales.length) return locales[0];
-  const fila = (leer(LS.ultimos, {}).siembras || [])
+  const fila = filasDe("siembras")
     .find((f) => claveArea(f.Cultivo) === k && f.Variedad);
   return fila ? fila.Variedad : "";
 }
