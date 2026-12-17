@@ -6,7 +6,7 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App publicada: **v112** (13/12).
+App publicada: **v113** (17/12): la cola de envío guarda su chacra.
 
 ---
 
@@ -107,10 +107,12 @@ sumar a la guía el tablero, los cierres y Stock.
 - **Identificadores por persona** en vez del nombre como llave entre AMA, la
   planilla de horas y bioma-db. Ya falló una vez («Lucas» / «Luqui»). Estaba
   anotado «antes del verano», y el verano llegó.
-- **La cola no guarda la chacra**: cargar sin señal y después cambiar de
-  chacra escribe en la planilla equivocada, sin aviso. Hoy lo evita que
-  Juanfra use tres navegadores. Diseño en `HISTORIAL.md`, «Lo viejo que
-  sigue esperando».
+- **Una persona en varias chacras desde un navegador** (Juanfra hoy usa
+  tres). La cola ya guarda su chacra (v113, 17/12). Faltan, del diseño en
+  `HISTORIAL.md` («Lo viejo que sigue esperando»): una credencial por chacra
+  (hoy cambiar desde los botones la borra; desde Ajustes no la borra, y el
+  servicio la rechaza), los cachés separados por chacra y la chacra activa
+  siempre visible.
 - **`Code.gs` vive dentro de la planilla de Tica**: si se rompe, se cae la
   app para las seis chacras. Moverlo a un proyecto propio.
 - Equipo, etapa 4: sacar `CUENTAS_VEN_TODO` cuando las casillas de Equipo

@@ -1133,7 +1133,7 @@ lee bioma-db antes de borrarlas.
 
   1. **Una credencial por chacra** en lugar de una sola. Hoy cambiar de chacra
      borra la credencial.
-  2. **Cada registro de la cola guarda su chacra**, y al sincronizar se agrupa
+  2. **Cada registro de la cola guarda su chacra** (HECHO, v113, 17/12), y al sincronizar se agrupa
      por chacra. **Esto primero, antes que la interfaz**: hoy la cola no guarda
      la chacra y `sincronizar()` manda todo a la activa, así que cargar sin
      señal y después cambiar de chacra escribe los datos en la planilla

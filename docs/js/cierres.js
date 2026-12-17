@@ -439,7 +439,7 @@ function prepararCierres() {
       // Si el cierre todavía no viajó, alcanza con sacarlo de la cola.
       if (pendientes.some((r) => r.tipo === "cierres" && String(r.id) === id)) {
         pendientes = pendientes.filter((r) => String(r.id) !== id);
-        escribir(LS.pendientes, pendientes);
+        guardarCola();
         refrescarEstado();
         aviso("Generación reabierta ✓");
       } else {

@@ -163,7 +163,7 @@ function prepararTareas() {
         if (esperando) {
           pendientes = pendientes.filter(
             (r) => !(r.tipo === "tareas_hecha" && r.datos.tarea_id === id));
-          escribir(LS.pendientes, pendientes);
+          guardarCola();
           refrescarEstado();
           aviso("Volvió a pendiente");
         } else {
@@ -175,7 +175,7 @@ function prepararTareas() {
         if (esperaReabrir) {
           pendientes = pendientes.filter(
             (r) => !(r.tipo === "tareas_reabrir" && r.datos.tarea_id === id));
-          escribir(LS.pendientes, pendientes);
+          guardarCola();
           refrescarEstado();
           aviso("Marcada como hecha");
         } else {

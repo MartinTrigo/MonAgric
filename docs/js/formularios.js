@@ -900,7 +900,8 @@ function prepararAjustes() {
   $("#btn-guardar-ajustes").onclick = () => {
     const nuevaChacra = $("#aj-chacra").value;
     if (nuevaChacra && nuevaChacra !== chacraCodigo()) {
-      escribir(LS.chacra, nuevaChacra);
+      if (!confirmarCambioDeChacra(nuevaChacra)) return;
+      cambiarChacra(nuevaChacra);
       CFG = null;
       escribir(LS.config, null);
       configConfirmada = false;

@@ -496,6 +496,21 @@ Cinco de las seis chacras no tienen nada que ver con la economía de Bioma.
   "Cargado por"), no por el script de la planilla de horas, que no pedía
   nada y cuyo Web App se archivó ese día. La app ya no tiene su dirección.
 
+## La cola es de cada chacra (17/12, v113)
+
+- **Cada registro de la cola lleva `chacra`** y solo viaja a esa chacra.
+  Antes `sincronizar()` mandaba la cola entera a la activa: cargar sin señal
+  y cambiar de chacra escribía en la planilla equivocada, sin aviso.
+- En memoria hay dos listas: `pendientes` / `enviados` (solo la chacra
+  activa: lo que ve y envía toda la app) y `colaDeOtras` /
+  `enviadosDeOtras`. En el teléfono van juntas en `monagric_pendientes`.
+  **Escribir la cola siempre con `guardarCola()`**: `escribir(LS.pendientes,
+  pendientes)` borraría lo de las otras chacras.
+- **Cambiar de chacra siempre con `cambiarChacra()`**, después de
+  `confirmarCambioDeChacra()` (avisa si quedan registros sin enviar).
+- Lo que estaba en la cola sin chacra se le asigna, una vez al arrancar, a
+  la activa. La barra avisa «N de otra chacra esperan».
+
 ## La configuración, entera o por partes (30/09)
 
 `guardarConfig` reescribe la hoja Config entera con la copia del teléfono:

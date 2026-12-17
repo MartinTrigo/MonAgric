@@ -456,7 +456,7 @@ function prepararCorrecciones() {
     b.onclick = () => {
       if (!confirm("¿Sacarlo de la cola? No se va a enviar.")) return;
       pendientes = pendientes.filter((r) => r.id !== b.dataset.cancelarRegistro);
-      escribir(LS.pendientes, pendientes);
+      guardarCola();
       refrescarEstado();
       render(vistaActual, true);
     };

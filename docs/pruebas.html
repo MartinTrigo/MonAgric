@@ -509,6 +509,55 @@ almacenamiento del teléfono.</p>
     }
   }
 
+  // --- la cola es de cada chacra (17/12) ---
+  {
+    const guardado = {};
+    const getAntes = Storage.prototype.getItem, setAntes = Storage.prototype.setItem;
+    const fetchAntes = window.fetch;
+    const antes = [pendientes, colaDeOtras, enviados, enviadosDeOtras];
+    const mandado = [];
+    Storage.prototype.getItem = function (k) {
+      if (k === LS.credencial) return JSON.stringify("credencial-de-prueba");
+      if (k in guardado) return guardado[k];
+      return [LS.pendientes, LS.enviados, LS.chacra].includes(k) ? null : getAntes.call(this, k);
+    };
+    Storage.prototype.setItem = function (k, v) {
+      if ([LS.pendientes, LS.enviados, LS.chacra].includes(k)) guardado[k] = v;
+      else setAntes.call(this, k, v);
+    };
+    window.fetch = (url, op) => {
+      if (op && op.method === "POST") {
+        const b = JSON.parse(op.body);
+        mandado.push([b.chacra, b.registros.map((r) => r.datos.tarea)]);
+        return Promise.resolve(new Response(JSON.stringify({ ok: true, no_guardados: [] })));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ ok: false })));
+    };
+    try {
+      guardado[LS.pendientes] = JSON.stringify([
+        { id: "a", tipo: "tareas", chacra: "tica", datos: { tarea: "de Tica" } },
+        { id: "b", tipo: "tareas", chacra: "tierralinda", datos: { tarea: "de Tierra Linda" } }]);
+      cambiarChacra("tierralinda");
+      igual("al cambiar de chacra la cola muestra solo lo de esa chacra",
+        [pendientes.map((r) => r.id), colaDeOtras.map((r) => r.id)], [["b"], ["a"]]);
+      guardarRegistro("tareas", { tarea: "nueva" }, "");
+      await sincronizando;
+      igual("lo de Tica no viaja a Tierra Linda; lo nuevo lleva su chacra",
+        mandado[0], ["tierralinda", ["de Tierra Linda", "nueva"]]);
+      igual("lo de la otra chacra sigue guardado en el teléfono",
+        JSON.parse(guardado[LS.pendientes]).map((r) => r.id), ["a"]);
+      cambiarChacra("tica");
+      await sincronizar();
+      igual("al volver a Tica se envía a Tica",
+        mandado[1], ["tica", ["de Tica"]]);
+      igual("y la cola queda vacía", JSON.parse(guardado[LS.pendientes]), []);
+    } finally {
+      Storage.prototype.getItem = getAntes; Storage.prototype.setItem = setAntes;
+      window.fetch = fetchAntes;
+      [pendientes, colaDeOtras, enviados, enviadosDeOtras] = antes;
+    }
+  }
+
   // --- cosecha en atados y foto de la pizarra (20/11) ---
   igual("33 atados de 500 g son 16,5 kg", kgDeCosecha(33, "atado", 500), 16.5);
   igual("en kg la cantidad son los kilos", kgDeCosecha(12.5, "kg", 0), 12.5);

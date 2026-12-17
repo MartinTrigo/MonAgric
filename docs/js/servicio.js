@@ -31,6 +31,8 @@ function refrescarEstado() {
   const base = t ? `${ch.nombre} · ${t}` : ch.nombre;
   if (pendientes.length) el.textContent = `${base} · ${pendientes.length} por enviar`;
   else el.textContent = `${base} · al día ✓`;
+  // Lo cargado en otra chacra no viaja desde acá: que se sepa que sigue ahí.
+  if (colaDeOtras.length) el.textContent += ` · ${colaDeOtras.length} de otra chacra esperan`;
 }
 
 // ---- Envío a las planillas ----
@@ -84,7 +86,10 @@ async function sincronizarUnaVez(silencioso) {
   // está en viaje no va en él, y no puede darse por enviado al volver. Del
   // 30/09 al 01/10 fue la cola misma, y un registro guardado en ese momento
   // salía de la cola sin haber viajado.
-  const otros = pendientes.slice();
+  // Solo lo de la chacra a la que va el pedido (credenciales() lee la activa
+  // en este mismo momento). Lo de otras chacras espera en colaDeOtras.
+  const chacraDelEnvio = chacraCodigo();
+  const otros = pendientes.filter((r) => r.chacra === chacraDelEnvio);
   if (otros.length) {
     try {
       const resp = await fetch(urlServicio(), {
@@ -147,10 +152,18 @@ async function sincronizarUnaVez(silencioso) {
       traerSeguimiento(true);
     }
     const ids = new Set(enviadosAhora.map((r) => r.id));
-    enviados = enviadosAhora.map((r) => ({ ...r, enviado_en: ahora() })).concat(enviados).slice(0, 60);
+    const yaEnviados = enviadosAhora.map((r) => ({ ...r, enviado_en: ahora() }));
+    // Si mientras viajaba se cambió de chacra, lo enviado ya está en
+    // colaDeOtras: se saca de las dos listas.
+    if (chacraCodigo() === chacraDelEnvio) {
+      enviados = yaEnviados.concat(enviados).slice(0, 60);
+    } else {
+      enviadosDeOtras = yaEnviados.concat(enviadosDeOtras).slice(0, 120);
+    }
     pendientes = pendientes.filter((r) => !ids.has(r.id));
-    escribir(LS.pendientes, pendientes);
-    escribir(LS.enviados, enviados);
+    colaDeOtras = colaDeOtras.filter((r) => !ids.has(r.id));
+    guardarCola();
+    guardarEnviados();
     if (!silencioso) aviso(`${enviadosAhora.length} registro(s) enviado(s) ✓`);
   } else if (!silencioso && fallaron.length) {
     aviso("No se pudo enviar. Revisá la señal y los Ajustes.", true);
@@ -183,11 +196,12 @@ function guardarRegistro(tipo, datos, mensaje = "Registro guardado ✓") {
     id: uid(),
     tipo,
     datos,
+    chacra: chacraCodigo(),
     temporada: CFG?.temporada?.nombre || "",
     creado_en: ahora(),
     dispositivo: leer(LS.nombre, ""),
   });
-  escribir(LS.pendientes, pendientes);
+  guardarCola();
   refrescarEstado();
   aviso(mensaje);
   sincronizar();
@@ -393,13 +407,13 @@ function guardarPartesDeConfig(cambios, partes, mensaje = "Configuración guarda
     // Una parte nueva de lo mismo reemplaza a la que esperaba enviarse.
     pendientes = pendientes.filter((r) => !(r.tipo === tipo && mismaParte(tipo, r.datos || {}, datos)));
     pendientes.push({
-      id: uid(), tipo, datos,
+      id: uid(), tipo, datos, chacra: chacraCodigo(),
       temporada: CFG?.temporada?.nombre || "",
       creado_en: ahora(),
       dispositivo: leer(LS.nombre, ""),
     });
   });
-  escribir(LS.pendientes, pendientes);
+  guardarCola();
   refrescarEstado();
   if (mensaje) aviso(mensaje);
   sincronizar();

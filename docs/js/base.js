@@ -31,7 +31,7 @@
 // propiedad CHACRAS del Apps Script (ver docs/README.md).
 // Se muestra en Ajustes: sirve para saber por telefono si alguien quedo con
 // una copia vieja, que es dificil de adivinar de otro modo.
-const VERSION_APP = "versión 112 · 13/12/2026";
+const VERSION_APP = "versión 113 · 17/12/2026";
 
 const CHACRAS = [
   { codigo: "tica", nombre: "Chacra Tica", horasAparte: true },
@@ -171,8 +171,47 @@ const escribir = (k, v) => {
   }
 };
 
-let pendientes = leer(LS.pendientes, []);
-let enviados = leer(LS.enviados, []);
+/* La cola es de cada chacra (17/12). Antes la cola no decía de qué chacra era
+   y sincronizar() la mandaba entera a la activa: cargar sin señal en Tica y
+   cambiar a Tierra Linda escribía lo de Tica en la planilla de Tierra Linda,
+   sin aviso. Ahora cada registro lleva su chacra y en memoria quedan dos
+   listas: `pendientes` (y `enviados`), solo de la chacra activa, que es lo que
+   ve y envía toda la app; y `colaDeOtras` / `enviadosDeOtras`, que esperan a
+   que se vuelva a su chacra. En el teléfono se guardan juntas, siempre con
+   guardarCola(): escribir LS.pendientes con `pendientes` solo borraría lo de
+   las otras chacras. */
+let pendientes = [], colaDeOtras = [];
+let enviados = [], enviadosDeOtras = [];
+function cargarCola(chacra) {
+  const deAca = (r) => (r.chacra || "") === chacra;
+  const cola = leer(LS.pendientes, []) || [];
+  const env = leer(LS.enviados, []) || [];
+  pendientes = cola.filter(deAca); colaDeOtras = cola.filter((r) => !deAca(r));
+  enviados = env.filter(deAca); enviadosDeOtras = env.filter((r) => !deAca(r));
+}
+function guardarCola() {
+  escribir(LS.pendientes, pendientes.concat(colaDeOtras));
+}
+function guardarEnviados() {
+  escribir(LS.enviados, enviados.concat(enviadosDeOtras));
+}
+// Lo que quedó en la cola antes de esta versión no dice su chacra. Se cargó en
+// la que estaba activa al abrir (cambiar de chacra borra la credencial, y sin
+// credencial no se envía nada, así que es la única que pudo haberlo cargado):
+// se le pone esa, una sola vez, al arrancar. Nunca al cambiar de chacra.
+(() => {
+  const activa = leer(LS.chacra, "");
+  if (!activa) return;
+  let cambio = false;
+  const marcar = (lista) => lista.map((r) => {
+    if (r && !r.chacra) { cambio = true; return { ...r, chacra: activa }; }
+    return r;
+  });
+  const cola = marcar(leer(LS.pendientes, []) || []);
+  const env = marcar(leer(LS.enviados, []) || []);
+  if (cambio) { escribir(LS.pendientes, cola); escribir(LS.enviados, env); }
+})();
+cargarCola(leer(LS.chacra, ""));
 let resumen = leer(LS.resumen, null);   // totales de la chacra (desde su planilla)
 let CAT = null;                         // catálogo común (catalogo.json)
 let CFG = leer(LS.config, null);        // configuración de esta chacra
@@ -213,6 +252,24 @@ let configConfirmada = leer(LS.configLeida, false);
 const urlServicio = () => leer(LS.scriptUrl, "") || URL_SERVICIO_POR_DEFECTO;
 
 const chacraCodigo = () => leer(LS.chacra, "");
+
+// Cambiar de chacra siempre por acá: la cola en memoria pasa a ser la de la
+// nueva, y lo de la anterior queda guardado esperando a que se vuelva.
+function cambiarChacra(codigo) {
+  escribir(LS.chacra, codigo || "");
+  cargarCola(codigo || "");
+}
+
+// Antes de cambiar: si quedan registros sin enviar, se avisa que no se pierden
+// y que viajan recién cuando se vuelva a esa chacra. Devuelve false si la
+// persona prefiere quedarse.
+function confirmarCambioDeChacra(nueva) {
+  if (!pendientes.length || nueva === chacraCodigo()) return true;
+  const nombre = chacraActual()?.nombre || "esta chacra";
+  return confirm(`Quedan ${pendientes.length} registro(s) de ${nombre} sin enviar.\n\n` +
+    `No se pierden: quedan en este teléfono y se envían a ${nombre} cuando ` +
+    `vuelvas a ella (y la actives de nuevo). Nunca van a otra chacra.\n\n¿Cambiar igual?`);
+}
 
 // ---- Acceso ----
 // Cada teléfono canjea una vez su código de invitación y guarda la credencial

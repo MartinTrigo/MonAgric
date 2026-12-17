@@ -354,7 +354,8 @@ function prepararComunes() {
 
   document.querySelectorAll(".chip-chacra").forEach((b) => {
     b.onclick = async () => {
-      escribir(LS.chacra, b.dataset.chacra);
+      if (!confirmarCambioDeChacra(b.dataset.chacra)) return;
+      cambiarChacra(b.dataset.chacra);
       CFG = null;
       escribir(LS.config, null);
       configConfirmada = false;
@@ -414,7 +415,8 @@ function prepararComunes() {
   if (otraChacra) {
     otraChacra.onclick = (e) => {
       e.preventDefault();
-      escribir(LS.chacra, "");
+      if (!confirmarCambioDeChacra("")) return;
+      cambiarChacra("");
       render("inicio");
     };
   }
