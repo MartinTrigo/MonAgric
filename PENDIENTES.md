@@ -52,9 +52,12 @@ Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
 como «G1 parte b» (`gen-zapallito-1-b`, `gen-zucchini-1-b`): la app la daba
 por sembrada con la G1 y nunca la pidió. Se borraron esas dos filas de Plan
 generaciones (copia en Cambios); la segunda tanda es la G2, cargada el 17/12.
-**Falta que Martín confirme en el mapa** dónde está cada G1: lo verificado
-dice Zapallito Verano B 4, 5 y Zucchini Verano B 6, 7, pero los trasplantes
-dicen 2, 3 y 4, 5 (Verano B se contó desde la otra punta).
+El lugar de la G1 se corrigió según Stock (relevamientos del 03/12 y
+13/12): Zapallito en Verano B 10, 11 y Zucchini en Verano B 8, 9, en lo
+verificado del plan y en sus 10 trasplantes (estaban contados desde la otra
+punta: 2↔11, 3↔10, 4↔9, 5↔8; dos resiembras estaban en Verano A 2 y
+Primavera A 3). Copia en Cambios. **Queda mirar el Morrón G1**: su trasplante
+dice Verano B 9 (hoy el Zucchini) y lo verificado dice Verano B 3.
 
 **Catálogo** (planilla «AMA - Catálogo de cultivos», compartida por las seis):
 - Borrar «ZZ Prueba».
