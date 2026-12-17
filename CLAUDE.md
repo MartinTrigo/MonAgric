@@ -478,6 +478,18 @@ mapa estaba bien porque Martín verificó cada generación; la hoja no.
 - El formato viene puesto según el tipo (`formatoDeTipo`: plantines en
   unidad, elaborados en frasco) y se recuerda al guardar: venía siempre «kg»
   y en Tica quedaron 135 plantines guardados como kilos (21/11).
+- **Cargar en masa** (17/12, v114, `js/stock-masa.js`): segunda pestaña de
+  la tarjeta de carga. Arriba se elige **dónde** se releva: Campo (con su
+  sector; un renglón por cultivo **y bancal**, decidido por Martín) o un
+  lugar (Cámara, Depósito…; entra todo, y el tipo sale del producto con
+  `tipoParaMasa`: «Plantín de…», la categoría de la hoja productos, o
+  Cosechado). Cada renglón: cantidad, en qué se cuenta y kg c/u; en «kg» la
+  cantidad ya es el total. Los días y quién relevó valen para todos.
+  «Traer lo plantado en este sector» / «Traer lo último relevado acá» llena
+  renglones; los que quedan sin cantidad no se guardan. Guarda lo mismo
+  que el formulario de a uno (un registro de stock por renglón, con
+  `calcularStock`), todo junto con `guardarRegistros`. Sin cambios en el
+  servicio.
 - Comercialización lo pide por endpoint (31/10): `?stockcomercial=1` con la
   clave de la proyección, servidor a servidor, para la pestaña Semana de AMA
   Economía. Solo lo vigente, sin quién relevó. Nunca copias de la planilla.

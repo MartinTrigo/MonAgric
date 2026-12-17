@@ -464,8 +464,19 @@ function tarjetaFormStock() {
   // elegido (22/11): venía siempre «kg», y en Tica quedaron 100 plantines de
   // zapallo y 35 de apio guardados como 135 kg.
   const formato = u.formato || formatoDeTipo(tipo);
+  const pestanas = `<div class="pestanas-tareas">
+      <button type="button" class="pestana${modoCargaStock === "masa" ? "" : " activa"}"
+              data-modo-carga-stock="uno">De a uno</button>
+      <button type="button" class="pestana${modoCargaStock === "masa" ? " activa" : ""}"
+              data-modo-carga-stock="masa">Cargar en masa</button>
+    </div>`;
+  if (modoCargaStock === "masa") {
+    return `<div class="tarjeta" id="tarjeta-form-stock">
+      <h2>&#128230; Registrar stock</h2>${pestanas}${tarjetaFormStockMasa()}</div>`;
+  }
   return `<div class="tarjeta" id="tarjeta-form-stock">
     <h2>&#128230; Registrar stock</h2>
+    ${pestanas}
     <p class="nota">Lo que hay hoy en un lugar. Un registro nuevo del mismo cultivo
       en el mismo lugar <b>reemplaza</b> al anterior, no se suma. Con 0 queda
       marcado que no hay más.</p>
@@ -1207,6 +1218,8 @@ function prepararStock() {
   prepararResumenStock();
   engancharAgotados();
   engancharModoStock();
+  engancharModoCargaStock();
+  prepararStockMasa();
   const f = $("#form-stock");
   if (!f) return;
   enlazarBuscadores(f);

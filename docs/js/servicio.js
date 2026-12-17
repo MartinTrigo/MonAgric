@@ -207,6 +207,21 @@ function guardarRegistro(tipo, datos, mensaje = "Registro guardado ✓") {
   sincronizar();
 }
 
+// Varios registros de una vez (la carga en masa de Stock): a la cola juntos,
+// un solo aviso y un solo envío.
+function guardarRegistros(tipo, lista, mensaje) {
+  lista.forEach((datos) => pendientes.push({
+    id: uid(), tipo, datos, chacra: chacraCodigo(),
+    temporada: CFG?.temporada?.nombre || "",
+    creado_en: ahora(),
+    dispositivo: leer(LS.nombre, ""),
+  }));
+  guardarCola();
+  refrescarEstado();
+  aviso(mensaje);
+  sincronizar();
+}
+
 // Las fichas de referencia viven en su propio archivo y se bajan la primera
 // vez que se abre una, no al arrancar: son texto y nadie las mira todos los
 // días. El service worker las guarda, así que después funcionan sin señal.

@@ -31,7 +31,7 @@
 // propiedad CHACRAS del Apps Script (ver docs/README.md).
 // Se muestra en Ajustes: sirve para saber por telefono si alguien quedo con
 // una copia vieja, que es dificil de adivinar de otro modo.
-const VERSION_APP = "versión 113 · 17/12/2026";
+const VERSION_APP = "versión 114 · 17/12/2026";
 
 const CHACRAS = [
   { codigo: "tica", nombre: "Chacra Tica", horasAparte: true },
@@ -81,6 +81,7 @@ const LS = {
   ultimos: "monagric_ultimos",
   almacigos: "monagric_almacigos",
   modoCosecha: "monagric_modo_cosecha",
+  modoCargaStock: "monagric_modo_carga_stock",
   planPlegado: "monagric_plan_plegado",
   fichas: "monagric_fichas",
   generaciones: "monagric_generaciones",

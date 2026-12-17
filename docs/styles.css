@@ -425,6 +425,44 @@ a.tab { text-decoration: none; }
 /* Un solo renglón no se puede quitar: sin él no queda nada que cargar. */
 .renglon-cosecha:only-child .quitar { visibility: hidden; }
 
+/* ---- stock en masa (17/12) ----
+   Dos líneas por renglón, en el teléfono y en la computadora (la tarjeta de
+   carga es angosta en las dos): arriba el producto, sus kg totales y la ×;
+   abajo (bancal), cantidad, en qué se cuenta y kg de cada uno. */
+.renglon-masa, .masa-encabezado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) 1.6rem;
+  gap: 6px;
+  align-items: center;
+}
+.renglon-masa {
+  grid-template-areas: "cul cul cul tot x" "can can fmt pes .";
+  padding: 6px 0; border-bottom: 1px solid var(--linea);
+}
+.renglon-masa.con-bancal { grid-template-areas: "cul cul cul tot x" "ban can fmt pes ."; }
+.renglon-masa .masa-cultivo { grid-area: cul; min-width: 0; }
+.renglon-masa .masa-bancal { grid-area: ban; }
+.renglon-masa .masa-cantidad { grid-area: can; }
+.renglon-masa .masa-formato { grid-area: fmt; }
+.renglon-masa .masa-peso { grid-area: pes; }
+.renglon-masa .masa-total { grid-area: tot; }
+.renglon-masa .quitar { grid-area: x; }
+.masa-encabezado { margin: 12px 0 0; font-size: .78rem; color: var(--tenue); }
+.masa-encabezado .ancho2 { grid-column: span 2; }
+.renglon-masa input, .renglon-masa select, .renglon-masa .buscador-texto { margin-bottom: 0; min-width: 0; width: 100%; }
+.renglon-masa select { padding: 7px 4px; font-size: .88rem; }
+.renglon-masa .masa-cantidad, .renglon-masa .masa-peso { text-align: right; padding: 7px 6px; }
+.renglon-masa .masa-peso[hidden] { display: block; visibility: hidden; }
+.masa-total { text-align: right; font-weight: 600; font-size: .9rem; white-space: nowrap; }
+.masa-total.falta { color: var(--alerta); font-weight: 400; font-size: .8rem; white-space: normal; }
+.renglon-masa .quitar {
+  border: none; background: none; color: var(--tenue);
+  font-size: 1.2rem; line-height: 1; padding: 0; cursor: pointer;
+}
+.renglon-masa .quitar:active { color: var(--alerta); }
+#masa-mas { margin: 8px 0 12px; }
+#masa-traer { margin-bottom: 4px; }
+
 /* ---- ficha de un cultivo ----
    Pares etiqueta/valor en dos columnas: en el teléfono entran dos por línea y
    en la notebook cuatro, sin que ninguna quede sola al final. */

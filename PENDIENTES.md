@@ -6,7 +6,8 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App publicada: **v113** (17/12): la cola de envío guarda su chacra.
+App publicada: **v114** (17/12): la cola guarda su chacra (v113) y Stock se
+carga en masa (v114).
 
 ---
 
@@ -27,9 +28,7 @@ no revisa (Equipo, foto por tipo del stock, corregir bancales, copia local).
 
 **Bancales contra lo verificado** (`tools/corregir_bancales.py`). La
 simulación del 14/12 propone:
-- Contado desde la otra punta: Habas G1 (Primavera B 6 → 7) y Habas G2
-  (B 5 → 8), en Siembras. Si está bien:
-  `python tools/corregir_bancales.py --aplicar --solo-espejo`.
+- Contado desde la otra punta (Habas G1 y G2): **hecho** (Martín, 17/12).
 - Con una sola respuesta, sin tocar todavía: 18 registros, casi todos a un
   bancal de distancia (Brócoli, Hakusai, Kale, Coliflor, Mix, Nabo, Morrón,
   Repollo, Rabanito, Rúcula). Mirar la lista y, si va, correrlo sin
@@ -39,10 +38,8 @@ simulación del 14/12 propone:
 
 **Sueltos de noviembre: lo que queda** (revisado contra el servicio el
 14/12; ya resueltos: el stock, que se relevó entero el 13/12 en unidades;
-Pak choi G1, Albahaca G1, la tercera parte del Tomate G1, Mix G4,
+Rúcula G1 (27/10 en «Se perdió», revisado el 17/12), Pak choi G1, Albahaca G1, la tercera parte del Tomate G1, Mix G4,
 Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
-- **Rúcula G1**: «Se perdió» sigue vacía. Poner 27/10 en su fila de Cierres
-  (el reloj Rinde logrado marca de menos hasta entonces).
 - **Brócoli G4**: los registros lo ponen en Otoño B 12 y Primavera B 6, sin
   verificar. ¿Es la col de Verano A 8? Verificarlo en el mapa.
 - **Lechuga G2** (Primavera 14) y **Perejil G1** (Primavera 1): siguen en
@@ -63,8 +60,6 @@ Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
 
 ## 3. Decisiones que esperan a Martín
 
-- **«Cargar en masa» en Stock**: en el campo, ¿una fila por cultivo y bancal
-  (recomendado: el mapa y los cierres necesitan el bancal) o una por cultivo?
 - **¿Verano también se parte** en A y B, como Primavera, Otoño e Invierno?
 - **BioSalud a otro dominio**: crear una organización en GitHub para que
   deje de compartir el sitio (y el almacenamiento) con AMA.
@@ -86,14 +81,13 @@ Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
    bancal por bancal y confirmar o corregir en dos toques (trasplante,
    cosecha, cierre, plaga, malezas). Escribe el mismo `lugar_verificado`.
    Incluye **cerrar por bancal** (no solo la generación entera).
-3. **«Cargar en masa» en Stock** (espera la decisión del punto 3).
-4. **Rinde por bancal**: la cosecha guarda el bancal desde el 15/11.
+3. **Rinde por bancal**: la cosecha guarda el bancal desde el 15/11.
    Mostrar kg ÷ m² contra lo esperado, y que el cierre proponga los kilos
    ya sumados (Martín no quiere escribirlos a mano).
-5. **Tira de días en Inicio**: una semana atrás y una adelante, hecho / viene
+4. **Tira de días en Inicio**: una semana atrás y una adelante, hecho / viene
    / atrasado. Lo hecho sale del servicio, no de las últimas 15 filas.
    Pasarle un boceto a Martín antes de programar.
-6. Del análisis de Heirloom (detalle en `HISTORIAL.md`): validar rangos
+5. Del análisis de Heirloom (detalle en `HISTORIAL.md`): validar rangos
    plausibles de rinde y días; franja de heladas en el Plan; bandejas y
    semillas del almácigo; rotación por familia.
 

@@ -42,6 +42,7 @@ almacenamiento del teléfono.</p>
 <script src="js/cuentas.js"></script>
 <script src="js/tareas.js"></script>
 <script src="js/stock.js"></script>
+<script src="js/stock-masa.js"></script>
 <script src="js/configuracion.js"></script>
 <script src="js/equipo.js"></script>
 <script src="js/formularios.js"></script>
@@ -648,6 +649,11 @@ almacenamiento del teléfono.</p>
     igual("stock: los plantines vienen en unidades, los elaborados en frascos",
       [formatoDeTipo("Plantines"), formatoDeTipo("Elaborado"), formatoDeTipo("En campo")], ["unidad", "frasco", "kg"]);
   }
+
+  // --- stock en masa: el tipo sale del producto (17/12) ---
+  igual("en masa, en el campo todo es «En campo»", tipoParaMasa("Plantín de Kale", true), "En campo");
+  igual("en masa, en un lugar «Plantín de…» es Plantines", tipoParaMasa("Plantín de Kale", false), "Plantines");
+  igual("en masa, una verdura en la cámara es Cosechado", tipoParaMasa("Acelga", false), "Cosechado");
 
   // --- stock: una foto por lugar, no una suma ---
   {
