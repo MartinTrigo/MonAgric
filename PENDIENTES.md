@@ -56,8 +56,8 @@ El lugar de la G1 se corrigió según Stock (relevamientos del 03/12 y
 13/12): Zapallito en Verano B 10, 11 y Zucchini en Verano B 8, 9, en lo
 verificado del plan y en sus 10 trasplantes (estaban contados desde la otra
 punta: 2↔11, 3↔10, 4↔9, 5↔8; dos resiembras estaban en Verano A 2 y
-Primavera A 3). Copia en Cambios. **Queda mirar el Morrón G1**: su trasplante
-dice Verano B 9 (hoy el Zucchini) y lo verificado dice Verano B 3.
+Primavera A 3). Copia en Cambios. El trasplante del Morrón G1 decía Verano B 9
+(donde está el Zucchini); se pasó a Verano B 3, lo verificado (17/12).
 
 **Catálogo** (planilla «AMA - Catálogo de cultivos», compartida por las seis):
 - Borrar «ZZ Prueba».
