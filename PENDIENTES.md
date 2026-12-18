@@ -111,6 +111,12 @@ Primavera A 3). Copia en Cambios. El trasplante del Morrón G1 decía Verano B 9
    cada cultivo** en `fichas.json` y, cuando haya historia, mirar también la
    temporada anterior.
 
+**Idea en pausa (18/12): conectar un asistente de IA** (como Heirloom, por MCP). Martín lo
+está pensando. Propuesta: primero solo lectura, servidor dentro de `Code.gs` (probar si los
+asistentes toleran sus redirecciones; si no, un intermediario en Cloudflare), una clave por
+persona generada en Ajustes y revocable, el asistente ve lo mismo que esa persona, y un
+administrador lo activa por chacra. Escribir, recién después y con confirmación.
+
 Más adelante, sin fecha: perennes (Frutilla), abonos verdes y corredores
 como categorías que no se cosechan, Sanidad, Riego, el agente de WhatsApp
 (primero un recordatorio de horas sin IA), el video de la guía de uso y
