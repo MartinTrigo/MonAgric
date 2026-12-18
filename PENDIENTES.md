@@ -36,6 +36,14 @@ simulación del 14/12 propone:
 - A mano: Acelga G1, Zapallo G1 (registrado en Otoño, verificado en
   Invierno), Zapallito G1, Lechuga G1, Zucchini G1, Mix Lechuga Semillas G1.
 
+**Tomate: todo es G1, 3 bancales — hecho (17/12, decidido por Martín).** El
+encargado entregó la mitad y se completó con las bandejas propias de Belu
+(10 y 12/09), que eran la G2 pero se trasplantaron como G1 en Verano B 1, 2
+y 12. Se corrigieron esas 3 siembras a «G1 · Otra tanda», se borró la G2 del
+plan, la G1 quedó planificada en Verano B 1, 2 (+ la parte en 12) y el plan
+del cultivo en 72 m² / 288 kg / 396 plantas. Copia de las siembras como
+estaban, en Cambios.
+
 **Sueltos de noviembre: lo que queda** (revisado contra el servicio el
 14/12; ya resueltos: el stock, que se relevó entero el 13/12 en unidades;
 Rúcula G1 (27/10 en «Se perdió», revisado el 17/12), Pak choi G1, Albahaca G1, la tercera parte del Tomate G1, Mix G4,
