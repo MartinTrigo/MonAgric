@@ -23,6 +23,21 @@ let marcoEditando = "";
 const arranqueDe = (g) => g.fecha_almacigo || g.fecha_campo || "";
 const esSembrada = (g) => (("sembrada" in g) ? g.sembrada : g.estado === "Sembrado");
 
+/* Por qué una generación sembrada no se puede sacar del plan (17/12, pedido
+   de Martín: la ✕ no aparecía y no se entendía por qué). Una siembra es algo
+   que pasó: si se borra la generación, sus siembras quedan sueltas y el
+   tablero las sigue contando. Lo que se hace en cambio depende del caso. */
+function porQueNoSeBorra(g) {
+  const terminada = typeof cierreDe === "function" && cierreDe(g);
+  return `<b>No se puede sacar del plan: ya tiene siembra cargada${
+    g.sembrada_el ? ` (el ${fechaCorta(g.sembrada_el)})` : ""}.</b> Según el caso:
+    <br>· <b>Si se cargó con el número equivocado</b> (era de otra generación): corregí la siembra en
+    Siembras → Últimos movimientos → Corregir. Sin siembras, la ✕ aparece y se puede sacar.
+    ${terminada ? `<br>· Ya está terminada: no ocupa bancal ni cuenta como pendiente.`
+      : `<br>· <b>Si se perdió o se decidió no plantarla</b>: terminala en Cosechas → «Terminar una generación».
+    Deja de figurar como pendiente y libera el bancal.`}`;
+}
+
 /* Cuántos días pasa en bandeja este cultivo EN ESTE PLAN: los que ya tienen
    sus generaciones con fecha a campo. Si todas dicen lo mismo, ese es el dato;
    si no coinciden, se toma el que más se repite. Sirve para que las
@@ -165,9 +180,12 @@ function cultivoEditable(cultivo, lista, todas) {
         </div>
         <button type="button" class="quitar editar" data-editar-gen="${esc(g.id)}"
           aria-label="Editar" title="Editar">✎</button>
-        ${sembrada ? "" : `<button type="button" class="quitar"
+        ${sembrada ? `<button type="button" class="quitar bloqueada" data-no-borrar="${esc(g.id)}"
+            aria-label="¿Por qué no se puede sacar?" title="¿Por qué no se puede sacar?">&times;</button>`
+          : `<button type="button" class="quitar"
           data-borrar-gen="${esc(g.id)}" aria-label="Quitar del plan" title="Quitar del plan">&times;</button>`}
       </div>
+      ${sembrada ? `<p class="nota no-borrar" data-por-que="${esc(g.id)}" hidden>${porQueNoSeBorra(g)}</p>` : ""}
       ${g.id === genEditando ? formularioGeneracion(g) : ""}`;
     }).join("")}
   </details>`;
@@ -395,6 +413,13 @@ function prepararEdicionCultivos() {
 
   // Sacar una del plan. Va acá y no con el formulario: está dentro de la
   // lista, que se reemplaza por partes y se vuelve a enganchar con esto.
+  // La ✕ de una sembrada no borra: muestra por qué y qué hacer.
+  document.querySelectorAll("[data-no-borrar]").forEach((b) => {
+    b.onclick = () => {
+      const p = document.querySelector(`[data-por-que="${CSS.escape(b.dataset.noBorrar)}"]`);
+      if (p) p.hidden = !p.hidden;
+    };
+  });
   document.querySelectorAll("[data-borrar-gen]").forEach((b) => {
     b.onclick = () => {
       const id = b.dataset.borrarGen;

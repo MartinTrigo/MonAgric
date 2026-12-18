@@ -140,6 +140,10 @@ refactorización en pasos) está en `ARQUITECTURA.md`.
   copia). Los botones aparecen solo si la configuración trae
   `corregir: true` (servicio nuevo); contra uno viejo quedarían en la cola.
 - La generación del plan tiene **Variedad** (columna al final de la hoja).
+- **Una generación sembrada no se saca del plan** (sus siembras quedarían
+  sueltas). Su ✕ (y «Sacar del plan» en el panel) va tenue y, al tocarla,
+  explica por qué y qué hacer: corregir la siembra si tenía otro número, o
+  terminarla en Cosechas (`porQueNoSeBorra`, 17/12, v117).
 
 ## Planificado, real y previsto (03/10)
 

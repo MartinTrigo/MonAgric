@@ -2140,3 +2140,7 @@ details.miembro[open] > summary { margin-bottom: 6px; }
 /* Buscar en toda la temporada (17/12, copia.js), arriba de los últimos
    movimientos. */
 .buscar-registros { margin: 4px 0 10px; }
+
+/* Plan, 17/12: la ✕ de una generación sembrada no borra, explica por qué. */
+.quitar.bloqueada { opacity: .4; }
+.nota.no-borrar { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--sage-suave); color: var(--texto); }

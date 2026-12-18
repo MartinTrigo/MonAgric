@@ -429,8 +429,10 @@ function panelGeneracion(g) {
     <div class="panel-acciones">
       <button type="button" class="secundario" data-editar-gen="${esc(g.id)}">Editar</button>
       <button type="button" class="secundario" data-panel-ficha>Ver ficha del cultivo</button>
-      ${sembrada ? "" : `<button type="button" class="secundario peligro" data-panel-quitar>Sacar del plan</button>`}
+      ${sembrada ? `<button type="button" class="secundario" data-panel-no-quitar>Sacar del plan</button>`
+        : `<button type="button" class="secundario peligro" data-panel-quitar>Sacar del plan</button>`}
     </div>
+    ${sembrada ? `<p class="nota no-borrar" data-panel-por-que hidden>${porQueNoSeBorra(g)}</p>` : ""}
     <p class="nota">${sembrada
       ? "Desde la siembra, las fechas se corren solas con lo que se registra. Si una fecha registrada está mal, se arregla con Corregir en Siembras o Trasplantes."
       : "Para correr las fechas, arrastrá la barra en el gráfico."}</p>
@@ -487,6 +489,11 @@ function prepararPanelGeneracion() {
   if (ficha) ficha.onclick = () => {
     cultivoAbierto = g.cultivo; genPanel = "";
     render("plan");
+  };
+  const noQuitar = panel.querySelector("[data-panel-no-quitar]");
+  if (noQuitar) noQuitar.onclick = () => {
+    const p = panel.querySelector("[data-panel-por-que]");
+    if (p) p.hidden = !p.hidden;
   };
   const quitar = panel.querySelector("[data-panel-quitar]");
   if (quitar) quitar.onclick = () => {
