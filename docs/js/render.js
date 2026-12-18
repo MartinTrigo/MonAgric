@@ -182,6 +182,12 @@ function render_(vista, conservarScroll, htmlListo) {
     vista === "plan" && !cultivoAbierto && (vistaPlan === "grafico" || vistaPlan === "mapa"));
   ultimoHtml = htmlListo ?? plantillas[vista]();
   $("#vista").innerHTML = ultimoHtml;
+  // Saliendo del mapa a pantalla completa por otro lado, se apaga (18/12).
+  if (mapaCompleto && !document.querySelector("#vista .mapa-tarjeta")) {
+    mapaCompleto = false;
+    document.body.classList.remove("mapa-completo");
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }
   htmlDePartes = new Map([...document.querySelectorAll("#vista [data-parte]")]
     .map((el) => [el.dataset.parte, el.outerHTML]));
   // Al cambiar de sección se arranca de arriba; al redibujar la misma porque

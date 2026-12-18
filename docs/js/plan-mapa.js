@@ -20,6 +20,9 @@ let genSeleccionada = "";
 let panelMapa = "asignar";
 // Al elegir un caso de los indicadores, el mapa se corre hasta ese bancal.
 let centrarMapaEn = null;
+// El panel de la derecha plegado, y el mapa a pantalla completa (18/12).
+let panelMapaOculto = false;
+let mapaCompleto = false;
 
 const bancalesDe = (g) => String(g.bancales || "")
   .split(",").map((x) => parseInt(x, 10)).filter((n) => n > 0);
@@ -567,6 +570,26 @@ function imprimirMapa() {
   window.print();
 }
 
+/* Pantalla completa (18/12). La tarjeta del mapa tapa toda la ventana (con
+   CSS, así sobrevive a cada redibujo) y además se le pide al navegador su
+   pantalla completa, que esconde las barras. Si el navegador no deja, queda
+   igual la ventana entera. Esc sale de las dos. */
+function ponerMapaCompleto(si) {
+  mapaCompleto = si;
+  vistaMapa = null;
+  try {
+    if (si && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    if (!si && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  } catch { /* sin pantalla completa del navegador: alcanza con la ventana */ }
+  render("plan", true);
+}
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && mapaCompleto) ponerMapaCompleto(false);
+});
+document.addEventListener("keydown", (k) => {
+  if (k.key === "Escape" && mapaCompleto && !document.fullscreenElement) ponerMapaCompleto(false);
+});
+
 function mapaDeCultivos() {
   const todas = (leer(LS.generaciones, []) || []);
   const plantadas = plantadasDe(todas);
@@ -761,7 +784,7 @@ function mapaDeCultivos() {
 
   const o = sel ? ocupacionDe(sel) : null;
   return `
-  <div class="tarjeta">
+  <div class="tarjeta mapa-tarjeta">
     <h2>Mapa de cultivos <small>${todas.length - sueltas.length} de ${todas.length} con lugar</small></h2>
     ${barraDePlan("mapa")}
 
@@ -806,7 +829,7 @@ function mapaDeCultivos() {
       </div>` : "";
     })()}
 
-    <div class="mapa-con-lista">
+    <div class="mapa-con-lista${panelMapaOculto ? " sin-panel" : ""}">
       <div class="mapa-panel">
         <div class="solo-impresion">Mapa de cultivos · ${esc(chacraActual()?.nombre || "")} · impreso el ${fechaCorta(hoy())}</div>
         <div class="mapa-zoom">
@@ -825,6 +848,10 @@ function mapaDeCultivos() {
       </div>
 
       <div class="mapa-herramientas" aria-label="Herramientas del mapa">
+        <button type="button" class="herr plegar-panel" id="plegar-panel"
+                title="${panelMapaOculto ? "Mostrar el panel" : "Ocultar el panel: más lugar para el mapa"}"
+                aria-label="${panelMapaOculto ? "Mostrar el panel" : "Ocultar el panel"}">
+          <span class="ico">${panelMapaOculto ? "◂" : "▸"}</span></button>
         <button type="button" class="herr${panelMapa === "asignar" ? " activa" : ""}" data-panel-mapa="asignar"
                 title="Todas las generaciones, por cultivo, para ubicarlas en el mapa">
           <span class="ico">☷</span><span class="txt">Asignar</span></button>
@@ -837,6 +864,10 @@ function mapaDeCultivos() {
           <span class="ico">♻</span><span class="txt">Indicadores</span></button>
         <button type="button" class="herr" id="imprimir-mapa" title="Imprimir el mapa entero en una hoja">
           <span class="ico">⎙</span><span class="txt">Imprimir</span></button>
+        <button type="button" class="herr" id="pantalla-completa"
+                title="${mapaCompleto ? "Volver a la pantalla normal (Esc)" : "Ver el mapa en toda la pantalla"}">
+          <span class="ico">${mapaCompleto ? "🗗" : "⛶"}</span><span class="txt">${
+            mapaCompleto ? "Salir" : "Pantalla completa"}</span></button>
       </div>
 
       <div class="lista-panel">
@@ -1333,10 +1364,23 @@ function prepararMapa() {
 
   // ---- la barra de herramientas del mapa (17/12) ----
   document.querySelectorAll("[data-panel-mapa]").forEach((b) => {
-    b.onclick = () => { panelMapa = b.dataset.panelMapa; render("plan", true); };
+    b.onclick = () => {
+      // Con el panel plegado, tocar una herramienta lo vuelve a abrir.
+      if (panelMapa === b.dataset.panelMapa && !panelMapaOculto) return;
+      panelMapa = b.dataset.panelMapa;
+      panelMapaOculto = false;
+      render("plan", true);
+    };
   });
   const imp = $("#imprimir-mapa");
   if (imp) imp.onclick = imprimirMapa;
+  // Plegar el panel o pasar a pantalla completa cambia el tamaño del mapa:
+  // se vuelve a encuadrar todo el campo.
+  const plegar = $("#plegar-panel");
+  if (plegar) plegar.onclick = () => { panelMapaOculto = !panelMapaOculto; vistaMapa = null; render("plan", true); };
+  const completa = $("#pantalla-completa");
+  if (completa) completa.onclick = () => ponerMapaCompleto(!mapaCompleto);
+  document.body.classList.toggle("mapa-completo", mapaCompleto);
   // Un caso de los indicadores: elige la generación que llega después y
   // corre el mapa hasta ese bancal.
   document.querySelectorAll("[data-ir-caso]").forEach((el) => {

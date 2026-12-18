@@ -459,6 +459,11 @@ Ideas tomadas de Heirloom, pedidas por Martín.
   `exigencia`: alta / media / baja / mejora). La exigencia es una
   clasificación general que propuso Claude: **Martín tiene que revisarla**
   (el panel la muestra entera, en «Cómo se clasificó cada cultivo»).
+- **Plegar el panel y pantalla completa** (18/12, v120): la flechita de arriba
+  de la barra pliega el panel (`panelMapaOculto`); tocar una herramienta lo
+  vuelve a abrir. «Pantalla completa» (`mapaCompleto`) hace que la tarjeta
+  tape la ventana con CSS (sobrevive a cada redibujo) y además pide la
+  pantalla completa del navegador; Esc o cambiar de sección la apaga.
 - **Imprimir** (`imprimirMapa`) achica el lienzo para que entre todo el campo
   en una A4 apaisada; la hoja apaisada se pone solo mientras se imprime.
 
