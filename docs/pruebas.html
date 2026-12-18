@@ -1026,6 +1026,14 @@ almacenamiento del teléfono.</p>
       igual("cosecha: bancales seguidos se escriben como tramo",
         [tramosDeBancales([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), tramosDeBancales([1, 2, 5]), tramosDeBancales([4])],
         ["1 a 12", "1, 2, 5", "4"]);
+      // 17/12: terminar una generación eligiendo el bancal, no el número.
+      const ab = [{ clave: claveGen("Repollo bco", 1), cultivo: "Repollo bco", generacion: 1, enCampo: "2026-09-06" },
+                  { clave: claveGen("Repollo bco", 2), cultivo: "Repollo bco", generacion: 2, enCampo: "" },
+                  { clave: claveGen("Repollo bco", 3), cultivo: "Repollo bco", generacion: 3, enCampo: "2026-09-06" }];
+      igual("terminar: por sector y bancal; partida en dos sectores va en los dos; en bandeja con el lugar del plan",
+        abiertasPorLugar(ab, lista).map((gr) => [gr.titulo, gr.filas.map((f) => [f.x.generacion, tramosDeBancales(f.bancales), f.plan])]),
+        [["Primavera", [[1, "7, 8", ""]]], ["Verano", [[1, "4", ""]]],
+         ["Sin lugar en el mapa", [[3, "", ""]]], ["En bandeja", [[2, "", "Verano 5"]]]]);
 
       // 07/12: plan contra real en el lugar, y el aviso al trasplantar.
       igual("lugar del plan: planificada en Verano 3, 4 y plantada en Primavera 7, 8 queda en otro lugar; sin plantar o sin plan no cuenta",

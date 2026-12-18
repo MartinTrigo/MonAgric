@@ -265,6 +265,47 @@ function lugaresDeCosecha(cultivo, fecha, gens, cierres) {
     .sort((a, b) => a.sector.localeCompare(b.sector, "es") || a.bancales[0] - b.bancales[0]);
 }
 
+/* Las generaciones abiertas, por lugar (17/12, pedido de Martín): en el
+   campo uno sabe que quiere terminar «la lechuga de Verano A 4», no «la G7».
+   Un grupo por sector, con sus bancales en orden; una generación partida en
+   dos sectores aparece en los dos (es la misma: terminarla la cierra
+   entera). Lo que no fue al campo va en «En bandeja», con el lugar del plan
+   como referencia. Lo que está en el campo sin lugar conocido, en «Sin
+   lugar en el mapa».
+   Devuelve [{ sector, titulo, filas: [{ x, clave, bancales, plan }] }]. */
+const GRUPO_SIN_LUGAR = "~sin-lugar", GRUPO_EN_BANDEJA = "~bandeja";
+function abiertasPorLugar(abiertas, gens) {
+  const plantadas = plantadasDe(gens);
+  const grupos = new Map();
+  const sumar = (sector, x, bancales, plan) => {
+    const gr = grupos.get(sector) || { sector, filas: [] };
+    gr.filas.push({ x, clave: `${x.clave}@${sector}`, bancales, plan });
+    grupos.set(sector, gr);
+  };
+  abiertas.forEach((x) => {
+    const partes = gens.filter((g) => claveGen(g.cultivo, g.generacion) === x.clave);
+    const enCampo = !!x.enCampo || partes.some((g) => plantadas.has(g.id));
+    const porSector = new Map();
+    partes.forEach((g) => lugaresDe(g, gens).forEach((l) =>
+      porSector.set(l.sector, [...new Set((porSector.get(l.sector) || []).concat(l.bancal))])));
+    if (!enCampo) {
+      const plan = [...porSector].map(([s, bs]) => `${s} ${tramosDeBancales(bs.sort((a, b) => a - b))}`).join(" · ");
+      sumar(GRUPO_EN_BANDEJA, x, [], plan);
+    } else if (!porSector.size) {
+      sumar(GRUPO_SIN_LUGAR, x, [], "");
+    } else {
+      porSector.forEach((bs, sector) => sumar(sector, x, bs.sort((a, b) => a - b), ""));
+    }
+  });
+  const orden = (s) => (s === GRUPO_EN_BANDEJA ? 2 : s === GRUPO_SIN_LUGAR ? 1 : 0);
+  return [...grupos.values()]
+    .map((gr) => ({ ...gr,
+      titulo: gr.sector === GRUPO_EN_BANDEJA ? "En bandeja" : gr.sector === GRUPO_SIN_LUGAR ? "Sin lugar en el mapa" : gr.sector,
+      filas: gr.filas.sort((a, b) => (a.bancales[0] || 0) - (b.bancales[0] || 0)
+        || a.x.cultivo.localeCompare(b.x.cultivo, "es") || a.x.generacion - b.x.generacion) }))
+    .sort((a, b) => orden(a.sector) - orden(b.sector) || a.sector.localeCompare(b.sector, "es", { numeric: true }));
+}
+
 // ==========================================================
 // LA PANTALLA: en Cosechas, «Terminar una generación»
 // ==========================================================
@@ -312,19 +353,33 @@ function tarjetaCierres() {
   const rinde = rindeLogrado(ventanas, cierres);
   const TOPE = 8;
 
-  const fila = (x) => {
-    const abierta = cierreAbierto === x.clave;
+  // Una fila: el bancal primero, que es lo que se ve en el campo.
+  const fila = (f) => {
+    const x = f.x;
+    const abierta = cierreAbierto === f.clave;
     const d = { esperado: esperadoDe(x.clave), asignados: kgAsignados(x.cultivo, x.generacion, seg),
                 sinAsignar: kgSinAsignar(x.cultivo, seg, cierres) };
     const pasada = x.hasta && x.hasta < hoy();
-    return `<div class="registro abre-cierre${abierta ? " editando" : ""}" role="button" tabindex="0" data-cerrar="${esc(x.clave)}">
-      <div><div class="detalle">${esc(x.cultivo)} <span class="gen">G${x.generacion}</span></div>
+    const donde = f.bancales.length
+      ? `<b>${f.bancales.length > 1 ? "Bancales" : "Bancal"} ${esc(tramosDeBancales(f.bancales))}</b> · ` : "";
+    return `<div class="registro abre-cierre${abierta ? " editando" : ""}" role="button" tabindex="0" data-cerrar="${esc(f.clave)}">
+      <div><div class="detalle">${donde}${esc(x.cultivo)} <span class="gen">G${x.generacion}</span></div>
         <div class="cuando">${x.enCampo ? `en el campo desde el ${fechaCorta(x.enCampo)}` : `en bandeja desde el ${fechaCorta(x.sembrada)}`}${
-          x.camas ? ` · ${plural(x.camas, "bancal", "bancales")}` : ""}${
+          f.plan ? ` · va a ${esc(f.plan)}` : ""}${
           d.asignados ? ` · ${num(d.asignados, 1)} kg cosechados` : ""}</div></div>
       ${x.hasta ? `<span class="etiqueta ${pasada ? "espera" : "ok"}">${pasada ? "ya pasó su cosecha" : `cosecha hasta ${diaMes(x.hasta)}`}</span>` : ""}
     </div>
     ${abierta ? formularioCierre(x, d) : ""}`;
+  };
+  // Un desplegable por sector; abierto el que tiene el formulario.
+  const grupos = abiertasPorLugar(abiertas, gens);
+  const grupo = (gr) => {
+    const k = "cierres:" + gr.sector;
+    const abierto = estaDesplegado(k) || gr.filas.some((f) => f.clave === cierreAbierto) || grupos.length === 1;
+    return `<details class="gen-cultivo" data-recordar="${esc(k)}"${abierto ? " open" : ""}>
+      <summary>${esc(gr.titulo)} <span>${plural(gr.filas.length, "generación", "generaciones")}</span></summary>
+      ${gr.filas.map(fila).join("")}
+    </details>`;
   };
 
   return `<details class="tarjeta desplegable" data-recordar="cierres"${estaDesplegado("cierres") || cierreAbierto ? " open" : ""}>
@@ -334,9 +389,9 @@ function tarjetaCierres() {
         ? `<span class="etiqueta ok">${plural(rinde.filas.length, "terminada", "terminadas")}</span>` : ""}</span>
     </summary>
     <p class="nota">Cuando un bancal se terminó de cosechar, o se perdió, o hubo que levantarlo antes.
-      Tocá la generación y decí cómo terminó y cuántos kilos dio: con eso se sabe cuánto rindió
-      contra lo esperado, y deja de aparecer como pendiente.</p>
-    ${abiertas.length ? abiertas.map(fila).join("")
+      Abrí el sector, tocá el bancal y decí cómo terminó y cuántos kilos dio: con eso se sabe cuánto
+      rindió contra lo esperado, y deja de aparecer como pendiente.</p>
+    ${abiertas.length ? grupos.map(grupo).join("")
       : `<p class="nota">No hay generaciones sembradas en marcha.</p>`}
     ${rinde.filas.length ? `<h3 class="subtitulo">Terminadas</h3>
       ${rinde.filas.slice(0, TOPE).map((f) => `<div class="registro">

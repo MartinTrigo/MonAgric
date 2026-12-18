@@ -286,6 +286,12 @@ flor parecía un éxito en «Cosecha a hoy» y había rendido menos.
   y los enviados hace menos de diez minutos (`cierresVigentes`); después
   manda la planilla.
 - Todo aparece solo si el servicio lo guarda (`cfg.cierres`).
+- **La lista se elige por lugar, no por número** (17/12, v116, pedido de
+  Martín: «no recuerdo qué generación hay en cada bancal»). Un desplegable
+  por sector y cada renglón empieza por el bancal: «Bancal 4 · Lechuga G7»
+  (`abiertasPorLugar`, con `lugaresDe`: lo plantado si fue al campo). Una
+  generación partida en dos sectores aparece en los dos y se cierra entera.
+  Al final, «Sin lugar en el mapa» y «En bandeja» (con el lugar del plan).
 - **El catálogo no se toca hasta el verano** (decidido el 12/11): los días de
   trasplante a cosecha del Hakusai (105) y del Mix de hojas (52) son mucho
   más de lo que tardaron en Tica. Se sigue registrando y se ajusta con los
