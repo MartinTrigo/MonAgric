@@ -235,7 +235,8 @@ async function traerFichasTexto() {
   try {
     const r = await fetch("fichas.json");
     FICHAS = await r.json();
-    if (vistaActual === "plan" && cultivoAbierto) redibujarConDatos("plan");
+    // También los indicadores del mapa, que necesitan las familias (17/12).
+    if (vistaActual === "plan" && (cultivoAbierto || panelMapa === "indicadores")) redibujarConDatos("plan");
   } catch { /* sin señal la primera vez: se muestra el resto de la ficha */ }
   finally { bajandoFichas = false; }
 }

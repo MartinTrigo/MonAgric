@@ -14,6 +14,12 @@
 // Un bancal se ocupa desde que la planta va a tierra hasta que termina la
 // cosecha. El tiempo en bandeja no cuenta: ese no ocupa bancal.
 let genSeleccionada = "";
+/* El panel de la derecha del mapa (17/12, idea tomada de Heirloom): la
+   lista para asignar, las que faltan ubicar todas juntas, o los indicadores
+   de rotación y fertilidad. Imprimir no es panel: es un botón. */
+let panelMapa = "asignar";
+// Al elegir un caso de los indicadores, el mapa se corre hasta ese bancal.
+let centrarMapaEn = null;
 
 const bancalesDe = (g) => String(g.bancales || "")
   .split(",").map((x) => parseInt(x, 10)).filter((n) => n > 0);
@@ -383,6 +389,184 @@ function comparacionDeLaElegida(sel, todas) {
   return partes.length ? `<span class="lz-comparacion">${partes.join(" · ")}</span>` : "";
 }
 
+/* ---- Indicadores del mapa: rotación y fertilidad (17/12) ----
+   Idea de Heirloom. Se mira cada bancal en orden de fechas y se compara cada
+   cultivo con el que viene después en ese mismo bancal:
+   - Rotación: ¿es de la misma familia botánica? (repetir familia en el mismo
+     lugar junta sus plagas y enfermedades y gasta lo mismo del suelo).
+   - Fertilidad: ¿son los dos muy exigentes? (dos tomates o un zapallo
+     después de un repollo vacían el bancal).
+   La familia y la exigencia salen de fichas.json. Solo se ve esta
+   temporada: la anterior no está en el teléfono.
+   «Viene después» = arranca cuando el otro termina, con TOLERANCIA días de
+   margen: dos cultivos que conviven en el bancal (asociados) no son una
+   sucesión. */
+const TOLERANCIA_SUCESION = 14;
+const EXIGENCIAS = {
+  alta: "muy exigente", media: "exigencia media", baja: "poco exigente",
+  mejora: "mejora el suelo",
+};
+
+function datosDeCultivo(cultivo) {
+  const fichas = FICHAS?.fichas || {};
+  const k = claveArea(cultivo);
+  const clave = Object.keys(fichas).find((c) => claveArea(c) === k);
+  const f = clave ? fichas[clave] : null;
+  return { familia: f?.familia || "", exigencia: f?.exigencia || "" };
+}
+
+function indicadoresDelMapa(todas) {
+  // Cada bancal con lo que pasa por él, en orden de fechas.
+  const porBancal = new Map();
+  const evaluadas = new Map();          // id → generación (con lugar y fechas)
+  todas.forEach((g) => {
+    const o = ocupacionDe(g);
+    if (!o) return;
+    const lugares = lugaresDe(g, todas);
+    if (!lugares.length) return;
+    evaluadas.set(g.id, g);
+    lugares.forEach((l) => {
+      const k = `${claveArea(l.sector)}|${l.bancal}`;
+      if (!porBancal.has(k)) porBancal.set(k, []);
+      porBancal.get(k).push({ g, o, sector: l.sector, bancal: l.bancal });
+    });
+  });
+
+  // Los pares «antes → después» de cada bancal. Un par que se repite en
+  // varios bancales (un brócoli de tres bancales) se cuenta una vez, con
+  // todos sus bancales.
+  const pares = new Map();
+  porBancal.forEach((lista) => {
+    lista.sort((a, b) => a.o.desde.localeCompare(b.o.desde));
+    lista.forEach((a) => {
+      const limite = sumarDias(a.o.hasta, -TOLERANCIA_SUCESION);
+      const sig = lista.find((b) => b !== a && b.o.desde >= limite && b.o.desde > a.o.desde
+        && claveGen(b.g.cultivo, b.g.generacion) !== claveGen(a.g.cultivo, a.g.generacion));
+      if (!sig) return;
+      const k = `${a.g.id}>${sig.g.id}`;
+      if (!pares.has(k)) pares.set(k, { antes: a.g, despues: sig.g, sector: a.sector, bancales: [] });
+      pares.get(k).bancales.push(a.bancal);
+    });
+  });
+
+  const rotacion = [], fertilidad = [];
+  pares.forEach((p) => {
+    p.bancales.sort((x, y) => x - y);
+    const da = datosDeCultivo(p.antes.cultivo), dd = datosDeCultivo(p.despues.cultivo);
+    // «Varias» (Mix de hojas) no es una familia: no se puede juzgar.
+    if (da.familia && da.familia === dd.familia && da.familia !== "Varias") {
+      rotacion.push({ ...p, familia: da.familia });
+    }
+    if (da.exigencia === "alta" && dd.exigencia === "alta") fertilidad.push(p);
+  });
+  const orden = (a, b) => a.sector.localeCompare(b.sector, "es") || a.bancales[0] - b.bancales[0];
+  rotacion.sort(orden);
+  fertilidad.sort(orden);
+
+  // El puntaje: de las generaciones con lugar, cuántas no llegan a un bancal
+  // con problema (la que llega después es la que está mal ubicada).
+  const puntaje = (casos) => {
+    const malas = new Set(casos.map((c) => c.despues.id));
+    const total = evaluadas.size;
+    return { total, bien: total - malas.size, pct: total ? Math.round(100 * (total - malas.size) / total) : 100 };
+  };
+  const sinDatos = [...new Set([...evaluadas.values()].map((g) => g.cultivo))]
+    .filter((c) => !datosDeCultivo(c).familia);
+  return {
+    rotacion, fertilidad, sinDatos,
+    puntRotacion: puntaje(rotacion), puntFertilidad: puntaje(fertilidad),
+  };
+}
+
+// El panel de indicadores. Sin fichas todavía, las pide y espera.
+function panelIndicadores(todas) {
+  if (!FICHAS) {
+    traerFichasTexto();
+    return `<p class="nota">Cargando las familias de los cultivos…</p>`;
+  }
+  const ind = indicadoresDelMapa(todas);
+  const caso = (c, extra) => `<div class="registro elegible ind-caso" role="button" tabindex="0"
+       data-ir-caso="${esc(c.despues.id)}" data-sector="${esc(c.sector)}" data-bancal="${c.bancales[0]}"
+       title="Verla en el mapa">
+      <div>
+        <div class="detalle">${esc(c.sector)} · bancal ${c.bancales.join(", ")}</div>
+        <div class="cuando">${esc(c.antes.cultivo)} ${nombreGen(c.antes)} → <b>${
+          esc(c.despues.cultivo)} ${nombreGen(c.despues)}</b>${extra ? ` · ${extra}` : ""}</div>
+      </div>
+    </div>`;
+  const bloque = (titulo, icono, p, casos, extra, queSignifica) => `
+    <section class="ind-bloque">
+      <h4><span class="ind-ico">${icono}</span>${titulo}
+        <span class="ind-pct${p.pct === 100 ? " bien" : p.pct >= 80 ? "" : " mal"}">${p.pct}%</span></h4>
+      <div class="ind-barra"><i style="width:${p.pct}%"></i></div>
+      <p class="ind-cuenta">${p.bien} de ${p.total} generaciones con lugar, sin problema</p>
+      <details class="ind-que" data-recordar="ind:${titulo}"${estaDesplegado("ind:" + titulo) ? " open" : ""}>
+        <summary>¿Qué significa?</summary><p>${queSignifica}</p>
+      </details>
+      ${casos.length ? casos.map((c) => caso(c, extra(c))).join("")
+        : `<p class="nota">Ningún bancal con este problema.</p>`}
+    </section>`;
+
+  // La tabla de exigencias, para revisarla: es una clasificación general.
+  const porExigencia = {};
+  Object.entries(FICHAS.fichas || {}).forEach(([c, f]) => {
+    const k = f.exigencia || "sin dato";
+    (porExigencia[k] = porExigencia[k] || []).push(c);
+  });
+
+  return `
+    <p class="nota">Cada bancal se mira en orden de fechas: cada cultivo contra el que
+    viene después en ese mismo lugar. Solo esta temporada.</p>
+    ${bloque("Rotación de familias", "♻", ind.puntRotacion, ind.rotacion,
+      (c) => esc(c.familia),
+      "Avisa cuando en un bancal un cultivo viene después de otro de la misma familia " +
+      "botánica (por ejemplo, morrón después de tomate: las dos son solanáceas). " +
+      "Repetir familia en el mismo lugar junta sus plagas y enfermedades y gasta lo mismo del suelo.")}
+    ${bloque("Equilibrio de fertilidad", "⚖", ind.puntFertilidad, ind.fertilidad,
+      () => "dos muy exigentes seguidos",
+      "Avisa cuando en un bancal van seguidos dos cultivos muy exigentes (por ejemplo, " +
+      "zapallo después de repollo). Conviene que después de uno exigente venga uno poco " +
+      "exigente, o uno que mejora el suelo como las habas.")}
+    ${ind.sinDatos.length ? `<p class="nota">Sin familia cargada (no se evalúan):
+      ${ind.sinDatos.map(esc).join(", ")}.</p>` : ""}
+    <details class="ind-que" data-recordar="ind:tabla"${estaDesplegado("ind:tabla") ? " open" : ""}>
+      <summary>Cómo se clasificó cada cultivo</summary>
+      ${["alta", "media", "baja", "mejora", "sin dato"].filter((k) => porExigencia[k]).map((k) =>
+        `<p><b>${esc(EXIGENCIAS[k] || k)}:</b> ${porExigencia[k].sort((a, b) => a.localeCompare(b, "es"))
+          .map((c) => `${esc(c)} <span class="ind-familia">(${esc(FICHAS.fichas[c].familia || "?")})</span>`).join(", ")}</p>`).join("")}
+    </details>`;
+}
+
+/* Imprimir el mapa (17/12): solo el campo, entero, en una hoja apaisada. Se
+   achica el lienzo para que entre, se imprime y vuelve a como estaba. */
+function imprimirMapa() {
+  const vista = $("#lz-vista"), lienzo = $("#lz-lienzo");
+  const bloques = bloquesDelMapa();
+  if (!vista || !lienzo || !bloques.length) return;
+  const minX = Math.min(...bloques.map((b) => b.x)), minY = Math.min(...bloques.map((b) => b.y));
+  const maxX = Math.max(...bloques.map((b) => b.x + b.w)), maxY = Math.max(...bloques.map((b) => b.y + b.h));
+  // Una hoja A4 apaisada, con márgenes, son unos 1050 × 640 px de pantalla.
+  const s = Math.min(1050 / (maxX - minX), 640 / (maxY - minY), 1.5);
+  const antes = { transform: lienzo.style.transform, alto: vista.style.height };
+  lienzo.style.transform = `translate(${-minX * s}px, ${-minY * s}px) scale(${s})`;
+  vista.style.height = `${Math.ceil((maxY - minY) * s) + 4}px`;
+  document.body.classList.add("imprimiendo-mapa");
+  // La hoja apaisada solo para esto: un @page fijo en el CSS valdría para
+  // cualquier otra cosa que se imprima.
+  const hoja = document.createElement("style");
+  hoja.textContent = "@page { size: A4 landscape; margin: 10mm; }";
+  document.head.appendChild(hoja);
+  const volver = () => {
+    hoja.remove();
+    document.body.classList.remove("imprimiendo-mapa");
+    lienzo.style.transform = antes.transform;
+    vista.style.height = antes.alto;
+    window.removeEventListener("afterprint", volver);
+  };
+  window.addEventListener("afterprint", volver);
+  window.print();
+}
+
 function mapaDeCultivos() {
   const todas = (leer(LS.generaciones, []) || []);
   const plantadas = plantadasDe(todas);
@@ -534,6 +718,46 @@ function mapaDeCultivos() {
   const cultivosDeLaLista = [...porCultivo.entries()].sort((a, b) =>
     (faltanDe(b[1]) > 0) - (faltanDe(a[1]) > 0) || a[0].localeCompare(b[0], "es"));
 
+  /* Un renglón de la lista. Lo ya ubicado o plantado va tenue y con la
+     rayita gris; lo que falta, fuerte y con el color del cultivo (17/12). */
+  const filaGen = (g, conCultivo = false) => {
+    const oc = ocupacionDe(g);
+    const plantada = plantadas.has(g.id);
+    const real = plantada ? textoDeLugares(lugarReal(g)) : "";
+    const ubicada = !plantada && estaUbicada(g);
+    const perdida = plantada ? "" : ubicacionPerdida(g);
+    const registroViejo = lugarRealPerdido(g);
+    return `<div class="registro elegible${plantada ? " plantada" : ""} lz-arrastrable${ubicada || plantada ? " ubicada" : ""}${g.id === genSeleccionada ? " elegida" : ""}"
+                 data-elegir="${esc(g.id)}" role="button" tabindex="0"
+                 style="--color-gen:${colorEtapa(g.cultivo, "campo")}"
+                 title="${plantada ? "Ya está en el campo: tocala para verla en el mapa, o arrastrala a donde está de verdad"
+                   : ubicada ? "Ya está en el mapa: arrastrala a otro bancal para moverla"
+                   : "Arrastrala a un bancal, o tocala y después tocá el bancal"}">
+      <div>
+        <div class="detalle">${conCultivo ? `${esc(g.cultivo)} ` : ""}${nombreGen(g, todas)} <span class="gen">${
+          Math.max(1, Math.round(Number(g.camas) || 1))} bancal(es)</span></div>
+        <div class="cuando">${plantada ? `<b>plantada en ${esc(real)}</b>${
+              g.lugar_verificado ? "" : ` <span class="lz-perdida">sin verificar</span>`} · `
+            : ubicada ? `<b>${esc(g.sector)} ${bancalesDe(g).join(", ")}</b> · ` : ""}${
+          oc ? `${ubicada || plantada ? "" : "ocupa "}del ${fechaCorta(oc.desde)} al ${fechaCorta(oc.hasta)}`
+          : terminadaEnBandeja(tramosDe(g), g) ? "terminada antes de ir al campo: no ocupa bancal"
+          : "sin fechas suficientes"}${
+          plantada && estaUbicada(g) && !planCumplido(g)
+            ? `<br>el plan decía ${esc(g.sector)} ${bancalesDe(g).join(", ")}` : ""}${
+          perdida ? `<br><span class="lz-perdida">estaba en ${esc(perdida)}, que ya no existe</span>` : ""}${
+          registroViejo ? `<br><span class="lz-perdida">registrada en ${esc(registroViejo)}, que ya no existe</span>` : ""}</div>
+      </div>
+      ${ubicada ? `<button type="button" class="quitar editar" data-mover-ubicacion="${esc(g.id)}"
+          aria-label="Moverla" title="Elegirla para moverla a otro bancal">✎</button>
+        <button type="button" class="quitar" data-quitar-ubicacion="${esc(g.id)}"
+          aria-label="Sacarla del mapa" title="Sacarla del mapa: vuelve a quedar sin ubicar">&times;</button>`
+        : plantada ? `<button type="button" class="quitar" data-quitar-plantada="${esc(g.id)}"
+          aria-label="Sacarla del mapa" title="${g.lugar_verificado
+            ? "Quitar el lugar verificado" : "No está plantada ahí: borrar el registro que la pone en el mapa"}">&times;</button>`
+        : `<span class="lz-asa">⠿</span>`}
+    </div>`;
+  };
+
   const o = sel ? ocupacionDe(sel) : null;
   return `
   <div class="tarjeta">
@@ -583,6 +807,7 @@ function mapaDeCultivos() {
 
     <div class="mapa-con-lista">
       <div class="mapa-panel">
+        <div class="solo-impresion">Mapa de cultivos · ${esc(chacraActual()?.nombre || "")} · impreso el ${fechaCorta(hoy())}</div>
         <div class="mapa-zoom">
           <button type="button" class="secundario" data-zoom="-" title="Alejar">−</button>
           <span id="nivel-zoom">100%</span>
@@ -598,7 +823,36 @@ function mapaDeCultivos() {
         </div>
       </div>
 
+      <div class="mapa-herramientas" aria-label="Herramientas del mapa">
+        <button type="button" class="herr${panelMapa === "asignar" ? " activa" : ""}" data-panel-mapa="asignar"
+                title="Todas las generaciones, por cultivo, para ubicarlas en el mapa">
+          <span class="ico">☷</span><span class="txt">Asignar</span></button>
+        <button type="button" class="herr${panelMapa === "sueltas" ? " activa" : ""}" data-panel-mapa="sueltas"
+                title="Las generaciones que faltan ubicar, todas juntas">
+          <span class="ico">📍</span><span class="txt">Sin ubicar</span>${
+            sueltas.length ? `<b class="herr-cuenta">${sueltas.length}</b>` : ""}</button>
+        <button type="button" class="herr${panelMapa === "indicadores" ? " activa" : ""}" data-panel-mapa="indicadores"
+                title="Rotación de familias y equilibrio de fertilidad">
+          <span class="ico">♻</span><span class="txt">Indicadores</span></button>
+        <button type="button" class="herr" id="imprimir-mapa" title="Imprimir el mapa entero en una hoja">
+          <span class="ico">⎙</span><span class="txt">Imprimir</span></button>
+      </div>
+
       <div class="lista-panel">
+        ${panelMapa === "sueltas" ? `
+        <h3 class="sub">Sin ubicar <small>${sueltas.length
+          ? `${sueltas.length} generaciones, por fecha` : "ninguna"}</small></h3>
+        <div class="lista-scroll">
+          ${sueltas.length ? sueltas.slice().sort((a, b) =>
+              String(ocupacionDe(a)?.desde || "9999").localeCompare(String(ocupacionDe(b)?.desde || "9999"))
+              || a.cultivo.localeCompare(b.cultivo, "es"))
+            .map((g) => filaGen(g, true)).join("")
+            : `<p class="nota">Todas las generaciones tienen lugar en el mapa.</p>`}
+        </div>`
+        : panelMapa === "indicadores" ? `
+        <h3 class="sub">Indicadores</h3>
+        <div class="lista-scroll">${panelIndicadores(todas)}</div>`
+        : `
         <h3 class="sub">Generaciones <small>${sueltas.length
           ? `${sueltas.length} sin ubicar` : "todas ubicadas"}</small></h3>
         <div class="lista-scroll">
@@ -608,45 +862,10 @@ function mapaDeCultivos() {
         <summary><i class="lz-color" style="background:${colorEtapa(cultivo, "campo")}"></i>${
           esc(cultivo)} <span${faltanDe(lista) ? "" : ' class="completo"'}>${
             faltanDe(lista) ? `${faltanDe(lista)} de ${lista.length}` : `${lista.length} ✓`}</span></summary>
-        ${lista.map((g) => {
-          const oc = ocupacionDe(g);
-          const plantada = plantadas.has(g.id);
-          const real = plantada ? textoDeLugares(lugarReal(g)) : "";
-          const ubicada = !plantada && estaUbicada(g);
-          const perdida = plantada ? "" : ubicacionPerdida(g);
-          const registroViejo = lugarRealPerdido(g);
-          return `<div class="registro elegible${plantada ? " plantada" : ""} lz-arrastrable${ubicada || plantada ? " ubicada" : ""}${g.id === genSeleccionada ? " elegida" : ""}"
-                       data-elegir="${esc(g.id)}" role="button" tabindex="0"
-                       title="${plantada ? "Ya está en el campo: tocala para verla en el mapa, o arrastrala a donde está de verdad"
-                         : ubicada ? "Ya está en el mapa: arrastrala a otro bancal para moverla"
-                         : "Arrastrala a un bancal, o tocala y después tocá el bancal"}">
-            <div>
-              <div class="detalle">${nombreGen(g, todas)} <span class="gen">${
-                Math.max(1, Math.round(Number(g.camas) || 1))} bancal(es)</span></div>
-              <div class="cuando">${plantada ? `<b>plantada en ${esc(real)}</b>${
-                    g.lugar_verificado ? "" : ` <span class="lz-perdida">sin verificar</span>`} · `
-                  : ubicada ? `<b>${esc(g.sector)} ${bancalesDe(g).join(", ")}</b> · ` : ""}${
-                oc ? `${ubicada || plantada ? "" : "ocupa "}del ${fechaCorta(oc.desde)} al ${fechaCorta(oc.hasta)}`
-                : terminadaEnBandeja(tramosDe(g), g) ? "terminada antes de ir al campo: no ocupa bancal"
-                : "sin fechas suficientes"}${
-                plantada && estaUbicada(g) && !planCumplido(g)
-                  ? `<br>el plan decía ${esc(g.sector)} ${bancalesDe(g).join(", ")}` : ""}${
-                perdida ? `<br><span class="lz-perdida">estaba en ${esc(perdida)}, que ya no existe</span>` : ""}${
-                registroViejo ? `<br><span class="lz-perdida">registrada en ${esc(registroViejo)}, que ya no existe</span>` : ""}</div>
-            </div>
-            ${ubicada ? `<button type="button" class="quitar editar" data-mover-ubicacion="${esc(g.id)}"
-                aria-label="Moverla" title="Elegirla para moverla a otro bancal">✎</button>
-              <button type="button" class="quitar" data-quitar-ubicacion="${esc(g.id)}"
-                aria-label="Sacarla del mapa" title="Sacarla del mapa: vuelve a quedar sin ubicar">&times;</button>`
-              : plantada ? `<button type="button" class="quitar" data-quitar-plantada="${esc(g.id)}"
-                aria-label="Sacarla del mapa" title="${g.lugar_verificado
-                  ? "Quitar el lugar verificado" : "No está plantada ahí: borrar el registro que la pone en el mapa"}">&times;</button>`
-              : `<span class="lz-asa">⠿</span>`}
-          </div>`;
-        }).join("")}
+        ${lista.map((g) => filaGen(g)).join("")}
       </details>`).join("")
       : `<p class="nota">Todavía no hay generaciones en el plan.</p>`}
-        </div>
+        </div>`}
       </div>
     </div>
   </div>`;
@@ -1110,6 +1329,39 @@ function prepararMapa() {
   document.querySelectorAll("[data-quitar-ubicacion]").forEach((b) => {
     b.onclick = () => sacarDelMapa(todas.find((x) => x.id === b.dataset.quitarUbicacion));
   });
+
+  // ---- la barra de herramientas del mapa (17/12) ----
+  document.querySelectorAll("[data-panel-mapa]").forEach((b) => {
+    b.onclick = () => { panelMapa = b.dataset.panelMapa; render("plan", true); };
+  });
+  const imp = $("#imprimir-mapa");
+  if (imp) imp.onclick = imprimirMapa;
+  // Un caso de los indicadores: elige la generación que llega después y
+  // corre el mapa hasta ese bancal.
+  document.querySelectorAll("[data-ir-caso]").forEach((el) => {
+    const ir = () => {
+      const g = todas.find((x) => x.id === el.dataset.irCaso);
+      if (!g) return;
+      genSeleccionada = g.id;
+      centrarMapaEn = { sector: el.dataset.sector, bancal: Number(el.dataset.bancal), fecha: ocupacionDe(g)?.desde };
+      render("plan", true);
+    };
+    el.onclick = ir;
+    el.onkeydown = (k) => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); ir(); } };
+  });
+  if (centrarMapaEn) {
+    const c = centrarMapaEn;
+    centrarMapaEn = null;
+    const b = bloques.find((x) => claveArea(x.sector) === claveArea(c.sector));
+    if (b) {
+      const px = b.x + LZ.borde + LZ.meses + (c.bancal - 0.5) * LZ.bancal;
+      const py = b.y + LZ.cab + (c.fecha ? Math.max(0, e.y(c.fecha)) : 0);
+      vistaMapa.s = Math.max(vistaMapa.s, 0.8);
+      vistaMapa.x = vista.clientWidth / 2 - px * vistaMapa.s;
+      vistaMapa.y = vista.clientHeight / 3 - py * vistaMapa.s;
+      aplicar();
+    }
+  }
 
   const cancelar = $("#cancelar-eleccion");
   if (cancelar) cancelar.onclick = () => { genSeleccionada = ""; verificandoLugar = ""; render("plan", true); };

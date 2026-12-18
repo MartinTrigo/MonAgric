@@ -106,7 +106,10 @@ Primavera A 3). Copia en Cambios. El trasplante del Morrón G1 decía Verano B 9
    Pasarle un boceto a Martín antes de programar.
 5. Del análisis de Heirloom (detalle en `HISTORIAL.md`): validar rangos
    plausibles de rinde y días; franja de heladas en el Plan; bandejas y
-   semillas del almácigo; rotación por familia.
+   semillas del almácigo. La rotación por familia y la fertilidad ya están
+   en el mapa (Indicadores, v118); falta que **Martín revise la exigencia de
+   cada cultivo** en `fichas.json` y, cuando haya historia, mirar también la
+   temporada anterior.
 
 Más adelante, sin fecha: perennes (Frutilla), abonos verdes y corredores
 como categorías que no se cosechan, Sanidad, Riego, el agente de WhatsApp

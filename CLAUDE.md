@@ -435,6 +435,31 @@ mapa estaba bien porque Martín verificó cada generación; la hoja no.
 - Renombrar o partir un sector no corrige lo ya registrado: los trasplantes
   y el stock cargados antes siguen diciendo el sector viejo.
 
+## El mapa: barra de herramientas e indicadores (18/12, v118)
+
+Ideas tomadas de Heirloom, pedidas por Martín.
+
+- **Una columna de botones** entre el mapa y el panel (`panelMapa`):
+  **Asignar** (la lista por cultivo de siempre), **Sin ubicar** (todas las que
+  faltan, juntas y por fecha, con el número en el botón), **Indicadores** e
+  **Imprimir**. «Información de la parcela» de Heirloom se dejó afuera a
+  propósito.
+- **En la lista, lo ya ubicado o plantado va tenue** (opacidad y rayita gris);
+  lo que falta, fuerte y con la rayita del color del cultivo.
+- **Indicadores** (`indicadoresDelMapa`): cada bancal en orden de fechas, cada
+  cultivo contra el que viene después ahí (arranca cuando el otro termina,
+  con 14 días de margen: dos que conviven no son una sucesión). **Rotación**:
+  misma familia botánica («Varias» no cuenta). **Fertilidad**: dos «muy
+  exigentes» seguidos. Puntaje = generaciones con lugar que no llegan a un
+  bancal con problema. Tocar un caso elige la generación y corre el mapa
+  hasta ahí. Solo esta temporada: la anterior no está en el teléfono.
+- **La familia y la exigencia viven en `fichas.json`** (`familia`,
+  `exigencia`: alta / media / baja / mejora). La exigencia es una
+  clasificación general que propuso Claude: **Martín tiene que revisarla**
+  (el panel la muestra entera, en «Cómo se clasificó cada cultivo»).
+- **Imprimir** (`imprimirMapa`) achica el lienzo para que entre todo el campo
+  en una A4 apaisada; la hoja apaisada se pone solo mientras se imprime.
+
 ## Stock: una foto, no una cuenta (23/10)
 
 - Cada registro dice "esto había acá, este día". **Lo vigente de un lugar es
