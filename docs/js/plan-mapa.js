@@ -714,9 +714,10 @@ function mapaDeCultivos() {
     porCultivo.get(g.cultivo).push(g);
   });
   const faltanDe = (lista) => lista.filter((g) => sueltas.includes(g)).length;
-  // Primero los cultivos a los que les falta ubicar algo.
-  const cultivosDeLaLista = [...porCultivo.entries()].sort((a, b) =>
-    (faltanDe(b[1]) > 0) - (faltanDe(a[1]) > 0) || a[0].localeCompare(b[0], "es"));
+  // En orden alfabético (18/12). Antes iban primero los cultivos a los que
+  // les faltaba ubicar algo, y Repollo aparecía «en el medio» sin que se
+  // entendiera por qué; para ver lo que falta está la solapa Sin ubicar.
+  const cultivosDeLaLista = [...porCultivo.entries()].sort((a, b) => a[0].localeCompare(b[0], "es"));
 
   /* Un renglón de la lista. Lo ya ubicado o plantado va tenue y con la
      rayita gris; lo que falta, fuerte y con el color del cultivo (17/12). */

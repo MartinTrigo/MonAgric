@@ -444,6 +444,8 @@ Ideas tomadas de Heirloom, pedidas por Martín.
   faltan, juntas y por fecha, con el número en el botón), **Indicadores** e
   **Imprimir**. «Información de la parcela» de Heirloom se dejó afuera a
   propósito.
+- **Asignar va en orden alfabético** (18/12, v119): antes iban primero los
+  cultivos con algo sin ubicar y no se entendía el orden.
 - **En la lista, lo ya ubicado o plantado va tenue** (opacidad y rayita gris);
   lo que falta, fuerte y con la rayita del color del cultivo.
 - **Indicadores** (`indicadoresDelMapa`): cada bancal en orden de fechas, cada
