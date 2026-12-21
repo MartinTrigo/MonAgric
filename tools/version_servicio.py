@@ -209,6 +209,12 @@ def main() -> None:
     else:
         print("  [ANTERIOR] el apuro del stock (la app no ofrece el campo)")
         viejas.append("el apuro del stock")
+    # 20/12: Stock guarda la marca de los elaborados y el tamano de los plantines.
+    if cf.get("stock_detalle"):
+        print("  [al dia]   la marca de los elaborados y el tamano de los plantines")
+    else:
+        print("  [ANTERIOR] marca y tamano del stock (la app no ofrece los campos)")
+        viejas.append("marca y tamano del stock")
     if cf.get("lugar_real"):
         print(f"  [al dia]   el lugar donde se planto cada generacion ({con_lugar} con lugar registrado en Tica)")
     else:
