@@ -666,7 +666,9 @@ Ideas tomadas de Heirloom, pedidas por Martín.
 Cinco de las seis chacras no tienen nada que ver con la economía de Bioma.
 
 - **Sumar una chacra es un comando** (21/12, v128): `python tools/alta_chacra.py
-  vega "La Vega" Juan` (`altaDeChacra` en Code.gs, con la clave de admin;
+  "La Vega" Juan` (el código, `vega`, lo arma del nombre; también se puede
+  dar adelante. Rechaza «codigo» y las palabras de ejemplo: el Chucao salió
+  con código «codigo» el 21/12. `altaDeChacra` en Code.gs, con la clave de admin;
   `--probar` no crea nada). Crea la planilla, la anota en la propiedad
   `CHACRAS`, suma la fila en la hoja **Chacras** de Accesos (código y nombre:
   de ahí sale el nombre que ve la app), pone al administrador en Equipo y deja

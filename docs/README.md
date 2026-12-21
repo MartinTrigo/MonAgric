@@ -129,8 +129,13 @@ corregir desde el teléfono cuando haga falta.
 Un solo comando (desde la v128, 21/12):
 
 ```
-python tools/alta_chacra.py vega "La Vega" Juan
+python tools/alta_chacra.py "La Vega" Juan
 ```
+
+El código de la chacra (`vega`) sale del nombre, sin «El», «La» ni tildes, y
+se muestra antes de crear nada. Para elegirlo: `alta_chacra.py lavega2 "La Vega" Juan`.
+La planilla nueva queda en la raíz de «Mi unidad»: después hay que moverla a
+la carpeta de datos.
 
 Crea la planilla, la anota en la propiedad `CHACRAS` del script, suma la fila
 en la hoja **Chacras** de la planilla de accesos, pone a Juan de administrador

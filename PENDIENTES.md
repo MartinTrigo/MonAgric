@@ -181,7 +181,12 @@ sumar a la guía el tablero, los cierres y Stock.
   servicio viejo. **Servicio al día el 21/12**: ids en las propiedades
   (`?ping` no marca faltantes), Code.gs con Nueva versión, `version_servicio.py`
   todo al día y `alta_chacra.py --probar` en orden. El alta de verdad se
-  estrena con la séptima chacra real.
+  estrena con la séptima chacra real. **Se estrenó con El Chucao (21/12)** y
+  salió con código «codigo» (copiado del ejemplo de uso); se corrigió a mano
+  en las tres hojas de Accesos y en `CHACRAS`. Desde entonces la herramienta
+  arma el código del nombre y rechaza las palabras de ejemplo. Queda: la
+  planilla nueva cae en la raíz de Mi unidad (moverla requiere permiso de
+  Drive y volver a autorizar el script; por ahora se mueve a mano).
   **Para el invierno, después de la temporada:** alta autoservicio, y si se
   abre al mundo y se cobra, pasar a una base con cuentas reales (Supabase o
   Firebase), suscripción por establecimiento (Mercado Pago), idiomas y
