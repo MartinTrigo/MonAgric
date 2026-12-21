@@ -44,6 +44,8 @@ const plantillas = {
       </div>
     </div>`)}
 
+    ${parte("pronostico", tarjetaPronostico())}
+
     ${parte("tablero", tablero)}
 
     ${parte("para-hacer", tarjetaParaHacer())}
@@ -565,6 +567,7 @@ const plantillas = {
         : barraDePlan("grafico") + tarjetaSoloNotebook("El plan estratégico");
     }
     if (vistaPlan === "planificar") return pantallaPlanificar();
+    if (vistaPlan === "catalogo") return pantallaCatalogo();
 
     return `
     <div class="tarjeta">
@@ -590,6 +593,8 @@ const plantillas = {
         </div>`;
       }).join("") : `<p class="nota">Todavía no hay cultivos planificados.</p>`}
     </div>
+
+    ${tarjetaSemillas()}
 
     <div class="tarjeta">
       <h2>Sectores <small>${num(sectores().reduce((a, s) => a + (Number(s.bancales) || 0), 0))} bancales</small></h2>

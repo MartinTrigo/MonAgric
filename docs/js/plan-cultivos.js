@@ -27,6 +27,66 @@ const esSembrada = (g) => (("sembrada" in g) ? g.sembrada : g.estado === "Sembra
    de Martín: la ✕ no aparecía y no se entendía por qué). Una siembra es algo
    que pasó: si se borra la generación, sus siembras quedan sueltas y el
    tablero las sigue contando. Lo que se hace en cambio depende del caso. */
+/* Sacar una generación del plan, con 5 segundos para deshacer (21/12, idea
+   de Heirloom; antes era una pregunta). Desaparece al instante de la
+   pantalla, pero el pedido al servicio y el plan del cultivo se mandan
+   recién al pasar los 5 segundos: deshacer no tiene que mandar nada. Si la
+   app se cierra antes, se manda en ese momento. */
+let sacadaPendiente = null;
+function sacarDelPlanConDeshacer(g, despues = () => {}) {
+  confirmarSacada();                       // la anterior, si quedaba en espera
+  const sinEsta = () => (leer(LS.generaciones, []) || []).filter((x) => x.id !== g.id);
+  escribir(LS.generaciones, sinEsta());
+  despues();
+  render("plan", true);
+  const pendiente = {
+    g,
+    confirmar: () => {
+      guardarRegistro("generacion_borrar", { generacion_id: g.id }, "");
+      // Si una sincronización la trajo de vuelta en esos segundos, se saca otra vez.
+      const quedan = sinEsta();
+      escribir(LS.generaciones, quedan);
+      replanearCultivo(g.cultivo, quedan);
+    },
+  };
+  pendiente.t = setTimeout(confirmarSacada, 5000);
+  sacadaPendiente = pendiente;
+  mostrarDeshacer(`${g.cultivo} ${nombreGen(g)} sacada del plan`, () => {
+    clearTimeout(pendiente.t);
+    sacadaPendiente = null;
+    const todas = leer(LS.generaciones, []) || [];
+    if (!todas.some((x) => x.id === g.id)) escribir(LS.generaciones, [...todas, g]);
+    render("plan", true);
+    aviso(`${g.cultivo} ${nombreGen(g)} vuelve al plan`);
+  });
+}
+function confirmarSacada() {
+  const p = sacadaPendiente;
+  if (!p) return;
+  sacadaPendiente = null;
+  clearTimeout(p.t);
+  p.confirmar();
+  $("#deshacer")?.classList.add("oculto");
+}
+// Cerrar la app o pasarla al fondo no puede dejar el pedido sin mandar.
+window.addEventListener("pagehide", confirmarSacada);
+document.addEventListener("visibilitychange", () => { if (document.hidden) confirmarSacada(); });
+
+function mostrarDeshacer(texto, alDeshacer) {
+  let el = $("#deshacer");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "deshacer";
+    el.className = "aviso deshacer oculto";
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `<span>${esc(texto)}</span> <button type="button">Deshacer</button>`;
+  el.querySelector("button").onclick = () => { el.classList.add("oculto"); alDeshacer(); };
+  el.classList.remove("oculto");
+  clearTimeout(mostrarDeshacer._t);
+  mostrarDeshacer._t = setTimeout(() => el.classList.add("oculto"), 5000);
+}
+
 function porQueNoSeBorra(g) {
   const terminada = typeof cierreDe === "function" && cierreDe(g);
   return `<b>No se puede sacar del plan: ya tiene siembra cargada${
@@ -501,16 +561,8 @@ function prepararEdicionCultivos() {
   });
   document.querySelectorAll("[data-borrar-gen]").forEach((b) => {
     b.onclick = () => {
-      const id = b.dataset.borrarGen;
-      if (!confirm("¿Sacar esta generación del plan?")) return;
-      guardarRegistro("generacion_borrar", { generacion_id: id }, "Sacada del plan ✓");
-      // Se saca de la copia local para que no siga a la vista hasta sincronizar.
-      const todas = leer(LS.generaciones, []) || [];
-      const sacada = todas.find((g) => g.id === id);
-      const quedan = todas.filter((g) => g.id !== id);
-      escribir(LS.generaciones, quedan);
-      if (sacada) replanearCultivo(sacada.cultivo, quedan);
-      render("plan", true);
+      const sacada = (leer(LS.generaciones, []) || []).find((g) => g.id === b.dataset.borrarGen);
+      if (sacada) sacarDelPlanConDeshacer(sacada);
     };
   });
 
@@ -825,6 +877,16 @@ function prepararGeneraciones() {
   // El aviso de helada necesita las fichas (qué cultivo no la aguanta): si
   // no estaban, se piden y la cuenta se rehace al llegar.
   if (!FICHAS) traerFichasTexto().then(() => { if (recalcularSerie === actualizar) actualizar(); });
+  // Viene del catálogo o de la ficha con un cultivo elegido.
+  if (cultivoParaPlanificar) {
+    const c = cultivoParaPlanificar;
+    cultivoParaPlanificar = "";
+    const caja = f.querySelector("[data-buscador]");
+    caja.querySelector(".buscador-texto").value = c;
+    caja.querySelector("input[type=hidden]").value = c;
+    f.querySelectorAll(".chip-cultivo").forEach((o) => o.classList.toggle("elegido", o.dataset.elegirCultivo === c));
+    f.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 
   f.onsubmit = (e) => {
     e.preventDefault();

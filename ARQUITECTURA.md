@@ -56,7 +56,8 @@ espacio global. El orden importa solo para lo que se evalúa al cargar
 | `catalogo.js` | catálogo y perfiles, días de almácigo, sectores, áreas, integrantes, plan por cultivo | ~230 |
 | `servicio.js` | cola y `sincronizar`, todos los `traer*`, overlay de la cola sobre el plan | ~420 |
 | `componentes.js` | buscadores, selects, colores por cultivo, tarjetas de estado | ~310 |
-| `clima.js` | heladas de la chacra: fechas, períodos de riesgo, aviso por cultivo, tarjeta de Configuración (21/12) | ~230 |
+| `clima.js` | heladas de la chacra: fechas, períodos de riesgo, aviso por cultivo, tarjeta de Configuración, pronóstico de la semana (21/12) | ~380 |
+| `plan-catalogo.js` | Plan → Catálogo con filtros y las semillas para lo que falta sembrar (21/12) | ~230 |
 | `pendientes.js` | "Para sembrar" / "Para trasplantar", bandejas del plan | ~270 |
 | `plan-grafico.js` | plan estratégico (`tramosDe`), panel, arrastrar fechas, barra de Plan | ~530 |
 | `tablero.js` | el tablero de Inicio (11/11): las cuentas de plan contra real y sus gráficos | ~440 |

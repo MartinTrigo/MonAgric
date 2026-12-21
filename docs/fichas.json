@@ -1,5 +1,6 @@
 {
  "_nota": "Fichas de referencia de los cultivos. Se cargan solo al abrir la ficha de un cultivo, no al arrancar la app, para no hacerla más pesada. Es información general: lo que pasa en cada chacra manda sobre lo que dice acá.",
+ "_semillas_g": "Semillas por gramo, aproximadas: cambian con la variedad y el lote. Sirven para calcular cuánta semilla hace falta en la temporada. Para revisar con lo que dicen los sobres.",
  "_helada": "Cuánto aguanta la helada (21/12): sensible = no aguanta ninguna (0 °C la quema), tolera = las ligeras sí y las fuertes la dañan, resiste = sigue con heladas fuertes. Es una clasificación general que propuso Claude con el calendario del INTA (Iglesias y otros, 2015): Martín la revisa. Solo «sensible» avisa en el Plan.",
  "_fuentes": [
   {
@@ -23,6 +24,7 @@
  ],
  "fichas": {
   "Acelga": {
+   "semillas_g": 55,
    "familia": "Amarantáceas",
    "exigencia": "media",
    "helada": "tolera",
@@ -84,6 +86,7 @@
    "presentacion": "Atado de 5 a 8 plantas."
   },
   "Ají": {
+   "semillas_g": 160,
    "familia": "Solanáceas",
    "exigencia": "alta",
    "helada": "sensible",
@@ -104,6 +107,7 @@
    "presentacion": "Por unidad, en bolsita de 4 a 6, o en ristra seco."
   },
   "Albahaca": {
+   "semillas_g": 700,
    "familia": "Lamiáceas",
    "exigencia": "media",
    "helada": "sensible",
@@ -125,6 +129,7 @@
    "presentacion": "Atado de 80 a 150 g, o por planta en maceta."
   },
   "Apio": {
+   "semillas_g": 2500,
    "familia": "Apiáceas",
    "exigencia": "alta",
    "helada": "tolera",
@@ -146,6 +151,7 @@
    "presentacion": "Por planta, o atado de pencas."
   },
   "Berenjena": {
+   "semillas_g": 230,
    "familia": "Solanáceas",
    "exigencia": "alta",
    "helada": "sensible",
@@ -167,6 +173,7 @@
    "presentacion": "Por kilo o por unidad."
   },
   "Brocoli": {
+   "semillas_g": 300,
    "familia": "Brasicáceas",
    "exigencia": "alta",
    "helada": "tolera",
@@ -188,6 +195,7 @@
    "presentacion": "Por unidad, cabeza de 300 a 600 g. Los rebrotes, en atado."
   },
   "Cebolla": {
+   "semillas_g": 250,
    "familia": "Amarilidáceas",
    "exigencia": "media",
    "helada": "resiste",
@@ -209,6 +217,7 @@
    "presentacion": "Por kilo."
   },
   "Cebolla de verdeo": {
+   "semillas_g": 300,
    "familia": "Amarilidáceas",
    "exigencia": "baja",
    "helada": "resiste",
@@ -229,6 +238,7 @@
    "presentacion": "Atado de 5 a 8 plantas."
   },
   "Cherry": {
+   "semillas_g": 350,
    "familia": "Solanáceas",
    "exigencia": "alta",
    "helada": "sensible",
@@ -249,6 +259,7 @@
    "presentacion": "Bandeja de 250 a 500 g, o por kilo."
   },
   "Choclos": {
+   "semillas_g": 6,
    "familia": "Poáceas",
    "exigencia": "alta",
    "helada": "sensible",
@@ -270,6 +281,7 @@
    "presentacion": "Por unidad, con chala."
   },
   "Cilantro": {
+   "semillas_g": 90,
    "familia": "Apiáceas",
    "exigencia": "media",
    "helada": "tolera",
@@ -290,6 +302,7 @@
    "presentacion": "Atado de 80 a 100 g."
   },
   "Coliflor": {
+   "semillas_g": 300,
    "familia": "Brasicáceas",
    "exigencia": "alta",
    "helada": "tolera",
@@ -311,6 +324,7 @@
    "presentacion": "Por unidad, pella de 500 g a 1,5 kg."
   },
   "Espinaca": {
+   "semillas_g": 90,
    "familia": "Amarantáceas",
    "exigencia": "media",
    "helada": "resiste",
@@ -353,6 +367,7 @@
    "presentacion": "Cajita o bandeja de 250 a 500 g. Se cosecha a la mañana, casi toda roja, con el cáliz y un trozo de cabito."
   },
   "Habas": {
+   "semillas_g": 0.7,
    "familia": "Fabáceas",
    "exigencia": "mejora",
    "helada": "resiste",
@@ -373,6 +388,7 @@
    "presentacion": "Por kilo, en chaucha."
   },
   "Hakusai": {
+   "semillas_g": 300,
    "familia": "Brasicáceas",
    "exigencia": "alta",
    "helada": "tolera",
@@ -394,6 +410,7 @@
    "presentacion": "Por unidad, de 1 a 2 kg."
   },
   "Kale": {
+   "semillas_g": 300,
    "familia": "Brasicáceas",
    "exigencia": "alta",
    "helada": "resiste",
@@ -414,6 +431,7 @@
    "presentacion": "Atado de hojas, de 250 a 400 g."
   },
   "Khol Rabi": {
+   "semillas_g": 300,
    "familia": "Brasicáceas",
    "exigencia": "media",
    "helada": "tolera",
@@ -434,6 +452,7 @@
    "presentacion": "Por unidad o atado de 2 a 3, con sus hojas."
   },
   "Lechuga": {
+   "semillas_g": 800,
    "familia": "Asteráceas",
    "exigencia": "media",
    "helada": "tolera",
@@ -455,6 +474,7 @@
    "presentacion": "Por unidad o por kilo, según el punto de venta. La hoja suelta va en pack de 250 g."
   },
   "Mix de hojas": {
+   "semillas_g": 600,
    "familia": "Varias",
    "exigencia": "media",
    "helada": "tolera",
@@ -476,6 +496,7 @@
    "presentacion": "Pack de 250 g, o por kilo a granel."
   },
   "Mizuna": {
+   "semillas_g": 550,
    "familia": "Brasicáceas",
    "exigencia": "media",
    "helada": "tolera",
@@ -496,6 +517,7 @@
    "presentacion": "A granel para mezcla de hojas, o atado de 100 a 150 g."
   },
   "Morron": {
+   "semillas_g": 150,
    "familia": "Solanáceas",
    "exigencia": "alta",
    "helada": "sensible",
@@ -517,6 +539,7 @@
    "presentacion": "Por kilo o por unidad."
   },
   "Nabo Hakurei": {
+   "semillas_g": 450,
    "familia": "Brasicáceas",
    "exigencia": "baja",
    "helada": "tolera",
@@ -537,6 +560,7 @@
    "presentacion": "Atado de 4 a 6 raíces con su hoja."
   },
   "Pak choi": {
+   "semillas_g": 400,
    "familia": "Brasicáceas",
    "exigencia": "media",
    "helada": "tolera",
@@ -557,6 +581,7 @@
    "presentacion": "Por unidad o atado de 2 a 3 plantas."
   },
   "Pepinillo": {
+   "semillas_g": 40,
    "familia": "Cucurbitáceas",
    "exigencia": "alta",
    "helada": "sensible",
@@ -578,6 +603,7 @@
    "presentacion": "Por kilo para elaborar, o en frasco terminado."
   },
   "Pepino": {
+   "semillas_g": 35,
    "familia": "Cucurbitáceas",
    "exigencia": "alta",
    "helada": "sensible",
@@ -599,6 +625,7 @@
    "presentacion": "Por kilo o por unidad."
   },
   "Perejil": {
+   "semillas_g": 650,
    "familia": "Apiáceas",
    "exigencia": "media",
    "helada": "resiste",
@@ -620,6 +647,7 @@
    "presentacion": "Atado de 100 g."
   },
   "Puerro": {
+   "semillas_g": 350,
    "familia": "Amarilidáceas",
    "exigencia": "alta",
    "helada": "resiste",
@@ -641,6 +669,7 @@
    "presentacion": "Atado de 3 a 5 plantas, o por unidad si son grandes."
   },
   "Rabanito": {
+   "semillas_g": 100,
    "familia": "Brasicáceas",
    "exigencia": "baja",
    "helada": "tolera",
@@ -662,6 +691,7 @@
    "presentacion": "Atado de 6 a 10 unidades con sus hojas."
   },
   "Remolacha": {
+   "semillas_g": 50,
    "familia": "Amarantáceas",
    "exigencia": "media",
    "helada": "tolera",
@@ -683,6 +713,7 @@
    "presentacion": "Atado de 3 a 5 raíces con hoja, o por kilo sin hoja."
   },
   "Repollo bco": {
+   "semillas_g": 300,
    "familia": "Brasicáceas",
    "exigencia": "alta",
    "helada": "resiste",
@@ -704,6 +735,7 @@
    "presentacion": "Por unidad, de 1 a 3 kg."
   },
   "Repollo col": {
+   "semillas_g": 300,
    "familia": "Brasicáceas",
    "exigencia": "alta",
    "helada": "resiste",
@@ -724,6 +756,7 @@
    "presentacion": "Por unidad, de 1 a 2 kg."
   },
   "Rucula": {
+   "semillas_g": 500,
    "familia": "Brasicáceas",
    "exigencia": "baja",
    "helada": "tolera",
@@ -744,6 +777,7 @@
    "presentacion": "Atado de 100 a 150 g, o a granel para mezcla de hojas."
   },
   "Tomate": {
+   "semillas_g": 300,
    "familia": "Solanáceas",
    "exigencia": "alta",
    "helada": "sensible",
@@ -765,6 +799,7 @@
    "presentacion": "Por kilo. El cherry, en bandeja o por kilo."
   },
   "Zanahoria": {
+   "semillas_g": 800,
    "familia": "Apiáceas",
    "exigencia": "media",
    "helada": "resiste",
@@ -786,6 +821,7 @@
    "presentacion": "Atado con hoja, o por kilo sin hoja."
   },
   "Zapallito": {
+   "semillas_g": 7,
    "familia": "Cucurbitáceas",
    "exigencia": "alta",
    "helada": "sensible",
@@ -807,6 +843,7 @@
    "presentacion": "Por kilo o por unidad."
   },
   "Zapallo": {
+   "semillas_g": 5,
    "familia": "Cucurbitáceas",
    "exigencia": "alta",
    "helada": "sensible",
@@ -828,6 +865,7 @@
    "presentacion": "Por unidad o por kilo."
   },
   "Zucchini": {
+   "semillas_g": 7,
    "familia": "Cucurbitáceas",
    "exigencia": "alta",
    "helada": "sensible",

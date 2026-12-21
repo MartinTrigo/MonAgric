@@ -495,6 +495,39 @@ También del análisis de Heirloom. Todo en `prepararGeneraciones`
   (almácigo, bancal, cosecha) sobre la franja de heladas, y en gris las que ya
   hay de ese cultivo.
 
+## Catálogo, semillas, deshacer y pronóstico (21/12, v124)
+
+La tanda 3 del análisis de Heirloom. Sin cambios en el servicio.
+
+- **Plan → Catálogo** (`js/plan-catalogo.js`): los cultivos del catálogo en
+  tarjetas, con buscador y filtros (en el plan, familia, cómo se siembra,
+  helada, exigencia). Cada uno: «Ficha» y «Planificar», que abre Plan →
+  Cultivos con ese cultivo elegido (`cultivoParaPlanificar`). La ficha tiene
+  también «Planificar este cultivo». Filtrar cambia solo la grilla.
+- **Semillas para lo que falta sembrar** (Plan → Resumen,
+  `semillasDeLaTemporada`): por cultivo, de las generaciones sin sembrar,
+  plantas (marco de la chacra o del catálogo), semillas con 20 % de más en
+  almácigo y 50 % en directa, y gramos con **`semillas_g` de `fichas.json`**,
+  aproximadas: **Martín las revisa** con los sobres. Ajo, ajo de verdeo y
+  frutilla no tienen (se plantan de diente o de plantín).
+- **Sacar una generación se deshace** (`sacarDelPlanConDeshacer`): desaparece
+  al instante y el pedido al servicio sale a los 5 segundos; «Deshacer» no
+  manda nada. Si la app se cierra o pasa al fondo antes, se manda en ese
+  momento. Vale en la lista de Cultivos y en el panel del gráfico.
+- **El pronóstico de la semana en Inicio** (`tarjetaPronostico`, clima.js):
+  la ubicación de la chacra va en Configuración → Heladas (latitud y
+  longitud, dos decimales; «Usar la ubicación de este teléfono»), en la
+  sección `clima` de Config, que ya la guardaba. **Lo pide el teléfono a
+  Open-Meteo** (gratis, sin clave, permite pedidos desde el navegador), no el
+  servidor: así no hizo falta otra Nueva versión. Se guarda en
+  `monagric_pronostico` y se pide de nuevo cada 3 horas (si falla, espera
+  10 minutos: no hace lazo).
+- **El aviso cruza el pronóstico con lo plantado** (`heladasDelPronostico`):
+  lo que está en el bancal ese día (`tramosDe`) en un sector a campo. Con
+  2 °C o menos («puede helar en lo bajo»: la grilla de Open-Meteo es de
+  kilómetros y en el valle hiela más), lo sensible; con −2 °C o menos,
+  también lo que tolera las ligeras.
+
 ## El mapa: barra de herramientas e indicadores (18/12, v118)
 
 Ideas tomadas de Heirloom, pedidas por Martín.

@@ -2336,3 +2336,51 @@ body.mapa-completo .aviso { z-index: 60; }
 .serie-meses .serie-pista span { position: absolute; top: 0; border-left: 1px solid var(--sage-light); padding-left: 3px; color: var(--texto); opacity: .7; }
 .serie-heladas .serie-pista { height: 8px; }
 .serie-heladas > span { color: var(--helada-tx); }
+
+/* Sacar del plan con «Deshacer» (21/12): el aviso de siempre, con un botón. */
+.aviso.deshacer { display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 20px; }
+.aviso.deshacer button {
+  border: 1.5px solid var(--sobre-prim); background: transparent; color: var(--sobre-prim);
+  border-radius: 18px; padding: 6px 14px; font: inherit; font-weight: 700; cursor: pointer;
+}
+
+/* Plan → Catálogo (21/12): filtros, grilla de tarjetas y la tabla de semillas. */
+.cat-filtros { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 10px 0; }
+.cat-filtros input[type=search] { grid-column: 1 / -1; }
+.cat-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 6px; }
+.cat-cultivo {
+  border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px;
+  background: var(--blanco); display: flex; flex-direction: column; gap: 6px;
+}
+.cat-cultivo.en-plan { border-color: var(--sage); }
+.cat-cab { display: flex; gap: 10px; align-items: center; }
+.cat-cab b { display: block; }
+.cat-cab small { color: var(--tenue); }
+.cat-emoji { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem; flex: none; }
+.cat-en-plan { color: var(--sage-dark); font-weight: 600; }
+.cat-datos { font-size: .82rem; color: var(--texto); }
+.cat-marcas { display: flex; flex-wrap: wrap; gap: 5px; }
+.marca-cat { font-size: .72rem; padding: 2px 8px; border-radius: 10px; background: var(--sage-suave); color: var(--texto); }
+.marca-cat.helada-sensible { background: var(--helada-ligera); color: var(--helada-tx); font-weight: 600; }
+.cat-botones { display: flex; gap: 6px; margin-top: auto; }
+.cat-botones button { flex: 1; margin: 0; padding: 7px 10px; font-size: .88rem; }
+.tabla-semillas { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: 6px; }
+.tabla-semillas th, .tabla-semillas td { padding: 5px 6px; border-bottom: 1px solid var(--linea); text-align: right; }
+.tabla-semillas th:first-child, .tabla-semillas td:first-child { text-align: left; }
+.tabla-semillas th { color: var(--tenue); font-weight: 600; font-size: .78rem; }
+.tabla-semillas small { color: var(--tenue); }
+
+/* El pronóstico de la semana en Inicio (21/12). */
+.pron-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 6px 0 4px; }
+.pron-dia {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 2px; border-radius: 10px; background: var(--sage-suave); font-size: .8rem; position: relative;
+}
+.pron-dia span { color: var(--tenue); font-size: .72rem; }
+.pron-dia b { font-size: 1rem; }
+.pron-dia small { color: var(--tenue); }
+.pron-dia i { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .7rem; color: var(--helada-tx); }
+.pron-dia.riesgo-escarcha { background: var(--helada-ligera); }
+.pron-dia.riesgo-ligera { background: var(--helada-ligera); outline: 1.5px solid var(--helada-fuerte); }
+.pron-dia.riesgo-fuerte { background: var(--helada-fuerte); }
+.pron-dia.riesgo-fuerte b, .pron-dia.riesgo-ligera b { color: var(--helada-tx); }

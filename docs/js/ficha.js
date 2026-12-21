@@ -127,6 +127,7 @@ function fichaCultivo(cultivo) {
     <h2>${esc(cultivo)}</h2>
     <button type="button" class="secundario" id="volver-plan">← Volver al plan</button>
     <button type="button" class="secundario" data-editar-cultivo="${esc(cultivo)}">Editar generaciones y bancales</button>
+    <button type="button" class="secundario" data-planificar-cultivo="${esc(cultivo)}">Planificar este cultivo</button>
 
     <h3 class="sub">Lo que sabe el catálogo</h3>
     <p class="nota">Común a las seis chacras. Se corrige en Plan → Agregar o completar un cultivo.</p>

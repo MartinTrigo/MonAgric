@@ -519,13 +519,7 @@ function prepararPanelGeneracion() {
   };
   const quitar = panel.querySelector("[data-panel-quitar]");
   if (quitar) quitar.onclick = () => {
-    if (!confirm(`¿Sacar ${g.cultivo} ${nombreGen(g)} del plan?`)) return;
-    guardarRegistro("generacion_borrar", { generacion_id: g.id }, "Sacada del plan ✓");
-    const quedan = (leer(LS.generaciones, []) || []).filter((x) => x.id !== g.id);
-    escribir(LS.generaciones, quedan);
-    replanearCultivo(g.cultivo, quedan);
-    genPanel = "";
-    render("plan", true);
+    sacarDelPlanConDeshacer(g, () => { genPanel = ""; });
   };
 }
 
@@ -640,6 +634,7 @@ function correrGeneracion(id, dias) {
 const SECCIONES_PLAN = [
   { id: "lista", nombre: "Resumen", icono: "☰", siempre: true },
   { id: "planificar", nombre: "Cultivos", icono: "🌱", siempre: true },
+  { id: "catalogo", nombre: "Catálogo", icono: "📚", siempre: true },
   { id: "grafico", nombre: "Plan estratégico", icono: "▤", soloAncha: true },
   { id: "mapa", nombre: "Mapa", icono: "▦", soloAncha: true },
 ];
@@ -680,6 +675,7 @@ const tarjetaSoloNotebook = (que) => `<div class="tarjeta">
 function prepararPlan() {
   prepararInicio();
   prepararGeneraciones();
+  prepararCatalogo();
   prepararMapa();
   prepararEdicionCultivos();
   prepararFormularioCultivo();

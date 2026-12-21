@@ -6,13 +6,15 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App publicada: **v123** (21/12): las heladas de la chacra (v122) y el
-formulario de Plan → Cultivos nuevo (v123). Ver CLAUDE.md.
+App publicada: **v124** (21/12): las heladas (v122), el formulario de Plan →
+Cultivos (v123) y catálogo, semillas, deshacer y pronóstico (v124). Ver
+CLAUDE.md.
 
-Siguiente: la **tanda 3** del análisis de Heirloom (documento del 20/12,
-sección 6): catálogo para mirar, semillas de la temporada, deshacer al sacar
-una generación, pronóstico con aviso de helada, perfil de cosecha, tipo y
-ciclo en las fichas. Ninguna tiene fecha: Martín elige.
+Del análisis de Heirloom quedan **perfil de cosecha y pérdida estimada**
+(toca el tablero: hablarlo antes) y **tipo y ciclo en las fichas** (abonos
+verdes, perennes). Martín, cuando pueda: cargar la ubicación de Tica y sus
+fechas de helada (Configuración → Heladas), marcar los sectores bajo
+cubierta y revisar en `fichas.json` la helada y las semillas por gramo.
 
 ---
 

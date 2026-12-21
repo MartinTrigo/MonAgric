@@ -165,7 +165,26 @@ function tarjetaHeladas() {
       las de referencia de la Comarca</button> (las que Tica usaba en Heirloom) y
       ajustalas. En los últimos diez años, en El Hoyo, la última helada ligera
       llegó al 31/10 (2022) y al 2/11 (2023).</p>
-      <button class="principal">Guardar las heladas</button>
+
+      <h3 class="sub">Dónde está la chacra · para el pronóstico</h3>
+      <p class="nota">Con la ubicación, Inicio muestra el pronóstico de la semana
+      y avisa qué hay a campo si va a helar. Alcanza con dos decimales (un
+      kilómetro): no hace falta el punto exacto.</p>
+      <div class="fila">
+        <div>
+          <label>Latitud</label>
+          <input type="text" name="latitud" inputmode="decimal" autocomplete="off"
+                 value="${esc(h.latitud || "")}" placeholder="-42.07">
+        </div>
+        <div>
+          <label>Longitud</label>
+          <input type="text" name="longitud" inputmode="decimal" autocomplete="off"
+                 value="${esc(h.longitud || "")}" placeholder="-71.52">
+        </div>
+      </div>
+      <p class="nota"><button type="button" class="enlace" id="ubicacion-telefono">Usar
+      la ubicación de este teléfono</button> (si estás en la chacra)</p>
+      <button class="principal">Guardar</button>
     </form>
   </div>`;
 }
@@ -208,13 +227,146 @@ function prepararHeladas() {
     verCalculo();
   };
 
+  $("#ubicacion-telefono").onclick = () => {
+    if (!navigator.geolocation) return aviso("Este teléfono no da su ubicación.", true);
+    navigator.geolocation.getCurrentPosition((pos) => {
+      f.latitud.value = pos.coords.latitude.toFixed(2);
+      f.longitud.value = pos.coords.longitude.toFixed(2);
+    }, () => aviso("No se pudo leer la ubicación (¿la permitiste?).", true),
+    { enableHighAccuracy: false, timeout: 15000 });
+  };
+
   f.onsubmit = (e) => {
     e.preventDefault();
     const c = leerForm();
+    const u = leerUbicacion(f.latitud.value, f.longitud.value);
+    if (u === false) return aviso("La latitud va de −90 a 90 y la longitud de −180 a 180 (la Comarca: −42 y −71).", true);
+    c.latitud = u ? String(u.lat) : "";
+    c.longitud = u ? String(u.lon) : "";
     if ((c.primavera_ligera && !c.otono_ligera) || (!c.primavera_ligera && c.otono_ligera)) {
       return aviso("Faltan las ligeras: hacen falta la de primavera y la de otoño.", true);
     }
     if (verCalculo().length) return aviso("Hay una fecha que no cierra: revisala.", true);
-    guardarConfig({ clima: Object.assign({}, CFG?.clima || {}, c) }, "Heladas guardadas ✓");
+    guardarConfig({ clima: Object.assign({}, CFG?.clima || {}, c) }, "Heladas y ubicación guardadas ✓");
   };
+}
+
+/* ---- El pronóstico de la semana, con las heladas cruzadas con lo plantado ----
+   (21/12, idea del análisis de Heirloom, que no lo hace.) Los siete días de
+   Open-Meteo (gratis, sin clave), pedidos por la app con la ubicación de la
+   chacra redondeada a dos decimales. Se guardan en el teléfono y se piden de
+   nuevo cada tres horas: sin señal queda el último.
+
+   El pronóstico es de una grilla de varios kilómetros y en los valles hiela
+   más que lo que dice (pasa lo mismo con los datos históricos de Heirloom).
+   Por eso se avisa desde 2 °C: con 2 °C en el aire, a ras del suelo puede
+   haber escarcha. */
+const UMBRAL_PUEDE_HELAR = 2;       // °C: escarcha posible en lo bajo
+const UMBRAL_HELADA_FUERTE = -2;    // °C: daña también lo que tolera las ligeras
+const PRONOSTICO_DURA_MS = 3 * 3600 * 1000;
+
+// "-42,07" o "-42.07" → número redondeado a dos decimales. Vacío → null; fuera
+// de rango → false.
+function leerUbicacion(lat, lon) {
+  const a = aNumero(lat), b = aNumero(lon);
+  if (!String(lat || "").trim() && !String(lon || "").trim()) return null;
+  if (!isFinite(a) || !isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return false;
+  return { lat: Math.round(a * 100) / 100, lon: Math.round(b * 100) / 100 };
+}
+const ubicacionChacra = () => {
+  const u = leerUbicacion(CFG?.clima?.latitud, CFG?.clima?.longitud);
+  return u || null;
+};
+
+let pidiendoPronostico = false;
+let pronosticoFallo = 0;            // cuándo falló el último pedido: no insistir enseguida
+function traerPronostico() {
+  const u = ubicacionChacra();
+  if (!u || pidiendoPronostico || !navigator.onLine) return;
+  const ya = leer(LS.pronostico, null);
+  const mismaUbicacion = ya && ya.lat === u.lat && ya.lon === u.lon;
+  if (mismaUbicacion && Date.now() - ya.pedido < PRONOSTICO_DURA_MS) return;
+  if (Date.now() - pronosticoFallo < 10 * 60 * 1000) return;
+  pidiendoPronostico = true;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${u.lat}&longitude=${u.lon}`
+    + "&daily=temperature_2m_min,temperature_2m_max&timezone=auto&forecast_days=7";
+  fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
+    const dias = (d.daily?.time || []).map((fecha, i) => ({
+      fecha, min: d.daily.temperature_2m_min[i], max: d.daily.temperature_2m_max[i] }));
+    if (!dias.length) throw new Error("sin días");
+    escribir(LS.pronostico, { lat: u.lat, lon: u.lon, pedido: Date.now(), dias });
+    redibujarConDatos("inicio");
+  }).catch(() => { pronosticoFallo = Date.now(); })
+    .finally(() => { pidiendoPronostico = false; });
+}
+
+/* Los días que puede helar y qué hay a campo esos días. Cuenta lo que está en
+   el bancal (de que va al campo hasta que termina, `tramosDe`) en un sector a
+   campo. Con 2 °C o menos, lo sensible; con −2 °C o menos, también lo que
+   tolera las ligeras. Lo que resiste no se nombra. */
+function heladasDelPronostico(dias, gens = leer(LS.generaciones, []) || []) {
+  return dias.filter((d) => d.min != null && d.min <= UMBRAL_PUEDE_HELAR).map((d) => {
+    const tipo = d.min <= UMBRAL_HELADA_FUERTE ? "fuerte" : d.min <= 0 ? "ligera" : "escarcha";
+    const expuestas = gens.filter((g) => {
+      const t = tramosDe(g);
+      if (!t?.campo || t.campo > d.fecha || (t.fin && t.fin < d.fecha)) return false;
+      const sectoresDe = [...new Set(lugaresDe(g, gens).map((l) => l.sector))];
+      const aCampo = (sectoresDe.length ? sectoresDe : [g.sector]).some((s) => !bajoCubierta(s));
+      if (!aCampo) return false;
+      const aguanta = FICHAS?.fichas?.[g.cultivo]?.helada || "";
+      return aguanta === "sensible" || (tipo === "fuerte" && aguanta === "tolera");
+    });
+    // Una generación partida se nombra una vez.
+    const nombres = [...new Set(expuestas.map((g) => `${g.cultivo} G${g.generacion}`))];
+    return { ...d, tipo, nombres };
+  });
+}
+
+// Grados enteros, sin «-0».
+const grados = (t) => String(Math.round(t) || 0).replace("-", "−");
+const NOMBRE_DIA = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const diaSemana = (iso) => NOMBRE_DIA[new Date(`${iso}T12:00`).getDay()];
+
+function tarjetaPronostico() {
+  if (!CFG?.guarda_clima) return "";
+  const u = ubicacionChacra();
+  if (!u) {
+    return `<div class="tarjeta pronostico">
+      <h2>Pronóstico</h2>
+      <p class="nota">Cargá dónde está la chacra en Configuración → Heladas y acá
+      vas a ver la semana, con aviso si va a helar sobre algo plantado.</p>
+    </div>`;
+  }
+  traerPronostico();
+  const p = leer(LS.pronostico, null);
+  if (!p || p.lat !== u.lat || p.lon !== u.lon) {
+    return `<div class="tarjeta pronostico"><h2>Pronóstico</h2>
+      <p class="nota">${navigator.onLine ? "Pidiendo el pronóstico…" : "Sin señal: el pronóstico llega cuando vuelva."}</p></div>`;
+  }
+  if (!FICHAS) traerFichasTexto();
+  const hoyIso = hoy();
+  const dias = p.dias.filter((d) => d.fecha >= hoyIso);
+  const riesgos = heladasDelPronostico(dias);
+  const porFecha = new Map(riesgos.map((r) => [r.fecha, r]));
+  const TEXTO = { fuerte: "helada fuerte", ligera: "helada", escarcha: "puede helar en lo bajo" };
+  const conPlantas = riesgos.filter((r) => r.nombres.length);
+  const hace = Math.round((Date.now() - p.pedido) / 3600000);
+  return `<div class="tarjeta pronostico">
+    <h2>Pronóstico <small>${hace < 1 ? "recién" : `hace ${hace} h`} · Open-Meteo</small></h2>
+    <div class="pron-dias">${dias.map((d) => {
+      const r = porFecha.get(d.fecha);
+      return `<div class="pron-dia${r ? ` riesgo-${r.tipo}` : ""}" title="${r ? esc(TEXTO[r.tipo]) : ""}">
+        <span>${d.fecha === hoyIso ? "hoy" : diaSemana(d.fecha)}</span>
+        <b>${grados(d.min)}°</b><small>${grados(d.max)}°</small>
+        ${r ? "<i>❄</i>" : ""}
+      </div>`;
+    }).join("")}</div>
+    ${conPlantas.length ? `<div class="aviso-heladas">${conPlantas.map((r) =>
+      `<b class="aviso-helada">❄ ${diaSemana(r.fecha)} ${diaMes(r.fecha)}, ${grados(r.min)} °C (${TEXTO[r.tipo]}):</b>
+       ${esc(r.nombres.join(", "))} ${r.nombres.length > 1 ? "están" : "está"} a campo.`).join("<br>")}
+       <br><small>Si se puede, cubrir con manta antiheladas. El pronóstico es de una grilla
+       de kilómetros: en el valle puede helar más.</small></div>`
+      : riesgos.length ? `<p class="nota">❄ Puede helar ${riesgos.map((r) => diaSemana(r.fecha)).join(", ")}, pero no
+       hay nada sensible a campo esos días.</p>` : ""}
+  </div>`;
 }

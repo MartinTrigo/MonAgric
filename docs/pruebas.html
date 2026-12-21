@@ -38,6 +38,7 @@ almacenamiento del teléfono.</p>
 <script src="js/cierres.js"></script>
 <script src="js/plan-mapa.js"></script>
 <script src="js/plan-cultivos.js"></script>
+<script src="js/plan-catalogo.js"></script>
 <script src="js/ficha.js"></script>
 <script src="js/registros.js"></script>
 <script src="js/cuentas.js"></script>
@@ -114,6 +115,58 @@ almacenamiento del teléfono.</p>
       avisoDeHelada({ cultivo: "Lechuga", sector: "Verano", campo: "2026-08-01" }), "");
     CFG.clima = antes.clima; CFG.sectores = antes.sectores; FICHAS = antes.fichas;
     igual("heladas: sin fechas cargadas no hay franja", periodosDeHelada("2026-07-01", "2027-06-30"), []);
+  }
+
+  // --- semillas de la temporada y filtros del catálogo (21/12, plan-catalogo.js) ---
+  {
+    const fichasAntes = FICHAS;
+    FICHAS = { fichas: { Tomate: { semillas_g: 300 }, Zanahoria: { semillas_g: 800 } } };
+    const gens = [
+      { cultivo: "Tomate", generacion: 1, camas: 1, sector: "Verano", estado: "Planificado" },
+      { cultivo: "Tomate", generacion: 0, camas: 2, sector: "Verano", sembrada: true },
+      { cultivo: "Zanahoria", generacion: 1, camas: 1, sector: "Verano", estado: "Planificado" },
+    ];
+    igual("semillas: solo lo que falta sembrar, con el margen de cada siembra",
+      semillasDeLaTemporada(gens),
+      [{ cultivo: "Tomate", generaciones: 1, plantas: 132, directa: false, semillas: 159, gramos: 159 / 300 },
+       { cultivo: "Zanahoria", generaciones: 1, plantas: 1500, directa: true, semillas: 2250, gramos: 2250 / 800 }]);
+    igual("semillas: los gramos como se compran",
+      [textoGramos(0.53), textoGramos(2.8125), textoGramos(240.2), textoGramos(null)],
+      ["menos de 1 g", "2,8 g", "241 g", "—"]);
+    const lista = [
+      { cultivo: "Tomate", familia: "Solanáceas", f: {}, siembra: "almacigo", helada: "sensible", exigencia: "alta", enPlan: true },
+      { cultivo: "Habas", familia: "Fabáceas", f: {}, siembra: "directa", helada: "resiste", exigencia: "mejora", enPlan: false },
+    ];
+    const fl = { texto: "", familia: "", siembra: "", helada: "", exigencia: "", plan: "" };
+    igual("catálogo: filtrar por helada y por plan",
+      [filtrarCatalogo(lista, { ...fl, helada: "sensible" }).map((d) => d.cultivo),
+       filtrarCatalogo(lista, { ...fl, plan: "no" }).map((d) => d.cultivo),
+       filtrarCatalogo(lista, { ...fl, texto: "fabaceas" }).map((d) => d.cultivo)],
+      [["Tomate"], ["Habas"], ["Habas"]]);
+    FICHAS = fichasAntes;
+  }
+
+  // --- el pronóstico cruzado con lo plantado (21/12, clima.js) ---
+  {
+    const antes = { sectores: CFG.sectores, fichas: FICHAS };
+    CFG.sectores = [...CFG.sectores, { sector: "Inver", bancales: 4, lugar: "Invernadero" }];
+    FICHAS = { fichas: { Tomate: { helada: "sensible" }, Lechuga: { helada: "tolera" } } };
+    const gens = [
+      { id: "t1", cultivo: "Tomate", generacion: 1, fecha_almacigo: "2026-09-01", fecha_campo: "2026-10-20", sector: "Verano" },
+      { id: "t2", cultivo: "Tomate", generacion: 2, fecha_almacigo: "2026-09-01", fecha_campo: "2026-10-20", sector: "Inver" },
+      { id: "l1", cultivo: "Lechuga", generacion: 1, fecha_almacigo: "2026-09-01", fecha_campo: "2026-10-01", sector: "Verano" },
+    ];
+    const dias = [{ fecha: "2026-10-18", min: -1 }, { fecha: "2026-10-25", min: -3 },
+                  { fecha: "2026-10-26", min: 1.5 }, { fecha: "2026-10-27", min: 5 }];
+    igual("pronóstico: qué hay a campo cada día que puede helar",
+      heladasDelPronostico(dias, gens).map((r) => [r.fecha, r.tipo, r.nombres]),
+      [["2026-10-18", "ligera", []],
+       ["2026-10-25", "fuerte", ["Tomate G1", "Lechuga G1"]],
+       ["2026-10-26", "escarcha", ["Tomate G1"]]]);
+    igual("pronóstico: la ubicación, con coma o punto, a dos decimales",
+      [leerUbicacion("-42,0712", "-71.5249"), leerUbicacion("", ""), leerUbicacion("-142", "10")],
+      [{ lat: -42.07, lon: -71.52 }, null, false]);
+    CFG.sectores = antes.sectores; FICHAS = antes.fichas;
   }
 
   // --- días de almácigo por estación (catálogo) ---
