@@ -6,15 +6,20 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App publicada: **v124** (21/12): las heladas (v122), el formulario de Plan →
-Cultivos (v123) y catálogo, semillas, deshacer y pronóstico (v124). Ver
-CLAUDE.md.
+App publicada: **v125** (21/12): las heladas (v122), el formulario de Plan →
+Cultivos (v123), catálogo, semillas, deshacer y pronóstico (v124), y el
+pronóstico y la referencia calibrados con la estación El Bolsón Aero (v125).
+Ver CLAUDE.md.
 
 Del análisis de Heirloom quedan **perfil de cosecha y pérdida estimada**
 (toca el tablero: hablarlo antes) y **tipo y ciclo en las fichas** (abonos
 verdes, perennes). Martín, cuando pueda: cargar la ubicación de Tica y sus
-fechas de helada (Configuración → Heladas), marcar los sectores bajo
+fechas de helada (Configuración → Heladas; Claude recomendó el 21/12 las
+de referencia: 01/11, 24/11, 23/03, 25/04), marcar los sectores bajo
 cubierta y revisar en `fichas.json` la helada y las semillas por gramo.
+Para afinar el aviso del pronóstico (hoy el valle se toma 4 °C más frío que
+la grilla, para todas las chacras): anotar algunas mínimas con un
+termómetro en el bancal y compararlas con lo que dijo el pronóstico.
 
 ---
 

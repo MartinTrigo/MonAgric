@@ -156,13 +156,15 @@ almacenamiento del teléfono.</p>
       { id: "t2", cultivo: "Tomate", generacion: 2, fecha_almacigo: "2026-09-01", fecha_campo: "2026-10-20", sector: "Inver" },
       { id: "l1", cultivo: "Lechuga", generacion: 1, fecha_almacigo: "2026-09-01", fecha_campo: "2026-10-01", sector: "Verano" },
     ];
-    const dias = [{ fecha: "2026-10-18", min: -1 }, { fecha: "2026-10-25", min: -3 },
-                  { fecha: "2026-10-26", min: 1.5 }, { fecha: "2026-10-27", min: 5 }];
-    igual("pronóstico: qué hay a campo cada día que puede helar",
+    // El pronóstico es de grilla: en el valle hace unos 4 °C menos. 4 °C en el
+    // pronóstico es una helada ligera en el valle y 2 °C, una fuerte.
+    const dias = [{ fecha: "2026-10-18", min: 1 }, { fecha: "2026-10-25", min: 2 },
+                  { fecha: "2026-10-26", min: 3.5 }, { fecha: "2026-10-27", min: 4.5 }];
+    igual("pronóstico: qué hay a campo cada día que puede helar en el valle",
       heladasDelPronostico(dias, gens).map((r) => [r.fecha, r.tipo, r.nombres]),
-      [["2026-10-18", "ligera", []],
+      [["2026-10-18", "fuerte", ["Lechuga G1"]],
        ["2026-10-25", "fuerte", ["Tomate G1", "Lechuga G1"]],
-       ["2026-10-26", "escarcha", ["Tomate G1"]]]);
+       ["2026-10-26", "ligera", ["Tomate G1"]]]);
     igual("pronóstico: la ubicación, con coma o punto, a dos decimales",
       [leerUbicacion("-42,0712", "-71.5249"), leerUbicacion("", ""), leerUbicacion("-142", "10")],
       [{ lat: -42.07, lon: -71.52 }, null, false]);

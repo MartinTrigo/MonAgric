@@ -2380,7 +2380,6 @@ body.mapa-completo .aviso { z-index: 60; }
 .pron-dia b { font-size: 1rem; }
 .pron-dia small { color: var(--tenue); }
 .pron-dia i { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .7rem; color: var(--helada-tx); }
-.pron-dia.riesgo-escarcha { background: var(--helada-ligera); }
 .pron-dia.riesgo-ligera { background: var(--helada-ligera); outline: 1.5px solid var(--helada-fuerte); }
 .pron-dia.riesgo-fuerte { background: var(--helada-fuerte); }
 .pron-dia.riesgo-fuerte b, .pron-dia.riesgo-ligera b { color: var(--helada-tx); }

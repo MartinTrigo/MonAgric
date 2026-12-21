@@ -447,10 +447,16 @@ Idea de la configuración de Heirloom (análisis en
   repiten cada año. Van en la hoja Config, **sección `clima`**
   (`CLAVES_CLIMA` en Code.gs, lista fija: también `latitud` y `longitud`,
   que la app todavía no usa, para no pedir otra Nueva versión el día del
-  pronóstico). El botón «Poner las de referencia de la Comarca» llena las
-  que Tica tenía en Heirloom (15/10, 10/11, 06/03, 10/04); **no se guardan
-  solas**: cada chacra las ajusta. La sugerencia de Heirloom con datos
-  históricos (un mes antes) es de grilla y subestima las heladas de valle.
+  pronóstico). El botón «Poner las de referencia de la Comarca» llena
+  **01/11 fuerte, 24/11 ligera, 23/03 ligera, 25/04 fuerte** (desde v125);
+  **no se guardan solas**: cada chacra las ajusta. Las ligeras son las
+  medias de la **estación El Bolsón Aero, 1980-2012** (sitio de heladas de
+  la FAUBA, heladas.agro.uba.ar): uno de cada cinco años la última viene
+  después del 9/12 y la primera antes del 22/02. Las fuertes son una
+  estimación: 30 años de ERA5-Land para El Hoyo, unos 4 °C más fríos.
+- **La grilla está unos 4 °C más templada que el valle** (calibrado el 21/12
+  contra esa estación). Sin corregir daba la última helada a fines de
+  septiembre: es el error de la sugerencia de Heirloom.
 - **Dónde crece, por sector** (Valor 6 de la fila del sector): Campo,
   Invernadero, Macrotúnel o Túnel bajo. Lo que no es Campo está bajo cubierta
   y no avisa por helada (`bajoCubierta`).
@@ -523,10 +529,11 @@ La tanda 3 del análisis de Heirloom. Sin cambios en el servicio.
   `monagric_pronostico` y se pide de nuevo cada 3 horas (si falla, espera
   10 minutos: no hace lazo).
 - **El aviso cruza el pronóstico con lo plantado** (`heladasDelPronostico`):
-  lo que está en el bancal ese día (`tramosDe`) en un sector a campo. Con
-  2 °C o menos («puede helar en lo bajo»: la grilla de Open-Meteo es de
-  kilómetros y en el valle hiela más), lo sensible; con −2 °C o menos,
-  también lo que tolera las ligeras.
+  lo que está en el bancal ese día (`tramosDe`) en un sector a campo. Los
+  umbrales van corridos por `DIFERENCIA_VALLE` (4 °C, v125): **4 °C o menos
+  en el pronóstico es helada ligera en el valle** (avisa por lo sensible) y
+  **2 °C o menos, fuerte** (también lo que tolera las ligeras). El aviso
+  muestra el pronóstico y la temperatura estimada en el valle.
 
 ## El mapa: barra de herramientas e indicadores (18/12, v118)
 

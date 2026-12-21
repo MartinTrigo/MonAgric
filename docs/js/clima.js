@@ -14,14 +14,17 @@
    año. Ligera = 0 °C o menos; fuerte = unos −2 °C o menos. */
 const CLAVES_HELADA = ["primavera_fuerte", "primavera_ligera", "otono_ligera", "otono_fuerte"];
 
-/* Un punto de partida para la Comarca: las fechas que Tica tenía cargadas en
-   Heirloom. En diez años de datos históricos para El Hoyo, la última helada
-   ligera de primavera cayó a mediados de octubre la mitad de los años, pero
-   llegó al 31/10 (2022) y al 2/11 (2023): para un tomate importa el año malo.
-   Cada chacra las ajusta con lo que conoce de su lugar. */
+/* Un punto de partida para la Comarca (21/12). Las ligeras son las fechas
+   medias medidas en la estación El Bolsón Aero, 1980-2012 (sitio de heladas
+   de la FAUBA): última el 24/11 (uno de cada cinco años, después del 9/12)
+   y primera el 23/03 (uno de cada cinco, antes del 22/02). Las fuertes
+   (−2 °C) no las publica: salen de 30 años de grilla (ERA5-Land, 1995-2025)
+   para El Hoyo, unos 4 °C más fría para que coincida con la estación. La
+   grilla sin corregir daba la última helada a fines de septiembre: es lo que
+   sugería Heirloom. Cada chacra las ajusta con lo que conoce de su lugar. */
 const HELADAS_REFERENCIA = {
-  primavera_fuerte: "10-15", primavera_ligera: "11-10",
-  otono_ligera: "03-06", otono_fuerte: "04-10",
+  primavera_fuerte: "11-01", primavera_ligera: "11-24",
+  otono_ligera: "03-23", otono_fuerte: "04-25",
 };
 
 // Dónde crece cada sector (Configuración → Sectores). Lo que no es Campo
@@ -162,9 +165,10 @@ function tarjetaHeladas() {
       </div>
       <div class="calculo" id="calculo-heladas"></div>
       <p class="nota">¿No las tenés? <button type="button" class="enlace" id="heladas-referencia">Poner
-      las de referencia de la Comarca</button> (las que Tica usaba en Heirloom) y
-      ajustalas. En los últimos diez años, en El Hoyo, la última helada ligera
-      llegó al 31/10 (2022) y al 2/11 (2023).</p>
+      las de referencia de la Comarca</button> y ajustalas a tu lugar. Las
+      ligeras son las medias de la estación El Bolsón Aero (1980-2012); las
+      fuertes, una estimación. Uno de cada cinco años la última helada viene
+      después del 9/12, y la primera antes del 22/02.</p>
 
       <h3 class="sub">Dónde está la chacra · para el pronóstico</h3>
       <p class="nota">Con la ubicación, Inicio muestra el pronóstico de la semana
@@ -257,12 +261,15 @@ function prepararHeladas() {
    chacra redondeada a dos decimales. Se guardan en el teléfono y se piden de
    nuevo cada tres horas: sin señal queda el último.
 
-   El pronóstico es de una grilla de varios kilómetros y en los valles hiela
-   más que lo que dice (pasa lo mismo con los datos históricos de Heirloom).
-   Por eso se avisa desde 2 °C: con 2 °C en el aire, a ras del suelo puede
-   haber escarcha. */
-const UMBRAL_PUEDE_HELAR = 2;       // °C: escarcha posible en lo bajo
-const UMBRAL_HELADA_FUERTE = -2;    // °C: daña también lo que tolera las ligeras
+   El pronóstico es de una grilla de varios kilómetros y en el valle hace
+   más frío que lo que dice: contra la estación El Bolsón Aero, la grilla de
+   El Hoyo da las mínimas unos 4 °C más altas (calculado el 21/12 con 30 años
+   de datos; ver HELADAS_REFERENCIA). Por eso los umbrales van corridos: 4 °C
+   en el pronóstico es una helada ligera en el valle (unos 0 °C) y 2 °C, una
+   fuerte (unos −2 °C). */
+const DIFERENCIA_VALLE = 4;         // °C que el valle está más frío que el pronóstico
+const UMBRAL_PUEDE_HELAR = 0 + DIFERENCIA_VALLE;      // ligera en el valle
+const UMBRAL_HELADA_FUERTE = -2 + DIFERENCIA_VALLE;   // fuerte: daña también lo que tolera las ligeras
 const PRONOSTICO_DURA_MS = 3 * 3600 * 1000;
 
 // "-42,07" o "-42.07" → número redondeado a dos decimales. Vacío → null; fuera
@@ -302,11 +309,11 @@ function traerPronostico() {
 
 /* Los días que puede helar y qué hay a campo esos días. Cuenta lo que está en
    el bancal (de que va al campo hasta que termina, `tramosDe`) en un sector a
-   campo. Con 2 °C o menos, lo sensible; con −2 °C o menos, también lo que
-   tolera las ligeras. Lo que resiste no se nombra. */
+   campo. Con helada ligera en el valle, lo sensible; con fuerte, también lo
+   que tolera las ligeras. Lo que resiste no se nombra. */
 function heladasDelPronostico(dias, gens = leer(LS.generaciones, []) || []) {
   return dias.filter((d) => d.min != null && d.min <= UMBRAL_PUEDE_HELAR).map((d) => {
-    const tipo = d.min <= UMBRAL_HELADA_FUERTE ? "fuerte" : d.min <= 0 ? "ligera" : "escarcha";
+    const tipo = d.min <= UMBRAL_HELADA_FUERTE ? "fuerte" : "ligera";
     const expuestas = gens.filter((g) => {
       const t = tramosDe(g);
       if (!t?.campo || t.campo > d.fecha || (t.fin && t.fin < d.fecha)) return false;
@@ -348,7 +355,7 @@ function tarjetaPronostico() {
   const dias = p.dias.filter((d) => d.fecha >= hoyIso);
   const riesgos = heladasDelPronostico(dias);
   const porFecha = new Map(riesgos.map((r) => [r.fecha, r]));
-  const TEXTO = { fuerte: "helada fuerte", ligera: "helada", escarcha: "puede helar en lo bajo" };
+  const TEXTO = { fuerte: "helada fuerte", ligera: "helada ligera" };
   const conPlantas = riesgos.filter((r) => r.nombres.length);
   const hace = Math.round((Date.now() - p.pedido) / 3600000);
   return `<div class="tarjeta pronostico">
@@ -362,10 +369,12 @@ function tarjetaPronostico() {
       </div>`;
     }).join("")}</div>
     ${conPlantas.length ? `<div class="aviso-heladas">${conPlantas.map((r) =>
-      `<b class="aviso-helada">❄ ${diaSemana(r.fecha)} ${diaMes(r.fecha)}, ${grados(r.min)} °C (${TEXTO[r.tipo]}):</b>
+      `<b class="aviso-helada">❄ ${diaSemana(r.fecha)} ${diaMes(r.fecha)}, ${TEXTO[r.tipo]}
+        (pronóstico ${grados(r.min)} °C, en el valle unos ${grados(r.min - DIFERENCIA_VALLE)} °C):</b>
        ${esc(r.nombres.join(", "))} ${r.nombres.length > 1 ? "están" : "está"} a campo.`).join("<br>")}
        <br><small>Si se puede, cubrir con manta antiheladas. El pronóstico es de una grilla
-       de kilómetros: en el valle puede helar más.</small></div>`
+       de kilómetros; en el valle hace unos ${DIFERENCIA_VALLE} °C menos (comparado con la
+       estación de El Bolsón).</small></div>`
       : riesgos.length ? `<p class="nota">❄ Puede helar ${riesgos.map((r) => diaSemana(r.fecha)).join(", ")}, pero no
        hay nada sensible a campo esos días.</p>` : ""}
   </div>`;
