@@ -112,11 +112,8 @@ function tarjetaFormStockMasa() {
   const donde = u.masaDonde || DONDE_CAMPO;
   const sector = secs.some((s) => s.sector === u.sector) ? u.sector : secs[0]?.sector || "";
   const enCampo = donde === DONDE_CAMPO;
+  // La explicación va en el botón «i» del título (20/12): ocupaba lugar fijo.
   return `<form id="form-stock-masa">
-      <p class="nota">Un relevamiento entero de una vez: un renglón por cultivo${enCampo ? " y bancal" : ""}.
-        Si lo contás en kg, la cantidad ya es el total («hay 250 kg»). Si lo contás en
-        unidades, atados o frascos, con el peso de cada uno la app saca los kg.
-        Los renglones sin cantidad no se guardan.</p>
       <div class="fila">
         <div>
           <label>Fecha</label>
@@ -128,26 +125,24 @@ function tarjetaFormStockMasa() {
             `<option${l === donde ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
         </div>
       </div>
-      <div id="masa-sector"${enCampo ? "" : " hidden"}>
-        <label>Sector</label>
-        <select name="sector">${secs.map((s) => `<option value="${esc(s.sector)}"${
-          s.sector === sector ? " selected" : ""}>${esc(s.sector)} (${s.bancales})</option>`).join("")}</select>
+      <div class="masa-sector-traer">
+        <div id="masa-sector"${enCampo ? "" : " hidden"}>
+          <select name="sector" aria-label="Sector">${secs.map((s) => `<option value="${esc(s.sector)}"${
+            s.sector === sector ? " selected" : ""}>${esc(s.sector)} (${s.bancales})</option>`).join("")}</select>
+        </div>
+        <button type="button" class="secundario chico" id="masa-traer">${enCampo
+          ? "Traer lo plantado" : "Traer lo último relevado acá"}</button>
       </div>
-      <p class="nota${enCampo ? " alerta" : ""}" id="masa-aviso-campo"${enCampo ? "" : " hidden"}>
-        En el campo, el último día relevado es la foto de todo el campo: lo que ese
-        día no se anote deja de figurar en Stock.</p>
-      <button type="button" class="secundario" id="masa-traer">${enCampo
-        ? "Traer lo plantado en este sector" : "Traer lo último relevado acá"}</button>
 
       <div class="masa-encabezado${enCampo ? " con-bancal" : ""}">
         ${encabezadoMasa(enCampo)}
       </div>
       <div id="masa-renglones">${renglonMasa(0, donde, sector)}</div>
-      <button type="button" class="secundario" id="masa-mas">+ Otro renglón</button>
+      <button type="button" class="secundario chico" id="masa-mas">+ Otro renglón</button>
 
       <div class="fila">
         <div>
-          <label id="masa-rotulo-dias">${enCampo ? "Días a cosecha" : "Días hasta que esté listo"}</label>
+          <label id="masa-rotulo-dias">${enCampo ? "Días a cosecha" : "Días hasta que esté listo"} <small>(todos; 0 = listo)</small></label>
           <input type="text" name="dias" inputmode="numeric" autocomplete="off" value="0">
         </div>
         <div>
@@ -155,7 +150,6 @@ function tarjetaFormStockMasa() {
           <select name="operador" data-parte="op-operador-masa" data-parte-modo="opciones">${opcionesIntegrante(u.operador || yo)}</select>
         </div>
       </div>
-      <p class="nota">Los días valen para todos los renglones: 0 = ya está listo.</p>
 
       <div class="calculo" id="masa-resumen"></div>
       <button class="principal">Guardar todo</button>
@@ -226,9 +220,8 @@ function prepararStockMasa() {
       && (!r.cultivo || valen.has(textoPlano(r.cultivo))));
     const campo = enCampo();
     $("#masa-sector").hidden = !campo;
-    $("#masa-aviso-campo").hidden = !campo;
-    $("#masa-traer").textContent = campo ? "Traer lo plantado en este sector" : "Traer lo último relevado acá";
-    $("#masa-rotulo-dias").textContent = campo ? "Días a cosecha" : "Días hasta que esté listo";
+    $("#masa-traer").textContent = campo ? "Traer lo plantado" : "Traer lo último relevado acá";
+    $("#masa-rotulo-dias").innerHTML = `${campo ? "Días a cosecha" : "Días hasta que esté listo"} <small>(todos; 0 = listo)</small>`;
     const enc = f.querySelector(".masa-encabezado");
     enc.classList.toggle("con-bancal", campo);
     enc.innerHTML = encabezadoMasa(campo);
@@ -370,13 +363,24 @@ function prepararStockMasa() {
   };
 }
 
-// Las dos pestañas de la tarjeta de carga.
+// De a uno o en masa: un desplegable chico al lado del título (20/12; antes
+// eran dos pestañas que ocupaban una línea entera). Y el botón «i», que
+// muestra u oculta la explicación.
 function engancharModoCargaStock() {
-  document.querySelectorAll("[data-modo-carga-stock]").forEach((b) => {
-    b.onclick = () => {
-      modoCargaStock = b.dataset.modoCargaStock;
+  document.querySelectorAll("select[data-modo-carga-stock]").forEach((sel) => {
+    sel.onchange = () => {
+      modoCargaStock = sel.value === "masa" ? "masa" : "uno";
       escribir(LS.modoCargaStock, modoCargaStock);
       render("stock", true);
+    };
+  });
+  document.querySelectorAll("[data-info-stock]").forEach((b) => {
+    b.onclick = () => {
+      infoStockAbierta = !infoStockAbierta;
+      const caja = $("#info-stock");
+      if (caja) caja.hidden = !infoStockAbierta;
+      b.classList.toggle("activo", infoStockAbierta);
+      b.setAttribute("aria-expanded", String(infoStockAbierta));
     };
   });
 }

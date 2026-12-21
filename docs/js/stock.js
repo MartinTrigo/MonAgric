@@ -61,8 +61,13 @@ function deFilaStock(f) {
 
 // El mismo lugar y el mismo cultivo: un registro nuevo reemplaza al anterior.
 // Igual que claveDeStock_ en Code.gs.
+// Otra marca (elaborados) u otro tamaño (plantines) es otro renglón (20/12).
 const claveStock = (d) => [d.tipo || "En campo", d.sector || "", String(d.bancal || ""),
-  textoPlano(d.lugar), claveArea(d.cultivo), textoPlano(d.variedad)].join("|");
+  textoPlano(d.lugar), claveArea(d.cultivo), textoPlano(d.variedad),
+  textoPlano(d.marca), textoPlano(d.tamano)].join("|");
+// Lo que distingue un renglón del mismo producto: variedad, tamaño y marca.
+const detalleStock = (d) => [d.variedad, d.tamano, d.marca]
+  .map((x) => String(x || "").trim()).filter(Boolean).join(" · ");
 
 // Los kilos y la fecha de disponible, a partir de lo que se escribe. Al
 // cargar y al corregir, con la misma cuenta.
@@ -290,7 +295,7 @@ function resumenStock(lista, fecha) {
     deCat.forEach((d) => {
       // Cada variedad es un producto aparte, también en las verduras
       // (13/12): seis lechugas en un renglón no entraban en la imagen.
-      const k = claveArea(d.cultivo) + "|" + textoPlano(d.variedad);
+      const k = claveArea(d.cultivo) + "|" + textoPlano(detalleStock(d));
       if (!grupos.has(k)) grupos.set(k, []);
       grupos.get(k).push(d);
     });
@@ -299,7 +304,7 @@ function resumenStock(lista, fecha) {
       const relevado = regs.map((d) => d.fecha).sort().pop();
       return {
         nombre: esPlantin ? sinPrefijoPlantin(regs[0].cultivo) : regs[0].cultivo,
-        variedades: [...new Set(regs.map((d) => String(d.variedad || "").trim()).filter(Boolean))],
+        variedades: [...new Set(regs.map(detalleStock).filter(Boolean))],
         regs,
         kg: Math.round(regs.reduce((a, d) => a + (Number(d.kg) || 0), 0) * 100) / 100,
         cantidad: cat.enKg ? cantidadParaMensaje(regs) : unidadesStock(regs),
@@ -450,8 +455,66 @@ function buscadorProductoStock(tipo, valor = "") {
 // ---- Pantalla ----
 // Cómo se cuenta cada tipo si nadie dice otra cosa.
 const formatoDeTipo = (tipo) => (tipo === "Plantines" ? "unidad" : tipo === "Elaborado" ? "frasco" : "kg");
+// En qué se cuenta cada tipo (20/12): los plantines, por unidad; lo elaborado,
+// por frasco, unidad o caja. El resto, todos.
+const formatosDeTipo = (tipo) => (tipo === "Plantines" ? ["unidad"]
+  : tipo === "Elaborado" ? ["frasco", "unidad", "caja"] : FORMATOS_STOCK);
+const TAMANOS_PLANTIN = ["Chico", "Mediano", "Grande"];
+// Los plantines están en la plantinera: no se pregunta dónde.
+const LUGAR_PLANTINES = "Plantinera";
+
+/* Qué pregunta cada tipo (20/12, sugerencias de Martín). Cada caja del
+   formulario dice para qué tipos va (data-tipos) y `mostrarSegunTipo` apaga
+   las demás. Plantines: plantín, variedad, tamaño, cuántos, en cuántos días
+   está listo; sin kilos ni peso. Elaborados: producto, marca (la más usada),
+   presentación (sale de la hoja de productos), cuántos frascos; sin dónde
+   está, sin días y sin peso, que se toma de la presentación. */
+const TIPOS_CON_LUGAR = "Cosechado|Fruta|Otro";
+const TIPOS_CON_PESO = "En campo|Cosechado|Fruta|Otro";
+
+// La marca que más se usó en lo elaborado de esta chacra.
+function marcaMasUsada() {
+  const n = new Map();
+  const contar = (tipo, marca) => {
+    const m = String(marca || "").trim();
+    if (tipo === "Elaborado" && m) n.set(m, (n.get(m) || 0) + 1);
+  };
+  filasDe("stock").forEach((f) => contar(f.Tipo, f.Marca));
+  pendientes.concat(enviados).filter((r) => r.tipo === "stock").forEach((r) => contar(r.datos?.tipo, r.datos?.marca));
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+}
+const marcasUsadas = () => [...new Set(filasDe("stock").filter((f) => f.Tipo === "Elaborado")
+  .map((f) => String(f.Marca || "").trim()).filter(Boolean))];
+
+// La explicación de la tarjeta, detrás de un botón chico (20/12): ocupaba
+// lugar fijo arriba del formulario.
+let infoStockAbierta = false;
+function encabezadoFormStock() {
+  return `<h2><span>&#128230; Registrar stock</span>
+      <span class="h2-controles">
+        <select class="selector-chico" data-modo-carga-stock aria-label="Cómo cargar">
+          <option value="uno"${modoCargaStock === "masa" ? "" : " selected"}>De a uno</option>
+          <option value="masa"${modoCargaStock === "masa" ? " selected" : ""}>En masa</option>
+        </select>
+        <button type="button" class="boton-info${infoStockAbierta ? " activo" : ""}" data-info-stock
+                aria-label="Cómo funciona" aria-expanded="${infoStockAbierta}">i</button>
+      </span></h2>
+    <div class="info-caja" id="info-stock"${infoStockAbierta ? "" : " hidden"}>${modoCargaStock === "masa"
+      ? `<p>Un relevamiento entero de una vez: un renglón por cultivo (y bancal, en el campo).
+          Contado en kg, la cantidad ya es el total («hay 250 kg»); en unidades, atados o frascos,
+          con el peso de cada uno la app saca los kg. Los renglones sin cantidad no se guardan.</p>
+        <p>En el campo, el último día relevado es la foto de todo el campo: lo que ese día no se
+          anote deja de figurar en Stock.</p>`
+      : `<p>Lo que hay hoy en un lugar. Un registro nuevo del mismo producto en el mismo lugar
+          <b>reemplaza</b> al anterior, no se suma. Con 0 queda marcado que no hay más.</p>
+        <p>Los días: 0 = ya está listo · 7 = la semana que viene · 30 = falta un mes.</p>`}
+      <p>Cuando un bancal se terminó, va en «Terminar una generación», más abajo.</p></div>`;
+}
 
 function tarjetaFormStock() {
+  if (modoCargaStock === "masa") {
+    return `<div class="tarjeta" id="tarjeta-form-stock">${encabezadoFormStock()}${tarjetaFormStockMasa()}</div>`;
+  }
   const yo = leer(LS.nombre, "");
   const u = stockUltimo || {};
   const secs = sectores();
@@ -463,23 +526,12 @@ function tarjetaFormStock() {
   // Al volver a dibujar después de guardar, el formato del tipo que sigue
   // elegido (22/11): venía siempre «kg», y en Tica quedaron 100 plantines de
   // zapallo y 35 de apio guardados como 135 kg.
-  const formato = u.formato || formatoDeTipo(tipo);
-  const pestanas = `<div class="pestanas-tareas">
-      <button type="button" class="pestana${modoCargaStock === "masa" ? "" : " activa"}"
-              data-modo-carga-stock="uno">De a uno</button>
-      <button type="button" class="pestana${modoCargaStock === "masa" ? " activa" : ""}"
-              data-modo-carga-stock="masa">Cargar en masa</button>
-    </div>`;
-  if (modoCargaStock === "masa") {
-    return `<div class="tarjeta" id="tarjeta-form-stock">
-      <h2>&#128230; Registrar stock</h2>${pestanas}${tarjetaFormStockMasa()}</div>`;
-  }
+  const formato = formatosDeTipo(tipo).includes(u.formato) ? u.formato : formatoDeTipo(tipo);
+  const detalle = !!CFG?.stock_detalle;
+  const solo = (tipos) => `data-tipos="${tipos}"${tipos.split("|").includes(tipo) ? "" : " hidden"}`;
+  const marcas = marcasUsadas();
   return `<div class="tarjeta" id="tarjeta-form-stock">
-    <h2>&#128230; Registrar stock</h2>
-    ${pestanas}
-    <p class="nota">Lo que hay hoy en un lugar. Un registro nuevo del mismo cultivo
-      en el mismo lugar <b>reemplaza</b> al anterior, no se suma. Con 0 queda
-      marcado que no hay más.</p>
+    ${encabezadoFormStock()}
     <form id="form-stock">
       <div class="fila">
         <div>
@@ -494,7 +546,7 @@ function tarjetaFormStock() {
       </div>
 
       <!-- El hidden va en una caja sin clase: el display de .fila le gana. -->
-      <div id="stock-en-campo"${tipo === "En campo" ? "" : " hidden"}><div class="fila">
+      <div ${solo("En campo")}><div class="fila">
         <div>
           <label>Sector</label>
           <select name="sector">${secs.map((s) => `<option value="${esc(s.sector)}"${
@@ -505,10 +557,10 @@ function tarjetaFormStock() {
           <select name="bancal" required>${opcionesBancal(sector, bancal)}</select>
         </div>
       </div></div>
-      <div id="stock-en-lugar"${tipo === "En campo" ? " hidden" : ""}>
+      <div ${solo(TIPOS_CON_LUGAR)}>
         <label>¿Dónde está?</label>
         <input type="text" name="lugar" list="lugares-stock" maxlength="40" autocomplete="off"
-               value="${esc(u.lugar || "")}" placeholder="Ej: Cámara">
+               value="${esc(u.lugar && u.lugar !== LUGAR_PLANTINES ? u.lugar : "")}" placeholder="Ej: Cámara">
         <datalist id="lugares-stock">${LUGARES_STOCK.map((l) => `<option value="${esc(l)}">`).join("")}</datalist>
       </div>
 
@@ -517,43 +569,59 @@ function tarjetaFormStock() {
       <div class="nota" id="sugerencia-stock"></div>
 
       <div class="fila">
-        <div>
+        <div ${solo(detalle ? "En campo|Cosechado|Fruta|Otro|Plantines" : TIPOS_STOCK.join("|"))}>
           <label>Variedad <small>(opcional)</small></label>
           <input type="text" name="variedad" maxlength="40" autocomplete="off">
         </div>
-        <div>
-          <label>Se vende por</label>
-          <select name="formato">${FORMATOS_STOCK.map((f) => `<option${f === formato ? " selected" : ""}>${f}</option>`).join("")}</select>
+        ${detalle ? `<div ${solo("Elaborado")}>
+          <label>Marca</label>
+          <input type="text" name="marca" maxlength="40" autocomplete="off" list="marcas-stock"
+                 value="${esc(marcaMasUsada())}" placeholder="Ej: Bioma">
+          <datalist id="marcas-stock">${marcas.map((m) => `<option value="${esc(m)}">`).join("")}</datalist>
+        </div>` : ""}
+        <div ${solo("En campo|Cosechado|Fruta|Otro|Elaborado")}>
+          <label>Se cuenta en</label>
+          <select name="formato">${formatosDeTipo(tipo).map((f) => `<option${f === formato ? " selected" : ""}>${f}</option>`).join("")}</select>
         </div>
       </div>
+
+      ${detalle ? `<div ${solo("Plantines")}>
+        <label>Tamaño</label>
+        <div class="opciones-apuro">${TAMANOS_PLANTIN.map((t) => `<label class="opcion-apuro">
+          <input type="radio" name="tamano" value="${t}"${t === (u.tamano || "Mediano") ? " checked" : ""}> ${t}</label>`).join("")}</div>
+      </div>` : ""}
 
       <div class="fila">
         <div>
           <label id="rotulo-cantidad-stock">Kg disponibles</label>
           <input type="text" name="cantidad" inputmode="decimal" autocomplete="off" placeholder="Ej: 40" required>
         </div>
-        <div>
+        <div ${solo(TIPOS_CON_PESO)} id="caja-peso-stock">
           <label id="rotulo-peso-stock">Peso por unidad <small>(kg, opcional)</small></label>
           <input type="text" name="peso_unidad" inputmode="decimal" autocomplete="off" placeholder="Ej: 1,2">
         </div>
+        <div ${solo("En campo|Cosechado|Fruta|Otro|Plantines")}>
+          <label id="rotulo-dias-stock">Días a cosecha</label>
+          <input type="text" name="dias" inputmode="numeric" autocomplete="off" value="0">
+        </div>
       </div>
-
-      <label id="rotulo-dias-stock">Días a cosecha</label>
-      <input type="text" name="dias" inputmode="numeric" autocomplete="off" value="0">
-      <p class="nota">0 = ya está listo · 7 = la semana que viene · 30 = falta un mes.</p>
 
       ${CFG?.stock_apuro ? `<label>¿Hay apuro por venderlo?</label>
       <div class="opciones-apuro">${APUROS_STOCK.map((a) => `<label class="opcion-apuro${a === "Urgente" ? " urgente" : ""}">
-        <input type="radio" name="apuro" value="${a}"${a === "Normal" ? " checked" : ""}> ${a}</label>`).join("")}</div>
-      <p class="nota">Urgente: se espiga, florece o se pasa; se ofrece primero.</p>` : ""}
+        <input type="radio" name="apuro" value="${a}"${a === "Normal" ? " checked" : ""}> ${a}</label>`).join("")}</div>` : ""}
 
       <div class="calculo" id="calculo-stock"></div>
 
-      <label>Observaciones <small>(opcional)</small></label>
-      <textarea name="observaciones" rows="2" placeholder="Ej: se está espigando, hay que sacarlo ya"></textarea>
-
-      <label>Relevó</label>
-      <select name="operador" data-parte="op-operador" data-parte-modo="opciones">${opcionesIntegrante(u.operador || yo)}</select>
+      <div class="fila">
+        <div>
+          <label>Observaciones <small>(opcional)</small></label>
+          <input type="text" name="observaciones" maxlength="200" autocomplete="off" placeholder="Ej: se está espigando">
+        </div>
+        <div>
+          <label>Relevó</label>
+          <select name="operador" data-parte="op-operador" data-parte-modo="opciones">${opcionesIntegrante(u.operador || yo)}</select>
+        </div>
+      </div>
 
       <button class="principal">Guardar stock</button>
     </form>
@@ -779,7 +847,7 @@ function tarjetaDisponible() {
     const hace = diasEntre(d.fecha, fecha) || 0;
     return `<div class="registro">
       <div><div class="detalle">${esc(dondeStock(d))} — ${esc(cantidadStock(d))}</div>
-        <div class="cuando">${[d.variedad ? esc(d.variedad) : "", esc(cuandoStock(d, fecha)),
+        <div class="cuando">${[esc(detalleStock(d)), esc(cuandoStock(d, fecha)),
           `relevado ${fechaCorta(d.fecha)}${d.operador ? " por " + esc(d.operador) : ""}`,
           d.observaciones ? esc(d.observaciones) : ""].filter(Boolean).join(" · ")}</div></div>
       ${d.porEnviar ? `<span class="etiqueta espera">Por enviar</span>`
@@ -895,10 +963,11 @@ function descargarBlob(nombre, blob) {
 }
 
 const COLUMNAS_STOCK = ["Fecha", "Cultivo", "Variedad", "Tipo", "Sector", "Bancal", "Lugar",
-  "Formato", "Cantidad", "Peso unidad kg", "Kg", "Disponible desde", "Observaciones", "Relevó"];
+  "Formato", "Cantidad", "Peso unidad kg", "Kg", "Disponible desde", "Observaciones", "Relevó",
+  "Marca", "Tamaño"];
 const filaCSVStock = (d) => [d.fecha, d.cultivo, d.variedad, d.tipo || "En campo", d.sector,
   d.bancal, d.lugar, d.formato || "kg", d.cantidad, d.peso_unidad, d.kg, d.disponible,
-  d.observaciones, d.operador];
+  d.observaciones, d.operador, d.marca || "", d.tamano || ""];
 
 function descargarStock(cual) {
   const fecha = fechaStock();
@@ -1231,20 +1300,35 @@ function prepararStock() {
   let cultivoSugerido = "";
   let tipoDeLaLista = f.tipo.value;       // lo que puso la app sola: se puede cambiar solo
 
-  const leerForm = () => ({
-    fecha: f.fecha.value, tipo: f.tipo.value,
-    sector: f.tipo.value === "En campo" ? f.sector.value : "",
-    bancal: f.tipo.value === "En campo" ? f.bancal.value : "",
-    lugar: f.tipo.value === "En campo" ? "" : f.lugar.value.trim(),
-    // Lo escrito y no elegido también vale (un producto nuevo): el buscador
-    // lo toma recién un momento después de salir del campo.
-    cultivo: f.cultivo.value.trim() || textoCultivo().value.trim(), variedad: f.variedad.value.trim(),
-    formato: f.formato.value,
-    cantidad: f.cantidad.value.trim() === "" ? "" : aNumero(f.cantidad.value),
-    peso_unidad: f.peso_unidad.value.trim() === "" ? "" : aNumero(f.peso_unidad.value),
-    dias: f.dias.value, observaciones: f.observaciones.value.trim(), operador: f.operador.value,
-    apuro: f.querySelector('[name="apuro"]:checked')?.value || "",
-  });
+  // Lo que se lee depende del tipo: lo que el tipo no pregunta no viaja.
+  const va = (tipos) => tipos.split("|").includes(f.tipo.value);
+  // Por querySelector: «tamano» son tres botones y f.elements daría una lista.
+  const visible = (nombre) => { const el = f.querySelector(`[name="${nombre}"]`); return !!el && !el.closest("[hidden]"); };
+  const leerForm = () => {
+    const tipo = f.tipo.value;
+    const cultivo = f.cultivo.value.trim() || textoCultivo().value.trim();
+    // Lo elaborado pesa lo que dice su presentación (360 g → 0,36 kg).
+    const p = tipo === "Elaborado" ? productoPorNombre(cultivo) : null;
+    const pesoElab = p ? (Number(p.kg) || kgDePresentacion(p.presentacion)) : "";
+    return {
+      fecha: f.fecha.value, tipo,
+      sector: tipo === "En campo" ? f.sector.value : "",
+      bancal: tipo === "En campo" ? f.bancal.value : "",
+      lugar: va(TIPOS_CON_LUGAR) ? f.lugar.value.trim() : tipo === "Plantines" ? LUGAR_PLANTINES : "",
+      // Lo escrito y no elegido también vale (un producto nuevo): el buscador
+      // lo toma recién un momento después de salir del campo.
+      cultivo, variedad: visible("variedad") ? f.variedad.value.trim() : "",
+      marca: visible("marca") ? f.marca.value.trim() : "",
+      tamano: visible("tamano") ? (f.querySelector('[name="tamano"]:checked')?.value || "") : "",
+      formato: f.formato.value,
+      cantidad: f.cantidad.value.trim() === "" ? "" : aNumero(f.cantidad.value),
+      peso_unidad: tipo === "Elaborado" ? (f.formato.value === "frasco" || f.formato.value === "unidad" ? pesoElab || "" : "")
+        : va(TIPOS_CON_PESO) && f.formato.value !== "kg" && f.peso_unidad.value.trim() !== "" ? aNumero(f.peso_unidad.value) : "",
+      dias: tipo === "Elaborado" ? 0 : f.dias.value,
+      observaciones: f.observaciones.value.trim(), operador: f.operador.value,
+      apuro: f.querySelector('[name="apuro"]:checked')?.value || "",
+    };
+  };
 
   const ponerCultivo = (nombre) => {
     textoCultivo().value = nombre;
@@ -1270,6 +1354,10 @@ function prepararStock() {
       // Lo que sugirió el plan para un bancal no es lo que hay en la cámara.
       ponerCultivo("");
     }
+    if (d.tipo === "Elaborado") {
+      const p = productoPorNombre(f.cultivo.value.trim() || textoCultivo().value.trim());
+      if (p?.presentacion) partes.push(`Presentación: <b>${esc(p.presentacion)}</b>.`);
+    }
     const lugar = leerForm();
     if (lugar.cultivo) {
       const antes = stockAl(lugar.fecha || hoy()).lista.find((x) => claveStock(x) === claveStock(lugar));
@@ -1279,18 +1367,25 @@ function prepararStock() {
   };
 
   const actualizar = () => {
+    const tipo = f.tipo.value;
+    f.querySelectorAll("[data-tipos]").forEach((el) => { el.hidden = !el.dataset.tipos.split("|").includes(tipo); });
+    // El peso por unidad, solo si no se cuenta en kg.
+    const cajaPeso = $("#caja-peso-stock");
+    if (!cajaPeso.hidden && f.formato.value === "kg") cajaPeso.hidden = true;
     const d = leerForm();
-    const deCampo = d.tipo === "En campo";
-    $("#stock-en-campo").hidden = !deCampo;
-    $("#stock-en-lugar").hidden = deCampo;
-    $("#rotulo-cultivo-stock").textContent = rotuloProductoStock(d.tipo);
-    $("#rotulo-dias-stock").textContent = deCampo ? "Días a cosecha" : "Días hasta que esté listo";
     const porKg = d.formato === "kg";
-    $("#rotulo-cantidad-stock").textContent = porKg ? "Kg disponibles" : `Cantidad (${PLURALES[d.formato]})`;
-    $("#rotulo-peso-stock").innerHTML = `Peso por ${porKg ? "unidad" : esc(d.formato)} <small>(kg, opcional)</small>`;
+    $("#rotulo-cultivo-stock").textContent = rotuloProductoStock(d.tipo);
+    $("#rotulo-dias-stock").textContent = d.tipo === "En campo" ? "Días a cosecha"
+      : d.tipo === "Plantines" ? "Listo en (días)" : "Días hasta que esté listo";
+    $("#rotulo-cantidad-stock").textContent = d.tipo === "Plantines" ? "¿Cuántos plantines?"
+      : d.tipo === "Elaborado" ? `¿Cuántos ${PLURALES[d.formato] || d.formato}?`
+      : porKg ? "Kg disponibles" : `Cantidad (${PLURALES[d.formato]})`;
+    $("#rotulo-peso-stock").innerHTML = `Peso por ${esc(d.formato)} <small>(kg, opcional)</small>`;
 
     if (d.cantidad === "" || !(d.cantidad >= 0)) {
-      calculo.innerHTML = "Cargá cuánto hay. Si se vende por unidad o atado, con el peso de cada uno sale el total en kg.";
+      calculo.innerHTML = d.tipo === "Plantines" ? "Cargá cuántos plantines hay."
+        : d.tipo === "Elaborado" ? `Cargá cuántos ${esc(PLURALES[d.formato] || d.formato)} hay.`
+        : "Cargá cuánto hay. Si se vende por unidad o atado, con el peso de cada uno sale el total en kg.";
       return;
     }
     const c = calcularStock({ ...d, fecha: d.fecha || hoy() });
@@ -1315,7 +1410,11 @@ function prepararStock() {
     if (!sigue) cultivoSugerido = "";
     // Los plantines se cuentan, no se pesan; los elaborados van en frascos.
     // Solo se cambia lo que estaba en el formato de siempre del tipo anterior.
-    if (f.formato.value === formatoDeTipo(antes) || f.formato.value === "kg") f.formato.value = formatoDeTipo(tipo);
+    const previo = f.formato.value;
+    const opciones = formatosDeTipo(tipo);
+    const nuevo = opciones.includes(previo) && previo !== formatoDeTipo(antes) && previo !== "kg"
+      ? previo : formatoDeTipo(tipo);
+    f.formato.innerHTML = opciones.map((o) => `<option${o === nuevo ? " selected" : ""}>${o}</option>`).join("");
   };
 
   // Al elegir un producto de la lista: cómo se vende y cuánto pesa, si la
@@ -1324,8 +1423,10 @@ function prepararStock() {
     const p = productoPorNombre(f.cultivo.value);
     if (!p) return;
     const sinTocar = ["kg", formatoDeTipo(f.tipo.value)].includes(f.formato.value);
-    if (FORMATOS_STOCK.includes(p.unidad) && sinTocar) f.formato.value = p.unidad;
-    else if (p.unidad && p.unidad !== "kg" && f.formato.value === "kg") f.formato.value = "unidad";
+    // Solo formatos que ese tipo ofrece: un plantín no pasa a «kg».
+    const hay = formatosDeTipo(f.tipo.value);
+    if (hay.includes(p.unidad) && sinTocar) f.formato.value = p.unidad;
+    else if (p.unidad && p.unidad !== "kg" && f.formato.value === "kg" && hay.includes("unidad")) f.formato.value = "unidad";
     const kg = Number(p.kg) || kgDePresentacion(p.presentacion);
     if (kg && f.formato.value !== "kg" && !f.peso_unidad.value.trim()) f.peso_unidad.value = String(kg).replace(".", ",");
   };
@@ -1333,7 +1434,7 @@ function prepararStock() {
   f.addEventListener("change", (e) => {
     if (e.target.name === "tipo") cambiarLista();
     if (e.target === f || e.target.name === "cultivo") completarDeProducto();
-    if (["tipo", "sector", "bancal", "fecha", "lugar", "variedad"].includes(e.target.name)) mirarLugar();
+    if (e.target === f || ["tipo", "sector", "bancal", "fecha", "lugar", "variedad", "marca", "tamano"].includes(e.target.name)) mirarLugar();
     actualizar();
   });
   // Elegir un cultivo de la lista es elección de la persona: deja de ser sugerido.
@@ -1350,7 +1451,7 @@ function prepararStock() {
     if (!d.fecha) return aviso("Falta la fecha.", true);
     if (!d.cultivo) return aviso(d.tipo === "En campo" ? "Elegí el cultivo." : "Escribí qué producto es.", true);
     if (d.tipo === "En campo" && !d.sector) return aviso("Elegí el sector.", true);
-    if (d.tipo !== "En campo" && !d.lugar) return aviso("Escribí dónde está (cámara, depósito…).", true);
+    if (va(TIPOS_CON_LUGAR) && !d.lugar) return aviso("Escribí dónde está (cámara, depósito…).", true);
     if (d.cantidad === "" || !(d.cantidad >= 0)) return aviso("Cargá cuánto hay (0 si no queda).", true);
     if (d.peso_unidad !== "" && !(d.peso_unidad > 0)) return aviso("El peso por unidad tiene que ser un número.", true);
     const dias = String(d.dias).trim() === "" ? 0 : Number(d.dias);
@@ -1366,7 +1467,7 @@ function prepararStock() {
     guardarRegistro("stock", datos, d.cantidad === 0
       ? `${d.cultivo}: marcado sin stock ✓` : `Stock guardado: ${d.cultivo} ✓`);
     stockUltimo = { tipo: d.tipo, sector: d.sector, bancal: d.bancal, lugar: d.lugar,
-                    fecha: d.fecha, operador: d.operador, formato: d.formato };
+                    fecha: d.fecha, operador: d.operador, formato: d.formato, tamano: d.tamano };
     render("stock", true);
     const caja = $("#form-stock [data-buscador] .buscador-texto");
     if (caja && d.tipo !== "En campo") caja.focus();
@@ -1424,7 +1525,8 @@ function engancharAgotados() {
       if (!confirm(`¿Ya no hay ${d.cultivo} en ${dondeStock(d)}?`)) return;
       guardarRegistro("stock", {
         fecha: hoy(), tipo: d.tipo || "En campo", sector: d.sector || "", bancal: d.bancal || "",
-        lugar: d.lugar || "", cultivo: d.cultivo, variedad: d.variedad || "", formato: d.formato || "kg",
+        lugar: d.lugar || "", cultivo: d.cultivo, variedad: d.variedad || "",
+        marca: d.marca || "", tamano: d.tamano || "", formato: d.formato || "kg",
         cantidad: 0, peso_unidad: d.peso_unidad, kg: 0, dias: 0, disponible: hoy(),
         observaciones: "Agotado", operador: leer(LS.nombre, ""),
       }, `${d.cultivo}: marcado sin stock ✓`);

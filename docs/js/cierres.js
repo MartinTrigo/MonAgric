@@ -409,7 +409,7 @@ function tarjetaCierres() {
 function redibujarCierres() {
   enMemoria(() => {
     const viva = document.querySelector('#vista [data-parte="cierres"]');
-    if (!viva) { render("cosechas", true); return; }
+    if (!viva) { render(vistaActual === "stock" ? "stock" : "cosechas", true); return; }
     const t = document.createElement("template");
     t.innerHTML = parte("cierres", tarjetaCierres());
     const nueva = t.content.firstElementChild;

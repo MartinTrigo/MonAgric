@@ -238,8 +238,11 @@ var HOJAS = {
     encabezados: ["Id", "Temporada", "Fecha", "Tipo", "Cultivo", "Variedad",
                   "Sector", "Bancal", "Lugar", "Formato", "Cantidad", "Peso unidad kg",
                   "Kg", "Días a cosecha", "Disponible desde", "Observaciones", "Relevó",
-                  "Cargado por", "Recibido", "Apuro"],
+                  "Cargado por", "Recibido", "Apuro", "Marca", "Tamaño"],
     // "Apuro" (22/11), al final y optativa: Urgente, Normal o Sin apuro.
+    // "Marca" (elaborados) y "Tamaño" (plantines: Chico, Mediano, Grande),
+    // 20/12, optativas. Son parte del lugar: otra marca u otro tamano es otro
+    // renglon de stock (claveDeStock_).
     // Comercializacion ofrece primero lo urgente (se espiga, se pasa).
     // Vacia en lo cargado antes, que es como decir "Normal".
     fila: function (r) {
@@ -248,7 +251,8 @@ var HOJAS = {
               d.sector || "", d.bancal || "", d.lugar || "", d.formato || "kg",
               numeroOVacio(d.cantidad), numeroOVacio(d.peso_unidad), numeroOVacio(d.kg),
               numeroOVacio(d.dias), d.disponible || d.fecha, d.observaciones || "",
-              d.operador || "", r.dispositivo || "", new Date(), d.apuro || ""];
+              d.operador || "", r.dispositivo || "", new Date(), d.apuro || "",
+              d.marca || "", d.tamano || ""];
     },
   },
   horas: {
@@ -1179,6 +1183,9 @@ function atender(p) {
       // Y guarda el apuro de cada cosa relevada (22/11, columna "Apuro"). Sin
       // esto la app no ofrece el campo: se perderia al guardar.
       cfg.stock_apuro = true;
+      // Y la marca de los elaborados y el tamano de los plantines (20/12,
+      // columnas "Marca" y "Tamaño"). Sin esto la app no ofrece los campos.
+      cfg.stock_detalle = true;
       // Sabe responder ?versiones=1 y ?temporada=<hoja> (22/11): cada
       // telefono baja la temporada entera de cada hoja y la guarda. Contra
       // una version anterior la app sigue con las ultimas 15 filas.
@@ -2827,7 +2834,8 @@ function ultimosDeHoja(chacra, cual, cuantos) {
 // devuelve. Ademas van los registros de desde..fecha, para descargarlos.
 function claveDeStock_(o) {
   return [o["Tipo"] || "En campo", o["Sector"], o["Bancal"], claveNombre(o["Lugar"]),
-          claveCultivo(o["Cultivo"]), claveNombre(o["Variedad"])].join("|");
+          claveCultivo(o["Cultivo"]), claveNombre(o["Variedad"]),
+          claveNombre(o["Marca"]), claveNombre(o["Tamaño"])].join("|");
 }
 
 function stockDe(chacra, fecha, desde) {
@@ -3524,6 +3532,7 @@ function stockParaComercializar(chacra, fecha) {
         peso_unidad: numero(o["Peso unidad kg"]), kg: numero(o["Kg"]),
         disponible: o["Disponible desde"] || o["Fecha"],
         observaciones: o["Observaciones"] || "", apuro: o["Apuro"] || "",
+        marca: o["Marca"] || "", tamano: o["Tamaño"] || "",
       };
     }),
   };

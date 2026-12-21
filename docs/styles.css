@@ -437,7 +437,7 @@ a.tab { text-decoration: none; }
 }
 .renglon-masa {
   grid-template-areas: "cul cul cul tot x" "can can fmt pes .";
-  padding: 6px 0; border-bottom: 1px solid var(--linea);
+  padding: 3px 0; row-gap: 3px; border-bottom: 1px solid var(--linea);
 }
 .renglon-masa.con-bancal { grid-template-areas: "cul cul cul tot x" "ban can fmt pes ."; }
 .renglon-masa .masa-cultivo { grid-area: cul; min-width: 0; }
@@ -447,11 +447,30 @@ a.tab { text-decoration: none; }
 .renglon-masa .masa-peso { grid-area: pes; }
 .renglon-masa .masa-total { grid-area: tot; }
 .renglon-masa .quitar { grid-area: x; }
-.masa-encabezado { margin: 12px 0 0; font-size: .78rem; color: var(--tenue); }
+.masa-encabezado { margin: 8px 0 0; font-size: .74rem; color: var(--tenue); }
+/* Si la tarjeta es ancha (la computadora), cada renglón en UNA línea. */
+#form-stock-masa { container-type: inline-size; }
+@container (min-width: 420px) {
+  .renglon-masa, .masa-encabezado {
+    grid-template-columns: minmax(0, 2.6fr) minmax(0, .9fr) minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1fr) 1.4rem;
+  }
+  .renglon-masa { grid-template-areas: "cul can fmt pes tot x"; }
+  .renglon-masa.con-bancal, .masa-encabezado.con-bancal {
+    grid-template-columns: minmax(0, 2.3fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1fr) 1.4rem;
+  }
+  .renglon-masa.con-bancal { grid-template-areas: "cul ban can fmt pes tot x"; }
+  .masa-encabezado::before { content: "Producto"; }
+  .masa-encabezado.con-bancal::before { content: "Cultivo"; }
+  .masa-encabezado .ancho2 { grid-column: auto; }
+}
 .masa-encabezado .ancho2 { grid-column: span 2; }
-.renglon-masa input, .renglon-masa select, .renglon-masa .buscador-texto { margin-bottom: 0; min-width: 0; width: 100%; }
-.renglon-masa select { padding: 7px 4px; font-size: .88rem; }
-.renglon-masa .masa-cantidad, .renglon-masa .masa-peso { text-align: right; padding: 7px 6px; }
+/* Más compacto (20/12, pedido de Martín): campos más bajos y letra menor. */
+.renglon-masa input, .renglon-masa select, .renglon-masa .buscador-texto {
+  margin-bottom: 0; min-width: 0; width: 100%;
+  padding: 5px 7px; font-size: .88rem; border-radius: 8px;
+}
+.renglon-masa select { padding: 5px 20px 5px 6px; background-position: right 6px center; background-size: 9px 6px; }
+.renglon-masa .masa-cantidad, .renglon-masa .masa-peso { text-align: right; padding: 5px 6px; }
 .renglon-masa .masa-peso[hidden] { display: block; visibility: hidden; }
 .masa-total { text-align: right; font-weight: 600; font-size: .9rem; white-space: nowrap; }
 .masa-total.falta { color: var(--alerta); font-weight: 400; font-size: .8rem; white-space: normal; }
@@ -460,8 +479,31 @@ a.tab { text-decoration: none; }
   font-size: 1.2rem; line-height: 1; padding: 0; cursor: pointer;
 }
 .renglon-masa .quitar:active { color: var(--alerta); }
-#masa-mas { margin: 8px 0 12px; }
-#masa-traer { margin-bottom: 4px; }
+#masa-mas { margin: 6px 0 10px; }
+.masa-sector-traer { display: flex; gap: 8px; align-items: center; }
+.masa-sector-traer #masa-sector { flex: 1; min-width: 0; }
+.masa-sector-traer select { margin-bottom: 0; }
+.masa-sector-traer #masa-sector[hidden] + #masa-traer { margin-left: 0; }
+
+/* El título de la tarjeta de stock (20/12): de a uno / en masa en un
+   desplegable chico y la explicación detrás de un botón «i». */
+.h2-controles { display: flex; align-items: center; gap: 6px; flex: none; }
+.selector-chico {
+  width: auto; margin: 0; padding: 4px 24px 4px 9px; font-size: .8rem; font-weight: 600;
+  border-radius: 14px; background-position: right 8px center; background-size: 9px 6px;
+  color: var(--sage-dark);
+}
+.boton-info {
+  width: 24px; height: 24px; padding: 0; flex: none;
+  border-radius: 50%; border: 1.5px solid var(--sage-light); background: var(--blanco);
+  color: var(--tenue); font: italic 700 .82rem/1 Georgia, serif; cursor: pointer;
+}
+.boton-info.activo { background: var(--sage-suave); border-color: var(--sage); color: var(--sage-dark); }
+.info-caja {
+  font-size: .84rem; color: var(--tenue); background: var(--sage-suave);
+  border-radius: 10px; padding: 8px 11px; margin: -4px 0 10px;
+}
+.info-caja p + p { margin-top: 5px; }
 
 /* ---- ficha de un cultivo ----
    Pares etiqueta/valor en dos columnas: en el teléfono entran dos por línea y

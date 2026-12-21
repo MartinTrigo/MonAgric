@@ -198,6 +198,7 @@ const CORRECCION = {
   // Los kilos y "disponible desde" no se corrigen: salen de la cuenta.
   stock: [["fecha", "Fecha", "fecha"], ["tipo", "Qué es", "tipoStock"],
     ["cultivo", "Cultivo o producto", "texto"], ["variedad", "Variedad", "texto"],
+    ["marca", "Marca (elaborados)", "texto"], ["tamano", "Tamaño (plantines)", "texto"],
     ["sector", "Sector (en campo)", "sector"], ["bancal", "Bancal (en campo)", "numero"],
     ["lugar", "Dónde (si no es campo)", "texto"], ["formato", "Se vende por", "formato"],
     ["cantidad", "Cantidad", "numero"], ["peso_unidad", "Peso por unidad (kg)", "numero"],
@@ -231,7 +232,7 @@ const DE_LA_HOJA = {
     sector: "Sector", bancal: "Bancal", lugar: "Lugar", formato: "Formato",
     cantidad: "Cantidad", peso_unidad: "Peso unidad kg", kg: "Kg", dias: "Días a cosecha",
     disponible: "Disponible desde", observaciones: "Observaciones", operador: "Relevó",
-    apuro: "Apuro" },
+    apuro: "Apuro", marca: "Marca", tamano: "Tamaño" },
 };
 const datosDeFila = (tipo, f) => Object.fromEntries(
   Object.entries(DE_LA_HOJA[tipo]).map(([k, c]) => [k, f[c] ?? ""]));
@@ -381,9 +382,10 @@ function columnasQueFaltan(esquema) {
     // Y «Sector» y «Bancales» en Cosechas (15/11, cfg.cosecha_lugar).
   // Y «Formato», «Cantidad» y «Peso unidad kg» en Cosechas (20/11, cfg.cosecha_formato).
   // Y «Apuro» en Stock (22/11, cfg.stock_apuro).
+  // Y «Marca» y «Tamaño» en Stock (20/12, cfg.stock_detalle).
   const OPCIONALES = { siembras: ["Repetición"],
     cosechas: ["Generación", "Sector", "Bancales", "Formato", "Cantidad", "Peso unidad kg"],
-    stock: ["Apuro"] };
+    stock: ["Apuro", "Marca", "Tamaño"] };
   const faltan = [];
   Object.entries(DE_LA_HOJA).forEach(([hoja, campos]) => {
     if (!Array.isArray(esquema[hoja])) return;

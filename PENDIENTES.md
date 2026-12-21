@@ -11,6 +11,14 @@ carga en masa (v114) y la temporada se guarda en el teléfono (v115).
 
 ---
 
+## 0. FALTA NUEVA VERSIÓN del Apps Script (20/12)
+
+`Code.gs` suma las columnas **Marca** y **Tamaño** al final de Stock
+(`cfg.stock_detalle`). Hasta que Martín pegue el `Code.gs` y haga
+Implementar → Administrar implementaciones → ✏ → **Nueva versión**, la app
+v121 no muestra Marca ni Tamaño. Lo demás de v121 anda igual. Después,
+`python tools/version_servicio.py`.
+
 ## 1. El servicio está al día (verificado el 14/12)
 
 `python tools/version_servicio.py` (desde `produccion`, no desde `AMA`) dice

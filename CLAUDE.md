@@ -532,6 +532,25 @@ Ideas tomadas de Heirloom, pedidas por Martín.
   que el formulario de a uno (un registro de stock por renglón, con
   `calcularStock`), todo junto con `guardarRegistros`. Sin cambios en el
   servicio.
+- **Cada tipo pregunta lo suyo** (20/12, v121, sugerencias de Martín): las
+  cajas del formulario de a uno dicen para qué tipos van (`data-tipos`).
+  **Plantines**: plantín, variedad, **tamaño** (Chico / Mediano / Grande),
+  cuántos (siempre por unidad) y en cuántos días está listo; sin kilos ni
+  peso, y el lugar es «Plantinera» sin preguntarlo. **Elaborados**: producto,
+  **marca** (viene puesta la más usada, `marcaMasUsada`), la presentación (sale
+  de la hoja de productos y de ahí el peso), cuántos frascos; sin «dónde
+  está» (lugar vacío) ni días. Martín no quiso lote ni vencimiento.
+  Marca y Tamaño son columnas al final de Stock (`cfg.stock_detalle`) y
+  **parte de la clave**: otra marca u otro tamaño es otro renglón
+  (`claveStock` / `claveDeStock_`). En la lista van junto a la variedad
+  (`detalleStock`).
+- **La tarjeta de carga** (20/12): «De a uno / En masa» es un desplegable chico
+  en el título, y la explicación va detrás del botón «i» (`infoStockAbierta`).
+  En masa, si la tarjeta tiene 420 px o más, cada renglón va en una línea
+  (container query); en el teléfono, dos líneas más bajas.
+- **«Terminar una generación» está también en Stock** (20/12), la misma
+  tarjeta que en Cosechas: al relevar el campo es cuando se ve que un bancal
+  se terminó.
 - Comercialización lo pide por endpoint (31/10): `?stockcomercial=1` con la
   clave de la proyección, servidor a servidor, para la pestaña Semana de AMA
   Economía. Solo lo vigente, sin quién relevó. Nunca copias de la planilla.

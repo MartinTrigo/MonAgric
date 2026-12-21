@@ -534,7 +534,10 @@ const plantillas = {
     if (!CFG.stock) return `<div class="tarjeta"><h2>&#128230; Stock</h2>
       <p class="nota alerta">El servicio de la chacra todavía no tiene la sección Stock.
       Hay que actualizar el Apps Script (Nueva versión). Avisá a quien mantiene AMA.</p></div>`;
+    // «Terminar una generación» también acá (20/12, pedido de Martín): al
+    // relevar el campo es cuando se ve que un bancal se terminó.
     return `${tarjetaFormStock()}
+    ${parte("cierres", tarjetaCierres())}
     ${parte("stock-disponible", tarjetaDisponible())}
     ${tarjetaResumenStock()}
     ${parte("historial", historialDe("stock"))}`;

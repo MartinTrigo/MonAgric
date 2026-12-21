@@ -137,7 +137,7 @@ function engancharPartes(vista) {
   engancharFilas();
   if (vista === "tareas") prepararTareas();
   if (vista === "inicio") prepararInicio();
-  if (vista === "cosechas") prepararCierres();
+  if (vista === "cosechas" || vista === "stock") prepararCierres();
   if (vista === "stock") { engancharAgotados(); engancharModoStock(); prepararResumenStock(); }
   if (vista === "plan") { prepararEdicionCultivos(); if (recalcularSerie) recalcularSerie(); }
   if (vista === "configuracion") prepararEquipo();
@@ -208,7 +208,7 @@ function render_(vista, conservarScroll, htmlListo) {
 
   prepararComunes();
   prepararCorrecciones();
-  if (vista === "cosechas") prepararCierres();
+  if (vista === "cosechas" || vista === "stock") prepararCierres();
 
   // Las secciones de registro muestran lo último de toda la chacra.
   if (["siembras", "cosechas", "horas", "trasplantes", "stock"].includes(vista)) traerUltimos(vista);
