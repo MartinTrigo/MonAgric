@@ -78,7 +78,7 @@ dibujar). **Todo color va por las variables de `:root` en `styles.css`**, que
 se redefinen para el oscuro: un color escrito a mano en el CSS o en el
 JavaScript no cambia con el modo y queda ilegible. Las barras de cultivos
 (`colorEtapa`) son la excepción a propósito: se leen en los dos modos.
-AMA Economía tiene su propia paleta (vino), con la misma letra.
+AMA Economía tiene su propia paleta (trigo y ámbar desde el 21/12), con la misma letra.
 
 **Publicación:** GitHub Pages sirve desde `/docs`. Cada push publica. Al
 cambiar archivos hay que subir `CACHE` en `sw.js` y `VERSION_APP` en
