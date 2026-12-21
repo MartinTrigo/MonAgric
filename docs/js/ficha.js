@@ -104,6 +104,9 @@ function fichaCultivo(cultivo) {
         <div>
           <b>${esc(ref.familia)}</b>
           <div class="especie">${esc(ref.especie)}</div>
+          ${ref.helada ? `<div class="especie">${{
+            sensible: "No aguanta la helada", tolera: "Aguanta heladas ligeras",
+            resiste: "Resiste heladas fuertes" }[ref.helada] || ""}</div>` : ""}
         </div>
       </div>
       ${ref.resumen.split("\n\n").map((t) => `<p>${esc(t)}</p>`).join("")}

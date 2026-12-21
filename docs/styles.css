@@ -40,6 +40,9 @@
   --peligro-suave: #FBE9E7;
   --peligro-borde: #F0C9C3;
   --alerta: #C0392B;
+  --helada-fuerte: #9CC3E0; /* la franja de heladas del Plan (21/12) */
+  --helada-ligera: #D8E9F6;
+  --helada-tx: #2C6E9B;
   --radio: 14px;
 }
 
@@ -55,6 +58,7 @@
     --crema: #1A2016; --blanco: #20281B; --superficie: #11150F;
     --texto: #E6EDDC; --tenue: #9CAA8E; --linea: #2A3322; --linea-fuerte: #46523A;
     --peligro: #EE9488; --peligro-suave: #3A1F1B; --peligro-borde: #5A2A24; --alerta: #F07A6A;
+    --helada-fuerte: #35607E; --helada-ligera: #213847; --helada-tx: #8FC3E6;
   }
 }
 :root[data-tema="oscuro"] {
@@ -66,6 +70,7 @@
   --crema: #1A2016; --blanco: #20281B; --superficie: #11150F;
   --texto: #E6EDDC; --tenue: #9CAA8E; --linea: #2A3322; --linea-fuerte: #46523A;
   --peligro: #EE9488; --peligro-suave: #3A1F1B; --peligro-borde: #5A2A24; --alerta: #F07A6A;
+  --helada-fuerte: #35607E; --helada-ligera: #213847; --helada-tx: #8FC3E6;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -1103,6 +1108,29 @@ body.lz-arrastrando, body.lz-arrastrando * { cursor: grabbing !important; }
 .plan-leyenda .m-campo    { background: #8fae7d; }
 .plan-leyenda .m-cosecha  { background: #3d6b35; }
 .plan-leyenda .m-hoy      { background: var(--alerta); width: 3px; height: 13px; }
+
+/* La franja de heladas (21/12): una fila fina debajo de los meses. */
+.plan-heladas {
+  display: grid;
+  grid-template-columns: var(--sangria) 1fr;
+  gap: var(--hueco);
+  align-items: center;
+  margin-bottom: 6px;
+}
+.plan-heladas .plan-nombre { font-size: .7rem; color: var(--helada-tx); }
+.plan-heladas .plan-pista { height: 10px; background: transparent; }
+.plan-heladas .plan-pista i { position: absolute; top: 0; height: 100%; border-radius: 2px; }
+.helada-ligera { background: var(--helada-ligera); }
+.helada-fuerte { background: var(--helada-fuerte); }
+.aviso-helada { color: var(--helada-tx); font-weight: 700; cursor: help; }
+.aviso-heladas {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--helada-fuerte);
+  background: var(--helada-ligera);
+  border-radius: 6px;
+  color: var(--texto);
+}
 
 /* En la notebook el gráfico entra entero: no tiene sentido partirlo en dos
    columnas como el resto de las tarjetas. */

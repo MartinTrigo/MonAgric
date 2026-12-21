@@ -1214,6 +1214,10 @@ function atender(p) {
       cfg.lugar_real = true;
       // Y sabe guardar el lugar verificado en el campo (lugar_verificado).
       cfg.lugar_verificado = true;
+      // Guarda las fechas de helada (seccion clima de Config) y donde crece
+      // cada sector (21/12). Sin esto la app no ofrece los campos: contra una
+      // version anterior se perderian al guardar la configuracion.
+      cfg.guarda_clima = true;
       // Los productos que se venden, para el stock de elaborados, fruta y
       // plantines (10/11). Sin precios. Solo si la chacra tiene su planilla
       // en PRODUCTOS_PLANILLAS; si falla la lectura, la app sigue sin lista.
@@ -1390,12 +1394,15 @@ function doPost(e) {
 //   sector     | A         | 10      | Aspersión | fila | columna | largo m
 //   integrante | Marto     |
 //   plan       | Lechuga   | 150     | 720
+//   clima      | otono_ligera | 2027-03-06   (21/12: fechas de helada)
 
 // Las filas de "plan" usan todos los valores:
 //   plan | Lechuga | superficie m2 | kg esperados | rinde kg/m2 | lineas | distancia cm | plantas
 var CONFIG_ENCABEZADOS = ["Sección", "Clave", "Valor 1", "Valor 2", "Valor 3",
                           "Valor 4", "Valor 5", "Valor 6"];
 var CONFIG_COLS = CONFIG_ENCABEZADOS.length;
+var CLAVES_CLIMA = ["primavera_fuerte", "primavera_ligera", "otono_ligera", "otono_fuerte",
+                    "latitud", "longitud"];
 
 function hojaConfig(libro) {
   var hoja = libro.getSheetByName("Config");
@@ -1417,7 +1424,7 @@ function leerConfigDe(libro, chacra) {
   // La direccion de la planilla viaja con la configuracion: la app la usa para
   // el enlace "ver todo en la planilla".
   var cfg = { chacra: chacra, planilla: libro.getUrl(), temporada: {}, bancal: {},
-              sectores: [], integrantes: [], areas: [], plan: [] };
+              sectores: [], integrantes: [], areas: [], plan: [], clima: {} };
   if (!hoja || hoja.getLastRow() < 2) return cfg;
 
   // Las fechas la planilla las guarda como fecha de verdad, no como texto: hay
@@ -1439,11 +1446,17 @@ function leerConfigDe(libro, chacra) {
          28/09; antes eran fila y columna de una grilla, que nadie llego a
          usar). 0 = nunca se acomodo: el mapa lo pone solo. */
       // Valor 5: el largo de sus bancales, si no es el de la chacra (03/10).
+      // Valor 6: donde crece (21/12): Campo, Invernadero, Macrotúnel o Túnel
+      // bajo. Vacío = campo.
       cfg.sectores.push({ sector: clave, bancales: Number(f[2]) || 0,
                           tipo_riego: String(f[3] || ""),
                           fila: Number(f[4]) || 0, columna: Number(f[5]) || 0,
-                          largo_m: Number(f[6]) || "" });
-    } else if (seccion === "integrante") cfg.integrantes.push(clave);
+                          largo_m: Number(f[6]) || "", lugar: String(f[7] || "") });
+    }
+    // Las fechas de helada de la chacra (21/12). Valen el dia y el mes: el
+    // año es el de la temporada en que se cargaron.
+    else if (seccion === "clima") cfg.clima[clave] = texto(f[2]);
+    else if (seccion === "integrante") cfg.integrantes.push(clave);
     // "proyecto" es como se llamaba antes: las filas viejas se siguen leyendo.
     else if (seccion === "area" || seccion === "proyecto") {
       cfg.areas.push({
@@ -1495,7 +1508,14 @@ function guardarConfig(libro, cfg) {
   });
   (cfg.sectores || []).forEach(function (s) {
     filas.push(vacios(["sector", s.sector, s.bancales || 0, s.tipo_riego || "",
-                       s.fila || 0, s.columna || 0, Number(s.largo_m) || ""]));
+                       s.fila || 0, s.columna || 0, Number(s.largo_m) || "", s.lugar || ""]));
+  });
+  // Lista fija: lo que no esta aca no se guarda. Latitud y longitud todavia
+  // no las usa la app (seran para el pronostico); se guardan desde ya para no
+  // pedir otra Nueva version.
+  CLAVES_CLIMA.forEach(function (k) {
+    var v = (cfg.clima || {})[k];
+    if (v) filas.push(vacios(["clima", k, v]));
   });
   (cfg.integrantes || []).forEach(function (n) {
     filas.push(vacios(["integrante", n]));

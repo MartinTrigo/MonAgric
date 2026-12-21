@@ -31,6 +31,7 @@ almacenamiento del teléfono.</p>
 <script src="js/catalogo.js"></script>
 <script src="js/servicio.js"></script>
 <script src="js/componentes.js"></script>
+<script src="js/clima.js"></script>
 <script src="js/pendientes.js"></script>
 <script src="js/plan-grafico.js"></script>
 <script src="js/tablero.js"></script>
@@ -83,6 +84,37 @@ almacenamiento del teléfono.</p>
   // --- fechas ---
   igual("sumarDias suma días corridos", sumarDias("2026-09-28", 40), "2026-11-07");
   igual("diasEntre cuenta días", diasEntre("2026-09-28", "2026-11-07"), 40);
+
+  // --- heladas (21/12, clima.js) ---
+  {
+    const antes = { clima: CFG.clima, sectores: CFG.sectores, fichas: FICHAS };
+    CFG.clima = { primavera_fuerte: "2026-10-15", primavera_ligera: "2026-11-10",
+                  otono_ligera: "2027-03-06", otono_fuerte: "2027-04-10" };
+    CFG.sectores = [{ sector: "Verano", bancales: 10 }, { sector: "Inver", bancales: 4, lugar: "Invernadero" }];
+    FICHAS = { fichas: { Tomate: { helada: "sensible" }, Lechuga: { helada: "tolera" } } };
+    igual("heladas: los días sin heladas y de cuándo a cuándo",
+      estacionLibre(), { dias: 116, desde: "11-10", hasta: "03-06" });
+    igual("heladas: los períodos de la temporada, ligera y fuerte",
+      periodosDeHelada("2026-07-01", "2027-06-30").map((p) => [p.tipo, p.desde, p.hasta]),
+      [["ligera", "2026-07-01", "2026-11-10"], ["ligera", "2027-03-06", "2027-06-30"],
+       ["fuerte", "2026-07-01", "2026-10-15"], ["fuerte", "2027-04-10", "2027-06-30"]]);
+    igual("heladas: tomate al bancal el 20/10, antes de la última",
+      avisoDeHelada({ cultivo: "Tomate", sector: "Verano", campo: "2026-10-20", inicioCosecha: "2027-01-10" }),
+      "va al bancal el 20/10, antes de la última helada (10/11)");
+    igual("heladas: tomate al bancal el mismo día de la última helada, sin aviso",
+      avisoDeHelada({ cultivo: "Tomate", sector: "Verano", campo: "2026-11-10", inicioCosecha: "2027-01-20" }), "");
+    igual("heladas: tomate al bancal el 15/11, sin aviso",
+      avisoDeHelada({ cultivo: "Tomate", sector: "Verano", campo: "2026-11-15", inicioCosecha: "2027-01-25" }), "");
+    igual("heladas: tomate que empezaría a cosecharse en marzo",
+      avisoDeHelada({ cultivo: "Tomate", sector: "Verano", campo: "2027-01-05", inicioCosecha: "2027-03-20" }),
+      "empezaría a cosecharse el 20/3, cuando ya hiela (la primera, el 6/3)");
+    igual("heladas: en invernadero no avisa",
+      avisoDeHelada({ cultivo: "Tomate", sector: "Inver", campo: "2026-10-01" }), "");
+    igual("heladas: la lechuga aguanta, no avisa",
+      avisoDeHelada({ cultivo: "Lechuga", sector: "Verano", campo: "2026-08-01" }), "");
+    CFG.clima = antes.clima; CFG.sectores = antes.sectores; FICHAS = antes.fichas;
+    igual("heladas: sin fechas cargadas no hay franja", periodosDeHelada("2026-07-01", "2027-06-30"), []);
+  }
 
   // --- días de almácigo por estación (catálogo) ---
   igual("almácigo de repollo en octubre: primavera-verano (30)", diasAlmacigo("Repollo bco", "2026-10-19"), 30);

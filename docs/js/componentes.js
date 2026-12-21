@@ -415,7 +415,8 @@ const IMG_PACFARM =
 const filaSector = (s, i) => `<div class="registro">
   <div><div class="detalle">${esc(s.sector)}</div>
     <div class="cuando">${esc(s.tipo_riego || "sin riego indicado")}${
-      Number(s.largo_m) ? ` · bancales de ${num(s.largo_m, 1)} m` : ""}</div></div>
+      Number(s.largo_m) ? ` · bancales de ${num(s.largo_m, 1)} m` : ""}${
+      s.lugar && s.lugar !== "Campo" ? ` · ${esc(s.lugar)}` : ""}</div></div>
   <span class="etiqueta ok">${s.bancales} bancales</span>
   <button type="button" class="editar" data-editar-sector="${i}" aria-label="Editar">&#9998;</button>
   <button type="button" class="quitar" data-sector="${i}" aria-label="Quitar">&times;</button>

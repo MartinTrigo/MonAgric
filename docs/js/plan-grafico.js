@@ -175,6 +175,19 @@ function planEstrategico() {
   }
 
   const hoyPct = pct(hoy());
+  // La franja de heladas (21/12, ver clima.js): fuerte, ligera, y lo demás
+  // libre. Solo si la chacra cargó sus fechas.
+  const franjas = periodosDeHelada(isoDe(d0), isoDe(d1));
+  const filaHeladas = franjas.length ? `<div class="plan-heladas" title="Riesgo de helada, con las fechas de Configuración">
+      <div class="plan-nombre">heladas</div>
+      <div class="plan-pista">
+        ${franjas.map((p) => {
+          const i = Math.max(0, pct(p.desde)), f = Math.min(100, pct(p.hasta));
+          return f > i ? `<i class="helada-${p.tipo}" style="left:${i}%;width:${f - i}%" title="${
+            esc(`helada ${p.tipo}: del ${diaMes(p.empieza)} al ${diaMes(p.termina)}`)}"></i>` : "";
+        }).join("")}
+      </div>
+    </div>` : "";
   // Dónde termina la temporada, si el eje sigue después.
   const finPct = pct(isoDe(finTemporada));
   const posicion = (p) => `calc(var(--sangria) + var(--hueco) + (100% - var(--sangria) - var(--hueco)) * ${p / 100})`;
@@ -235,12 +248,17 @@ function planEstrategico() {
     const nombre = nombreGen(g, todasGens);
     // Si al catálogo le faltan días, la barra es una estimación y se ve así.
     const estimada = t.faltan && t.faltan.length;
+    // Un cultivo que no aguanta la helada y va al bancal con riesgo (21/12).
+    // Solo lo que todavía no fue al campo: lo plantado ya es un hecho.
+    const helada = t.real.campo ? "" : avisoDeHelada({ cultivo: g.cultivo, sector: g.sector,
+      campo: t.campo, inicioCosecha: t.inicioCosecha, directa: t.directa });
     return `<div class="plan-gen${movible ? " movible" : ""}${g.id === genPanel ? " abierta" : ""}${
                  nuevoCultivo ? " nuevo-cultivo" : ""}${estimada ? " estimada" : ""}"
                  data-gen="${esc(g.id)}" ${movible ? `data-mover="${esc(g.id)}"` : ""}>
       <div class="plan-nombre" title="${esc(g.cultivo)} ${nombre}${g.camas ? ` · ${num(g.camas, 1)} bancal(es)` : ""}${
         estimada ? ` · barra estimada: faltan en el catálogo los ${t.faltan.join(" y los ")}` : ""}">
-        ${esc(g.cultivo)} <span>${nombre}</span>${estimada ? ` <span class="estimada-marca">≈</span>` : ""}
+        ${esc(g.cultivo)} <span>${nombre}</span>${estimada ? ` <span class="estimada-marca">≈</span>` : ""}${
+          helada ? ` <span class="aviso-helada" title="${esc(`${nombre} ${helada}`)}">❄</span>` : ""}
       </div>
       <div class="plan-pista${
         (("sembrada" in g) ? g.sembrada : g.estado === "Sembrado") ? " sembrada" : ""}">
@@ -297,6 +315,7 @@ function planEstrategico() {
               ${m.nombre}${m.nombre === "ene" ? " " + String(m.anio).slice(2) : ""}</div>`).join("")}
           </div>
         </div>
+        ${filaHeladas}
         <div class="plan-cuerpo">
           <!-- La cuadrícula: una línea por mes, de arriba abajo, para seguir con
                la vista dónde empieza y termina cada barra. -->
@@ -316,6 +335,9 @@ function planEstrategico() {
       <span><i class="m-campo"></i> en el bancal</span>
       <span><i class="m-cosecha"></i> en cosecha</span>
       ${enPantalla ? `<span><i class="m-hoy"></i> hoy</span>` : ""}
+      ${franjas.length ? `<span><i class="helada-fuerte"></i> helada fuerte</span>
+        <span><i class="helada-ligera"></i> helada ligera</span>
+        <span><b class="aviso-helada">❄</b> no aguanta la helada y va al bancal con riesgo</span>` : ""}
     </div>
   </div>
   ${(() => {

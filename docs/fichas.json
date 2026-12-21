@@ -1,5 +1,6 @@
 {
  "_nota": "Fichas de referencia de los cultivos. Se cargan solo al abrir la ficha de un cultivo, no al arrancar la app, para no hacerla más pesada. Es información general: lo que pasa en cada chacra manda sobre lo que dice acá.",
+ "_helada": "Cuánto aguanta la helada (21/12): sensible = no aguanta ninguna (0 °C la quema), tolera = las ligeras sí y las fuertes la dañan, resiste = sigue con heladas fuertes. Es una clasificación general que propuso Claude con el calendario del INTA (Iglesias y otros, 2015): Martín la revisa. Solo «sensible» avisa en el Plan.",
  "_fuentes": [
   {
    "titulo": "Calendario de cultivo a campo para especies hortícolas en el norte de la Patagonia",
@@ -24,6 +25,7 @@
   "Acelga": {
    "familia": "Amarantáceas",
    "exigencia": "media",
+   "helada": "tolera",
    "especie": "Beta vulgaris var. cicla",
    "emoji": "🥬",
    "resumen": "Es la misma especie que la remolacha, seleccionada por la hoja y el penca en vez de por la raíz. Resiste el frío mejor que casi cualquier hoja: aguanta heladas suaves y sigue produciendo cuando la lechuga ya no da. Por eso en la Comarca sostiene el bolsón en los meses flacos.\n\nSe cosecha hoja por hoja durante meses, sacando las de afuera y dejando el centro. Una plantación bien cuidada puede dar de 80 a 200 días de cosecha, que es lo que la vuelve tan rendidora por metro cuadrado.",
@@ -43,6 +45,7 @@
   "Ajo": {
    "familia": "Amarilidáceas",
    "exigencia": "media",
+   "helada": "resiste",
    "especie": "Allium sativum",
    "emoji": "🧄",
    "resumen": "Se planta en otoño y se cosecha a principio del verano: ocupa el bancal casi toda la temporada, pero en una época en que no compite con casi nada. No se siembra por semilla sino por diente, así que parte de la cosecha se guarda para plantar.\n\nNecesita frío invernal para dividirse en dientes. Sin ese frío arma un bulbo único, sin gajos.",
@@ -63,6 +66,7 @@
   "Ajo de verdeo": {
    "familia": "Amarilidáceas",
    "exigencia": "baja",
+   "helada": "resiste",
    "especie": "Allium fistulosum",
    "emoji": "🧅",
    "resumen": "Cebolla de verdeo: no forma bulbo y se cosecha entera, por la hoja y el tallo blanco. Es rústica, rebrota después del corte y puede quedar en el bancal como cultivo semipermanente, dando cortes durante meses.\n\nSe multiplica por semilla o por división de mata, que es más rápido y no pierde tiempo en almácigo.",
@@ -82,6 +86,7 @@
   "Ají": {
    "familia": "Solanáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Capsicum spp.",
    "emoji": "🌶️",
    "resumen": "Pariente picante del morrón, con el mismo manejo pero planta más chica y más rústica. El picor sube con el calor y con el estrés hídrico: la misma variedad da más suave en un año fresco y bien regado.\n\nLos frutos se pueden cosechar verdes o maduros; maduros pican más y sirven para secar.",
@@ -101,6 +106,7 @@
   "Albahaca": {
    "familia": "Lamiáceas",
    "exigencia": "media",
+   "helada": "sensible",
    "especie": "Ocimum basilicum",
    "emoji": "🌿",
    "resumen": "Es de las pocas que no tolera nada de frío: una helada suave la mata, y por debajo de 10 °C deja de crecer y la hoja se mancha. En la Comarca eso la vuelve un cultivo de invernadero o de los sectores más protegidos.\n\nSe cosecha despuntando: cada corte por encima de un par de hojas hace que la planta se ramifique y dé más. Bien manejada rinde durante dos o tres meses.",
@@ -121,6 +127,7 @@
   "Apio": {
    "familia": "Apiáceas",
    "exigencia": "alta",
+   "helada": "tolera",
    "especie": "Apium graveolens",
    "emoji": "🌿",
    "resumen": "De los cultivos más largos y más sedientos de la huerta: entre almácigo y cosecha pasan cuatro o cinco meses, y no perdona la falta de agua en ningún momento. Con sed las pencas salen fibrosas, huecas y amargas.\n\nEl almácigo es lento y la semilla es muy chica; conviene sembrar en bandeja y ser paciente.",
@@ -141,6 +148,7 @@
   "Berenjena": {
    "familia": "Solanáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Solanum melongena",
    "emoji": "🍆",
    "resumen": "La más calurosa de las solanáceas: necesita más temperatura que el tomate y el morrón, y en la Comarca solo anda bien bajo cubierta. El almácigo es largo y la planta arranca despacio, pero después produce durante meses.\n\nSe cosecha con el fruto brillante y firme. Cuando pierde brillo ya tiene semilla dura y se pone amarga.",
@@ -161,6 +169,7 @@
   "Brocoli": {
    "familia": "Brasicáceas",
    "exigencia": "alta",
+   "helada": "tolera",
    "especie": "Brassica oleracea var. italica",
    "emoji": "🥦",
    "resumen": "Se cosecha la inflorescencia antes de que abra. El punto es corto: pasado ese momento la cabeza se afloja, aparecen los botones amarillos y se cae el precio. Por eso se escalona en muchas generaciones y se revisa a diario cuando está por darse.\n\nDespués de cortar la cabeza central, la planta sigue dando rebrotes laterales más chicos durante semanas. Esos rebrotes suelen ir al bolsón y no a la verdulería.",
@@ -181,6 +190,7 @@
   "Cebolla": {
    "familia": "Amarilidáceas",
    "exigencia": "media",
+   "helada": "resiste",
    "especie": "Allium cepa",
    "emoji": "🧅",
    "resumen": "Es de las que más tiempo ocupan el bancal —cinco o seis meses— y de las que mejor pagan esa paciencia, porque se guarda medio año. El bulbo se forma según el largo del día, así que la variedad tiene que ser la correcta para la latitud: una de día corto no bulbifica acá.\n\nEl secreto de la guarda no está en el cultivo sino en el curado: hay que secarla bien antes de almacenarla.",
@@ -201,6 +211,7 @@
   "Cebolla de verdeo": {
    "familia": "Amarilidáceas",
    "exigencia": "baja",
+   "helada": "resiste",
    "especie": "Allium fistulosum",
    "emoji": "🧅",
    "resumen": "Cebolla de verdeo: no forma bulbo y se cosecha entera, por la hoja y el tallo blanco. Es rústica, rebrota después del corte y puede quedar en el bancal como cultivo semipermanente, dando cortes durante meses.\n\nSe multiplica por semilla o por división de mata, que es más rápido y no pierde tiempo en almácigo.",
@@ -220,6 +231,7 @@
   "Cherry": {
    "familia": "Solanáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Solanum lycopersicum var. cerasiforme",
    "emoji": "🍅",
    "resumen": "Tomate de fruto chico, más rústico y más precoz que el grande, y bastante más tolerante al rajado. Casi siempre es de planta indeterminada, así que crece sin parar y necesita tutor alto y desbrote constante.\n\nRinde mucho por planta pero la cosecha es lenta, fruto por fruto: es de los productos donde el tiempo de cosecha pesa más que el cultivo en sí.",
@@ -239,6 +251,7 @@
   "Choclos": {
    "familia": "Poáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Zea mays",
    "emoji": "🌽",
    "resumen": "Se poliniza por viento, así que hay que sembrarlo en bloque cuadrado y no en una sola fila larga: en fila, la mitad de los granos no se forma y la espiga sale despareja. Es una de las reglas que más se olvida y más se nota.\n\nEl punto de cosecha es corto: con la barba marrón y el grano lechoso al apretarlo. Unos días más y el azúcar se convierte en almidón.",
@@ -259,6 +272,7 @@
   "Cilantro": {
    "familia": "Apiáceas",
    "exigencia": "media",
+   "helada": "tolera",
    "especie": "Coriandrum sativum",
    "emoji": "🌿",
    "resumen": "Hierba de ciclo muy corto que se espiga a la primera señal de calor o de estrés: es normal que una siembra dé solo dos o tres cortes antes de irse a flor. Por eso se escalona seguido y no se espera a que la planta crezca mucho.\n\nLa flor no se tira: atrae insectos benéficos, y la semilla es el coriandro.",
@@ -278,6 +292,7 @@
   "Coliflor": {
    "familia": "Brasicáceas",
    "exigencia": "alta",
+   "helada": "tolera",
    "especie": "Brassica oleracea var. botrytis",
    "emoji": "🥦",
    "resumen": "Como el brócoli, pero más exigente y menos indulgente: la pella blanca se forma en una ventana estrecha y cualquier tropiezo —sed, calor, falta de nitrógeno— la deja chica, suelta o arrocetada. Es de los cultivos que más castiga la desatención.\n\nLa pella se pone amarilla con el sol. Para que salga blanca hay que taparla: se atan o se quiebran las hojas de afuera sobre ella cuando empieza a verse.",
@@ -298,6 +313,7 @@
   "Espinaca": {
    "familia": "Amarantáceas",
    "exigencia": "media",
+   "helada": "resiste",
    "especie": "Spinacia oleracea",
    "emoji": "🥬",
    "resumen": "Hoja de clima frío por excelencia: con días largos y calor se espiga enseguida, así que en la Comarca da bien en otoño, invierno y principio de primavera. Aguanta heladas y es de las primeras que se puede cosechar después del invierno.\n\nSe puede cosechar hoja por hoja o cortar la planta entera. El corte entero es más rápido y suele ser lo que conviene cuando hay volumen.",
@@ -318,6 +334,7 @@
   "Frutilla": {
    "familia": "Rosáceas",
    "exigencia": "media",
+   "helada": "tolera",
    "especie": "Fragaria × ananassa",
    "emoji": "🍓",
    "resumen": "Perenne: una misma plantación produce dos o tres temporadas, así que ocupa el bancal mucho más que una hortaliza. No se siembra: se planta con plantines, sean estolones enraizados o plantas frigo (guardadas en frío, que arrancan con más reservas).\n\nEn la Comarca se planta en primavera y se cosecha de diciembre a febrero; las variedades de día neutro (reflorecientes) siguen dando hasta el otoño.",
@@ -338,6 +355,7 @@
   "Habas": {
    "familia": "Fabáceas",
    "exigencia": "mejora",
+   "helada": "resiste",
    "especie": "Vicia faba",
    "emoji": "🫘",
    "resumen": "Legumbre de clima fresco, de las pocas que se siembran a fines del invierno y aguantan heladas. Además de la cosecha, fija nitrógeno en el suelo, así que deja el bancal mejor de lo que lo encontró: es buen antecesor de cultivos exigentes como las coles.\n\nSe cosecha en verde para consumo fresco, cuando el grano está formado pero todavía tierno.",
@@ -357,6 +375,7 @@
   "Hakusai": {
    "familia": "Brasicáceas",
    "exigencia": "alta",
+   "helada": "tolera",
    "especie": "Brassica rapa subsp. pekinensis",
    "emoji": "🥬",
    "resumen": "El repollo chino: arma un cogollo alargado de hojas tiernas y penca ancha, mucho más rápido que un repollo común. Es el cultivo base del kimchi y un buen cierre de temporada porque tolera el frío y se guarda bien.\n\nEs sensible al espigado si se siembra muy temprano y agarra frío siendo planta chica: la planta interpreta que pasó un invierno y florece en vez de acogollar.",
@@ -377,6 +396,7 @@
   "Kale": {
    "familia": "Brasicáceas",
    "exigencia": "alta",
+   "helada": "resiste",
    "especie": "Brassica oleracea var. sabellica",
    "emoji": "🥬",
    "resumen": "Es la col que no arma cabeza, y de todas las hortalizas de hoja es la que más tiempo queda en el bancal: entre 120 y 180 días de cosecha. Se saca hoja por hoja de abajo hacia arriba y la planta sigue creciendo hacia arriba.\n\nEl frío lo mejora: después de una helada la hoja se pone más dulce, porque la planta convierte almidón en azúcares. En la Comarca eso lo vuelve un cultivo de invierno muy confiable.",
@@ -396,6 +416,7 @@
   "Khol Rabi": {
    "familia": "Brasicáceas",
    "exigencia": "media",
+   "helada": "tolera",
    "especie": "Brassica oleracea var. gongylodes",
    "emoji": "🥬",
    "resumen": "El colinabo: no se come la raíz ni la hoja sino el tallo, que se engrosa en una bola justo arriba del suelo. Crudo es dulce y crocante, parecido a un rabanito suave. Es rápido y poco conocido, así que suele necesitar una explicación en el punto de venta.\n\nSe cosecha chico. Pasado el tamaño de una pelota de tenis se pone leñoso y ya no se recupera.",
@@ -415,6 +436,7 @@
   "Lechuga": {
    "familia": "Asteráceas",
    "exigencia": "media",
+   "helada": "tolera",
    "especie": "Lactuca sativa",
    "emoji": "🥬",
    "resumen": "El cultivo de hoja más vendido y el que más escalona el trabajo: se siembra cada dos o tres semanas para tener corte continuo. Prefiere el fresco; con calor y días largos se espiga, la hoja se pone amarga y pierde valor.\n\nEn la Comarca el verano corto ayuda, pero conviene elegir la variedad según la época: las mantecosas de invierno no rinden igual sembradas en diciembre, y para eso están las de verano.",
@@ -435,6 +457,7 @@
   "Mix de hojas": {
    "familia": "Varias",
    "exigencia": "media",
+   "helada": "tolera",
    "especie": "Mezcla de hojas para ensalada",
    "emoji": "🥗",
    "resumen": "No es un cultivo sino una mezcla que se siembra y se corta junta: suele llevar lechugas de hoja, mizuna, rúcula, mostazas y a veces acelga o remolacha baby. Se siembra densa, se corta chica y rebrota dos o tres veces.\n\nEs de los productos de mayor valor por metro cuadrado y de ciclo más corto, pero también el más perecedero: hay que lavarlo, secarlo y enfriarlo rápido.",
@@ -455,6 +478,7 @@
   "Mizuna": {
    "familia": "Brasicáceas",
    "exigencia": "media",
+   "helada": "tolera",
    "especie": "Brassica rapa var. nipposinica",
    "emoji": "🌿",
    "resumen": "Hoja japonesa muy dentada, de sabor suave y apenas picante. Es de las más nobles para mezcla de hojas: crece rápido, rebrota bien después del corte y aguanta el frío mejor que la lechuga.\n\nSe puede manejar como hoja baby, cortando chica y varias veces, o dejar crecer la planta entera.",
@@ -474,6 +498,7 @@
   "Morron": {
    "familia": "Solanáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Capsicum annuum",
    "emoji": "🫑",
    "resumen": "Pimiento dulce. Como la berenjena, pide calor y en la Comarca va bajo cubierta. Se puede cosechar verde, que es más rápido y da más frutos por planta, o esperar a que vire a rojo o amarillo, que vale más pero ocupa la planta más tiempo.\n\nEl ciclo es largo y el almácigo lento: es de los primeros que se siembran en la temporada.",
@@ -494,6 +519,7 @@
   "Nabo Hakurei": {
    "familia": "Brasicáceas",
    "exigencia": "baja",
+   "helada": "tolera",
    "especie": "Brassica rapa subsp. rapa",
    "emoji": "🥬",
    "resumen": "Nabo japonés de raíz blanca, redonda y tierna, que se come crudo como una fruta y no necesita pelarse. Es bastante más rápido y más suave que el nabo común, y se cosecha chico: del tamaño de una pelota de golf a una de tenis.\n\nLa hoja también se vende y se come, así que rinde dos productos de la misma planta.",
@@ -513,6 +539,7 @@
   "Pak choi": {
    "familia": "Brasicáceas",
    "exigencia": "media",
+   "helada": "tolera",
    "especie": "Brassica rapa subsp. chinensis",
    "emoji": "🥬",
    "resumen": "Col china de penca gruesa y blanca que no arma cabeza: crece como un manojo de hojas erguidas. Es muy rápido —seis a ocho semanas— y se usa entero, hoja y penca. Buen cultivo de relleno entre dos generaciones largas.\n\nComo su pariente el hakusai, se espiga si agarra frío siendo planta chica.",
@@ -532,6 +559,7 @@
   "Pepinillo": {
    "familia": "Cucurbitáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Cucumis sativus",
    "emoji": "🥒",
    "resumen": "Pepino de variedad chica, para encurtir. Mismo cultivo y mismo manejo que el pepino, pero se cosecha muy chico —de 5 a 10 cm— y con mucha más frecuencia. Es un producto de valor agregado: casi todo va a frasco.\n\nCuanto más se cosecha, más produce; dejar frutos grandes corta la producción de golpe.",
@@ -552,6 +580,7 @@
   "Pepino": {
    "familia": "Cucurbitáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Cucumis sativus",
    "emoji": "🥒",
    "resumen": "De los más sensibles al frío y a la sed. En la Comarca va bajo cubierta y conducido en vertical, que ahorra espacio y mantiene el fruto limpio y derecho. Produce rápido y durante bastante tiempo si se lo cosecha seguido.\n\nEl amargor es señal de estrés: sed, calor fuerte o cambios bruscos de temperatura.",
@@ -572,6 +601,7 @@
   "Perejil": {
    "familia": "Apiáceas",
    "exigencia": "media",
+   "helada": "resiste",
    "especie": "Petroselinum crispum",
    "emoji": "🌿",
    "resumen": "Tarda mucho en nacer —dos a cuatro semanas— y después dura muchísimo: una plantación bien cuidada da cortes durante meses. Es de las hierbas que nunca faltan en el bolsón y de las que más veces se cosecha del mismo bancal.\n\nEs bienal: el segundo año florece y se termina. Conviene resembrar cada temporada.",
@@ -592,6 +622,7 @@
   "Puerro": {
    "familia": "Amarilidáceas",
    "exigencia": "alta",
+   "helada": "resiste",
    "especie": "Allium ampeloprasum var. porrum",
    "emoji": "🧅",
    "resumen": "De los cultivos más largos de la huerta: entre la siembra y la cosecha pueden pasar seis meses o más. A cambio, aguanta el invierno en el bancal sin deteriorarse, así que funciona como reserva viva: se cosecha cuando se necesita, no cuando está listo.\n\nEl blanco es la parte de valor, y se consigue enterrando: se planta en surco hondo o se va aporcando a medida que crece.",
@@ -612,6 +643,7 @@
   "Rabanito": {
    "familia": "Brasicáceas",
    "exigencia": "baja",
+   "helada": "tolera",
    "especie": "Raphanus sativus",
    "emoji": "🌶️",
    "resumen": "El cultivo más rápido de la huerta: de la semilla a la cosecha pasan entre 25 y 40 días según la época. Sirve para aprovechar un bancal que queda libre poco tiempo y para dar señal temprana de cómo está el suelo.\n\nNo admite atraso: pasado el punto se ahueca, se pone picante y se raja. La ventana de cosecha es de días, no de semanas.",
@@ -632,6 +664,7 @@
   "Remolacha": {
    "familia": "Amarantáceas",
    "exigencia": "media",
+   "helada": "tolera",
    "especie": "Beta vulgaris var. conditiva",
    "emoji": "🫒",
    "resumen": "Da dos productos: la raíz y la hoja, que se vende como acelga chica. Es rústica, tolera el frío y se guarda mucho tiempo, así que es de las que sostienen el bolsón fuera de temporada.\n\nLa semilla es en realidad un glomérulo con varias semillas juntas, así que nacen varias plantas del mismo punto: el raleo no es opcional.",
@@ -652,6 +685,7 @@
   "Repollo bco": {
    "familia": "Brasicáceas",
    "exigencia": "alta",
+   "helada": "resiste",
    "especie": "Brassica oleracea var. capitata",
    "emoji": "🥬",
    "resumen": "El más rústico de las coles y el que mejor se guarda: una cabeza bien formada aguanta semanas en fresco sin perder calidad, así que sirve para sostener la oferta cuando ya no hay hoja fresca. Aguanta heladas fuertes en el bancal.\n\nEs de ciclo largo y ocupa mucho espacio por planta, pero el rendimiento por bancal es alto porque cada unidad pesa.",
@@ -672,6 +706,7 @@
   "Repollo col": {
    "familia": "Brasicáceas",
    "exigencia": "alta",
+   "helada": "resiste",
    "especie": "Brassica oleracea var. capitata",
    "emoji": "🥬",
    "resumen": "Repollo colorado. Mismo cultivo y mismo manejo que el blanco, con hoja morada por antocianinas. Es algo más lento y un poco más chico, pero se guarda igual de bien y en el bolsón aporta color, que vende.\n\nEl color se intensifica con el frío, así que las cosechas de fin de temporada suelen ser las más vistosas.",
@@ -691,6 +726,7 @@
   "Rucula": {
    "familia": "Brasicáceas",
    "exigencia": "baja",
+   "helada": "tolera",
    "especie": "Eruca vesicaria",
    "emoji": "🌿",
    "resumen": "De ciclo cortísimo: en cinco o seis semanas está lista, y por eso permite tapar huecos en el bancal entre dos cultivos largos. El sabor picante se acentúa con el calor y con la falta de agua; en fresco es más suave y la hoja más tierna.\n\nSe puede cortar y dejar rebrotar dos o tres veces, aunque cada corte da hoja más chica y más picante que el anterior.",
@@ -710,6 +746,7 @@
   "Tomate": {
    "familia": "Solanáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Solanum lycopersicum",
    "emoji": "🍅",
    "resumen": "El cultivo de mayor valor y el que más trabajo lleva: almácigo largo, tutorado, desbrote semanal y cosecha escalonada durante meses. En la Comarca es casi siempre de invernadero, porque a campo el verano corto no alcanza para madurar bien.\n\nHay dos tipos de planta y cambian todo el manejo: las indeterminadas crecen sin parar y hay que conducirlas a uno o dos brazos; las determinadas se detienen solas y casi no se desbrotan.",
@@ -730,6 +767,7 @@
   "Zanahoria": {
    "familia": "Apiáceas",
    "exigencia": "media",
+   "helada": "resiste",
    "especie": "Daucus carota",
    "emoji": "🥕",
    "resumen": "De las más difíciles de arrancar y de las más agradecidas después: la semilla es chica, tarda en nacer y necesita humedad constante hasta la emergencia, que puede llevar dos o tres semanas. Pasado eso, es rústica y se guarda meses.\n\nEl suelo manda: en tierra compactada o con piedras salen bifurcadas y torcidas, y eso es invendible aunque el sabor sea el mismo.",
@@ -750,6 +788,7 @@
   "Zapallito": {
    "familia": "Cucurbitáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Cucurbita maxima var. zapallito",
    "emoji": "🥒",
    "resumen": "Zapallito de tronco, redondo y verde, que se cosecha inmaduro y tierno. A diferencia del zapallo de guarda, la planta es compacta y la cosecha es continua: hay que pasar cada dos o tres días.\n\nSi se deja pasar, el fruto se agranda, se llena de semilla y la planta corta la producción de los siguientes.",
@@ -770,6 +809,7 @@
   "Zapallo": {
    "familia": "Cucurbitáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Cucurbita maxima",
    "emoji": "🎃",
    "resumen": "Cultivo de guarda: ocupa mucho espacio y mucho tiempo, pero después se conserva meses en un lugar fresco y seco, así que es de los que sostienen la oferta en invierno. La planta se extiende por el suelo y tapa yuyos por sí sola.\n\nSe cosecha maduro, con el pedúnculo seco y la cáscara dura, y conviene curarlo al sol unos días antes de guardarlo.",
@@ -790,6 +830,7 @@
   "Zucchini": {
    "familia": "Cucurbitáceas",
    "exigencia": "alta",
+   "helada": "sensible",
    "especie": "Cucurbita pepo",
    "emoji": "🥒",
    "resumen": "Zapallito alargado, de planta erguida y muy productiva. Es de los cultivos de verano que más rinden por metro cuadrado, y también de los que más rápido se pasan: en dos días de calor un fruto perfecto se vuelve un garrote.\n\nLa flor también se vende y es un producto de alto valor, pero cada flor que se corta es un fruto menos.",

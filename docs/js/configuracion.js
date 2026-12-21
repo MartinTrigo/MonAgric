@@ -76,6 +76,8 @@ function prepararConfiguracion() {
                     tipo_riego: fSector.tipo_riego.value,
                     // Vacío = el largo de la chacra (ver largoDe en catalogo.js).
                     largo_m: fSector.largo_m ? (aNumero(fSector.largo_m.value) || "") : "" };
+    // Dónde crece (21/12): solo si el servicio lo guarda; si no, no se toca.
+    if (fSector.lugar) datos.lugar = fSector.lugar.value;
     let mensaje;
     if (editandoSector >= 0) {
       const antes = secs[editandoSector].sector;
@@ -102,12 +104,16 @@ function prepararConfiguracion() {
       fSector.bancales.value = s.bancales;
       fSector.tipo_riego.value = s.tipo_riego || tiposRiego()[0];
       if (fSector.largo_m) fSector.largo_m.value = s.largo_m || "";
+      if (fSector.lugar) fSector.lugar.value = s.lugar || "Campo";
       $("#titulo-sector").innerHTML = `<div class="editando">Editando <b>${esc(s.sector)}</b></div>`;
       $("#btn-sector").textContent = "Guardar cambios";
       $("#btn-cancelar-sector").hidden = false;
       fSector.scrollIntoView({ behavior: "smooth", block: "center" });
     };
   });
+
+  // ---- las heladas (21/12, en clima.js)
+  prepararHeladas();
 
   // ---- áreas propias de la chacra
   const fArea = $("#form-area");

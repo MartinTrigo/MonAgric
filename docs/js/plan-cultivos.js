@@ -620,6 +620,15 @@ function prepararGeneraciones() {
     const cosechaUlt = aCosecha ? sumarDias(campoUlt, aCosecha) : "";
 
     const c = cuentas();
+    // Las que irían al bancal con riesgo de helada (21/12, clima.js): un
+    // cultivo sensible, a campo, antes de la última o ya con la primera.
+    const conHelada = fs.map((fecha, i) => {
+      const campo = directa ? fecha : sumarDias(fecha,
+        diasBandejaDelCultivo(cultivo, existentes()) || diasAlmacigo(cultivo, fecha));
+      const texto = avisoDeHelada({ cultivo, sector: f.sector.value, campo, directa,
+        inicioCosecha: aCosecha ? sumarDias(campo, aCosecha) : "" });
+      return texto ? `G${desdeN + i} ${texto}` : "";
+    }).filter(Boolean);
     calculo.innerHTML = `<b>${fs.length} generación(es)</b> de ${esc(cultivo)},`
       + ` G${desdeN}${fs.length > 1 ? ` a G${desdeN + fs.length - 1}` : ""}`
       + (c.bancales ? ` · <b>${num(c.bancales, 1)} bancales</b> (${num(c.superficie)} m²)` : "")
@@ -629,7 +638,10 @@ function prepararGeneraciones() {
       + (c.plantas ? ` · ${num(c.plantas)} plantas` : "")
       + (ya.length ? `<br>Ya hay ${ya.length} de este cultivo en el plan: esto se suma.` : "")
       + (bancalM2() ? "" : "<br>Faltan las medidas del bancal, en Configuración: sin eso no hay m² ni kilos.")
-      + "</small>";
+      + "</small>"
+      + (conHelada.length ? `<div class="aviso-heladas"><b class="aviso-helada">❄ ${esc(cultivo)} no aguanta la helada.</b>
+          ${conHelada.map((t) => `<br>· ${esc(t)}`).join("")}
+          <br><small>Si va bajo cubierta, elegí ese sector (o marcalo como invernadero en Configuración).</small></div>` : "");
   };
 
   ["desde", "cuantas", "cada", "metodo", "camas", "lineas", "distancia", "rinde"]
@@ -637,6 +649,9 @@ function prepararGeneraciones() {
   f.addEventListener("change", () => { alElegirCultivo(); actualizar(); });
   actualizar();
   recalcularSerie = actualizar;
+  // El aviso de helada necesita las fichas (qué cultivo no la aguanta): si
+  // no estaban, se piden y la cuenta se rehace al llegar.
+  if (!FICHAS) traerFichasTexto().then(() => { if (recalcularSerie === actualizar) actualizar(); });
 
   f.onsubmit = (e) => {
     e.preventDefault();

@@ -435,6 +435,39 @@ mapa estaba bien porque Martín verificó cada generación; la hoja no.
 - Renombrar o partir un sector no corrige lo ya registrado: los trasplantes
   y el stock cargados antes siguen diciendo el sector viejo.
 
+## Las heladas de la chacra (21/12, v122)
+
+Idea de la configuración de Heirloom (análisis en
+`AMA\documentos\heirloom-configuracion-y-cultivos-2026-12-20.md`). Todo en
+`js/clima.js`.
+
+- **Cuatro fechas por chacra**, en Configuración → Heladas: la última de
+  primavera (fuerte y ligera) y la primera de otoño (ligera y fuerte).
+  Ligera = 0 °C o menos; fuerte = unos −2 °C. Valen el día y el mes: se
+  repiten cada año. Van en la hoja Config, **sección `clima`**
+  (`CLAVES_CLIMA` en Code.gs, lista fija: también `latitud` y `longitud`,
+  que la app todavía no usa, para no pedir otra Nueva versión el día del
+  pronóstico). El botón «Poner las de referencia de la Comarca» llena las
+  que Tica tenía en Heirloom (15/10, 10/11, 06/03, 10/04); **no se guardan
+  solas**: cada chacra las ajusta. La sugerencia de Heirloom con datos
+  históricos (un mes antes) es de grilla y subestima las heladas de valle.
+- **Dónde crece, por sector** (Valor 6 de la fila del sector): Campo,
+  Invernadero, Macrotúnel o Túnel bajo. Lo que no es Campo está bajo cubierta
+  y no avisa por helada (`bajoCubierta`).
+- **La franja de heladas** arriba del Plan estratégico (`periodosDeHelada`):
+  fuerte más oscura, ligera más clara.
+- **El aviso** (`avisoDeHelada`): un cultivo **sensible** que va al bancal (o
+  se siembra directo) dentro del período de helada ligera, o que empezaría a
+  cosecharse cuando ya volvió a helar. Solo lo que todavía no fue al campo.
+  En el gráfico es un ❄ junto al nombre; en Plan → Cultivos, un recuadro
+  debajo de la cuenta de la serie, por generación. Avisa, no prohíbe. El día
+  de la última helada ya cuenta como libre.
+- **Cuánto aguanta cada cultivo** está en `fichas.json`, campo `helada`:
+  sensible / tolera / resiste. Lo propuso Claude con el calendario del INTA:
+  **Martín lo revisa**. Solo «sensible» avisa. La ficha lo muestra.
+- Todo aparece solo si el servicio lo guarda (`cfg.guarda_clima`). Sin
+  fechas cargadas no hay franja ni aviso.
+
 ## El mapa: barra de herramientas e indicadores (18/12, v118)
 
 Ideas tomadas de Heirloom, pedidas por Martín.

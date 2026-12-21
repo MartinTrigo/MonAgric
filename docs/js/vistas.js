@@ -744,6 +744,8 @@ const plantillas = {
       </form>
     </div>
 
+    ${CFG?.guarda_clima ? tarjetaHeladas() : ""}
+
     <div class="tarjeta">
       <h2>Sectores <small>${secs.length}</small></h2>
       <p class="nota">Cada sector con cuántos bancales tiene. Es lo que aparece después
@@ -775,6 +777,11 @@ const plantillas = {
         <label>Largo de los bancales <small>(m · solo si es distinto del de la chacra${
           Number(CFG?.bancal?.largo_m) ? `: ${num(CFG.bancal.largo_m, 1)} m` : ""})</small></label>
         <input type="text" name="largo_m" inputmode="decimal" placeholder="Ej: 40 en el macrotúnel">` : ""}
+        ${CFG?.guarda_clima ? `
+        <label>Dónde crece <small>(bajo cubierta no se avisa por helada)</small></label>
+        <select name="lugar">
+          ${LUGARES_SECTOR.map((l) => `<option>${esc(l)}</option>`).join("")}
+        </select>` : ""}
         <button class="secundario" id="btn-sector">Agregar sector</button>
         <button type="button" class="secundario" id="btn-cancelar-sector" hidden>Cancelar</button>
       </form>
