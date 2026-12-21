@@ -53,13 +53,17 @@
     temporada: { nombre: "2026-27", inicio: "2026-07-01", fin: "2027-06-30" },
     bancal: { largo_m: 30, ancho_m: 0.8, pasillo_m: 0.5, n_bancales: 50 },
     sectores: [
-      { sector: "Invernadero", bancales: 10, tipo_riego: "Goteo", fila: 1, columna: 1, largo_m: 20 },
+      { sector: "Invernadero", bancales: 10, tipo_riego: "Goteo", fila: 1, columna: 1, largo_m: 20, lugar: "Invernadero" },
       { sector: "Huerta A", bancales: 20, tipo_riego: "Aspersión", fila: 1, columna: 9 },
       { sector: "Huerta B", bancales: 20, tipo_riego: "Goteo", fila: 7, columna: 1 },
     ],
     integrantes: ["Ana", "Juan", "Lucía", "Pedro"],
     areas: [{ nombre: "Plantinera", estado: "activo" }],
     plan: [],
+    // Las heladas de referencia y una ubicación de fantasía (21/12).
+    clima: { primavera_fuerte: "2026-11-01", primavera_ligera: "2026-11-24",
+             otono_ligera: "2027-03-23", otono_fuerte: "2027-04-25", latitud: "-42", longitud: "-71.5" },
+    guarda_clima: true,
     corregir: true, parcial: true, largo_por_sector: true, seguimiento: true, tablero: true, repeticion: true, cierres: true, lugar_real: true, lugar_verificado: true,
   };
 
@@ -117,6 +121,13 @@
   poner(LS.almacigos, almacigos);
   poner(LS.ultimos, ultimos);
   poner(LS.tareas, tareas);
+  // Un pronóstico inventado desde hoy, con una helada: así no se le pide nada
+  // a Open-Meteo (lo guardado es de esta ubicación y recién pedido).
+  poner(LS.pronostico, { v: 3, lat: -42, lon: -71.5, pedido: Date.now(), dias: [
+    [9, 21, 0, 10, 10, 1], [3.5, 18, 0, 5, 30, 2], [1.5, 16, 0, 5, 20, 0], [6, 14, 12, 90, 90, 63],
+    [7, 15, 4.5, 70, 80, 81], [8, 19, 0, 10, 60, 3], [10, 24, 0, 5, 10, 0],
+  ].map(([min, max, lluvia, prob, nubes, codigo], i) => ({
+    fecha: i ? sumarDias(hoy(), i) : hoy(), min, max, lluvia, prob, nubes, codigo })) });
 
   CFG = CFG_EJEMPLO;
   // El plan de cada cultivo sale de sumar sus generaciones, como en la app.

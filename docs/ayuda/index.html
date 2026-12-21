@@ -191,6 +191,14 @@
         <li><b>Sectores:</b> cada parte de la chacra con su cantidad de bancales y su riego.
           Si un sector tiene bancales de otro largo (un invernadero de 20 m en una chacra de
           30 m), se le pone su largo y las cuentas de ese sector usan ese.</li>
+        <li><b>Dónde crece cada sector:</b> campo, invernadero, macrotúnel o túnel bajo. Lo
+          que está bajo cubierta no avisa por helada.</li>
+        <li><b>Heladas:</b> la última helada de primavera y la primera de otoño, ligera
+          (0 °C) y fuerte (unos −2 °C). Valen el día y el mes: se repiten cada año. Si no
+          las tenés, «Poner las de referencia de la Comarca» llena las de la estación de El
+          Bolsón (24/11 y 23/3 las ligeras); ajustalas a tu lugar y tocá Guardar.</li>
+        <li><b>Dónde está la chacra:</b> latitud y longitud, para el pronóstico de Inicio.
+          «Usar la ubicación de este teléfono» las pone solas si estás en la chacra.</li>
         <li><b>Quiénes trabajan</b> y las <b>áreas propias</b> de la chacra (por ejemplo,
           Plantinera o Biofábrica), además de las seis áreas comunes.</li>
       </ul>
@@ -204,6 +212,9 @@
       <figure><img loading="lazy" src="img/15-config-sectores.jpg" width="480" height="738"
         alt="Lista de sectores con bancales, riego y largo propio">
         <figcaption>Sectores: el invernadero tiene bancales de 20 m.</figcaption></figure>
+      <figure><img loading="lazy" src="img/22-config-heladas.jpg" width="480" height="738"
+        alt="Las cuatro fechas de helada, los días sin heladas y la ubicación de la chacra">
+        <figcaption>Heladas y ubicación: 119 días sin heladas.</figcaption></figure>
     </div>
   </div>
 
@@ -212,18 +223,35 @@
     <div>
       <p>En <b>Plan → Cultivos</b> se decide todo lo de cada cultivo:</p>
       <ol>
-        <li><b>Elegí el cultivo.</b> Si no está, abajo dice «¿No está en la lista? Agregar un
-          cultivo»: se suma al catálogo común con sus días y su marco.</li>
+        <li><b>Elegí el cultivo.</b> Los de tu plan están como botones arriba del buscador:
+          un toque y listo. Los demás se buscan escribiendo. Si no está, abajo dice «¿No
+          está en la lista? Agregar un cultivo»: se suma al catálogo común con sus días y
+          su marco.</li>
         <li><b>Marco de plantación y rinde:</b> vienen del catálogo; si acá se hace distinto,
           se cambia y queda para esta chacra.</li>
         <li><b>Las generaciones:</b> cómo se siembra (almácigo o directa), la primera
-          siembra, cuántas generaciones, cada cuántos días, cuántos bancales cada una y en
-          qué sector.</li>
+          fecha, cuántas generaciones, cada cuántos días, cuántos bancales cada una y en
+          qué sector. En <b>«¿Qué fecha sabés?»</b> elegís si ponés cuándo sembrar o
+          <b>desde cuándo querés cosechar</b>: con la cosecha, la app calcula hacia atrás
+          cuándo hay que sembrar cada generación.</li>
+        <li><b>Bandeja:</b> de 72 o de 128 alvéolos, y cuánto de más sembrar por las que
+          fallan.</li>
       </ol>
-      <p>La app calcula sola la superficie, las plantas, los kilos esperados y cuándo se
-      cosecharía la última. No hay que cargar esos números aparte.</p>
+      <p>La app calcula sola la superficie, las plantas, los kilos esperados, los kilos por
+      planta, las bandejas de cada generación y cuándo se cosecharía la última. No hay que
+      cargar esos números aparte. Debajo de la cuenta se ve la serie dibujada (almácigo,
+      bancal y cosecha) sobre la franja de heladas, junto a las que ya hay de ese cultivo.</p>
+      <p>La cuenta avisa dos cosas, sin impedir guardar:</p>
+      <ul>
+        <li><b>«¿Está bien?»</b> si el rinde o las plantas por m² son más del doble o menos
+          de la mitad de lo del catálogo. Casi siempre es un número mal tipeado.</li>
+        <li><b>❄ «No aguanta la helada»</b> si un cultivo sensible (tomate, zapallo,
+          albahaca…) iría al bancal antes de la última helada o empezaría a cosecharse
+          cuando ya vuelve a helar. Elegí un sector bajo cubierta y el aviso desaparece.</li>
+      </ul>
       <p>Cada generación se puede editar con ✎: fechas (mientras no se sembró), bancales,
-      sector y variedad.</p>
+      sector y variedad. Con ✕ se saca del plan; si fue sin querer, tocá
+      <b>«Deshacer»</b> en el aviso de abajo durante los 5 segundos siguientes.</p>
       <div class="consejo"><b>¿Qué es una generación?</b>
       Cada tanda de un mismo cultivo: la lechuga que se siembra cada tres semanas son varias
       generaciones (G1, G2, G3…). El número es la llave que une el plan con lo que se
@@ -233,9 +261,32 @@
       <figure><img loading="lazy" src="img/17-cultivos-generaciones.jpg" width="480" height="738"
         alt="Cuatro generaciones de brócoli cada 21 días, con bancales y kilos calculados">
         <figcaption>Cuatro generaciones de brócoli: la app calcula bancales, plantas y kilos.</figcaption></figure>
+      <figure><img loading="lazy" src="img/23-cultivos-serie.jpg" width="480" height="738"
+        alt="Una serie de tomate planificada desde la cosecha, con bandejas, aviso de helada y la serie dibujada">
+        <figcaption>Tomate planificado desde la cosecha: bandejas, aviso de helada y la serie dibujada.</figcaption></figure>
       <figure><img loading="lazy" src="img/20-ficha-catalogo.jpg" width="480" height="787"
         alt="Ficha de la lechuga: lo que dice el catálogo y el plan de la chacra">
         <figcaption>La ficha de un cultivo: catálogo y plan.</figcaption></figure>
+    </div>
+  </div>
+
+  <h3>El catálogo de cultivos</h3>
+  <div class="paso">
+    <div>
+      <p><b>Plan → Catálogo</b> muestra todos los cultivos que conoce la app, para mirar y
+      elegir. Cada tarjeta dice cómo se siembra, los días a cosecha, el marco, el rinde,
+      cuánto aguanta la helada y cuánto exige del suelo.</p>
+      <ul>
+        <li>Se filtra por nombre, familia, almácigo o directa, helada, exigencia, y si está
+          o no en tu plan. Por ejemplo: «no aguanta la helada» y «fuera del plan».</li>
+        <li><b>Ficha</b> abre todo lo del cultivo. <b>Planificar</b> lleva a Plan →
+          Cultivos con ese cultivo ya elegido.</li>
+      </ul>
+    </div>
+    <div class="capturas">
+      <figure><img loading="lazy" src="img/24-catalogo.jpg" width="480" height="738"
+        alt="Catálogo de cultivos en tarjetas, con filtros">
+        <figcaption>El catálogo, con sus filtros.</figcaption></figure>
     </div>
   </div>
 
@@ -255,6 +306,9 @@
           vistazo cuánto se corrió.</li>
         <li>Lo ya hecho se ve firme; lo previsto, más claro.</li>
         <li>Tocá una barra para ver el detalle de la generación.</li>
+        <li><b>La franja «heladas»</b>, arriba, marca cuándo puede helar según las fechas
+          de Configuración: más oscura la fuerte, más clara la ligera. Un <b>❄</b> junto al
+          nombre avisa que esa generación no aguanta la helada y va al bancal con riesgo.</li>
       </ul>
     </div>
     <div class="capturas">
@@ -289,6 +343,11 @@
       <b>Cultivos → ✎</b>, que funciona en el teléfono.</p>
       <p>Desde el teléfono, <b>Plan → Resumen</b> tiene el plan de cada cultivo (kilos
       esperados y cosechados) y un croquis por sector con los bancales ocupados.</p>
+      <p>Ahí mismo, <b>«Semillas para lo que falta sembrar»</b> dice, por cultivo, cuántas
+      plantas, semillas y gramos hacen falta para las generaciones que todavía no se
+      sembraron (con un 20 % de más en almácigo y un 50 % en directa). Sirve para
+      comprar semilla. Los gramos son aproximados: las semillas por gramo cambian con la
+      variedad.</p>
     </div>
     <div class="capturas">
       <figure><img loading="lazy" src="img/12-plan-resumen.jpg" width="480" height="738"
@@ -297,6 +356,9 @@
       <figure><img loading="lazy" src="img/13-plan-sectores.jpg" width="480" height="738"
         alt="Croquis de los sectores con los bancales ocupados">
         <figcaption>Cómo quedó el campo, sector por sector.</figcaption></figure>
+      <figure><img loading="lazy" src="img/25-semillas.jpg" width="480" height="738"
+        alt="Tabla de semillas y gramos por cultivo para lo que falta sembrar">
+        <figcaption>Las semillas que hacen falta.</figcaption></figure>
     </div>
   </div>
 </section>
@@ -313,11 +375,22 @@
       <p>La temporada de un vistazo: superficie planificada, kilos esperados y cosechados.
       <b>Para hacer</b> dice cuántas siembras y trasplantes tocan según el plan; tocalo y
       vas directo a la lista.</p>
+      <p><b>El pronóstico de la semana</b> (con la ubicación cargada en Configuración):
+      mínima y máxima, el cielo, los milímetros y la probabilidad de lluvia de cada día,
+      y la lluvia de toda la semana. Si puede helar, el día se marca con ❄ y debajo dice
+      qué hay a campo que no lo aguanta, por ejemplo «Zapallito G1 está a campo».</p>
+      <div class="consejo"><b>En el valle hace más frío que lo que dice el pronóstico.</b>
+      El pronóstico es de una grilla de kilómetros; comparado con la estación de El Bolsón,
+      el valle está unos 4 °C más frío. Por eso la app avisa helada con 4 °C en el
+      pronóstico, y muestra la temperatura estimada en el valle.</div>
     </div>
     <div class="capturas">
       <figure><img loading="lazy" src="img/01-inicio.jpg" width="480" height="738"
         alt="Pantalla de inicio con la temporada y lo que hay para hacer">
         <figcaption>Inicio.</figcaption></figure>
+      <figure><img loading="lazy" src="img/26-pronostico.jpg" width="480" height="738"
+        alt="Pronóstico de siete días con lluvia, cielo y aviso de helada sobre lo plantado">
+        <figcaption>El pronóstico, con aviso de helada.</figcaption></figure>
     </div>
   </div>
 
@@ -556,6 +629,22 @@
   <details><summary>Un cultivo no está en la lista</summary>
     <p>En Plan → Cultivos, «¿No está en la lista? Agregar un cultivo». Se suma al catálogo
     común, para todas las chacras.</p></details>
+  <details><summary>No veo el pronóstico en Inicio</summary>
+    <p>Falta la ubicación de la chacra: cargala en Configuración → Heladas (latitud y
+    longitud, o «Usar la ubicación de este teléfono») y tocá Guardar. Sin señal se ve el
+    último pronóstico que bajó el teléfono.</p></details>
+  <details><summary>¿De dónde sale el pronóstico?</summary>
+    <p>De Open-Meteo, un servicio gratuito que junta los grandes modelos del mundo (el
+    europeo, el de Estados Unidos, el alemán…). Se pide de nuevo cada tres horas. Como el
+    modelo ve el terreno en cuadrados de kilómetros, en el valle puede helar más y llover
+    distinto que lo que dice. Si tenés termómetro de mínima o pluviómetro, compará: con
+    eso se ajusta el aviso.</p></details>
+  <details><summary>La app avisa helada en un cultivo que está en el invernadero</summary>
+    <p>Marcá ese sector como Invernadero, Macrotúnel o Túnel bajo en Configuración →
+    Sectores («Dónde crece»). Lo que está bajo cubierta no avisa.</p></details>
+  <details><summary>Saqué una generación del plan sin querer</summary>
+    <p>Tocá «Deshacer» en el aviso de abajo, durante los 5 segundos siguientes. Si ya
+    pasaron, cargala de nuevo en Plan → Cultivos.</p></details>
 </section>
 
 <!-- ================================================================== -->

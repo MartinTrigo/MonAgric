@@ -236,8 +236,9 @@ async function traerFichasTexto() {
     const r = await fetch("fichas.json");
     FICHAS = await r.json();
     // También los indicadores del mapa, que necesitan las familias (17/12),
-    // y el aviso de helada del gráfico (21/12): cualquier pantalla de Plan.
-    if (vistaActual === "plan") redibujarConDatos("plan");
+    // y el aviso de helada del gráfico (21/12): cualquier pantalla de Plan. Y
+    // el pronóstico de Inicio, que nombra lo que no aguanta la helada.
+    if (vistaActual === "plan" || vistaActual === "inicio") redibujarConDatos(vistaActual);
   } catch { /* sin señal la primera vez: se muestra el resto de la ficha */ }
   finally { bajandoFichas = false; }
 }
