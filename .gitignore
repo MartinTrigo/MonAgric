@@ -40,3 +40,5 @@ tools/token_proyeccion.txt
 # === Material de trabajo (no hace falta publicarlo) ===
 versiones/
 promps para claude.md
+# Los ids de las planillas, para pasarlos a las propiedades del script (21/12)
+tools/ids_planillas.gs.txt

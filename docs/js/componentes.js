@@ -442,26 +442,27 @@ const colorEtapa = (cultivo, etapa) => {
   return `hsl(${h} 52% 34%)`;           // cosecha, la más saturada y oscura
 };
 
-function tarjetaElegirChacra() {
-  return `<div class="tarjeta">
-    <h2>¿De qué chacra sos?</h2>
-    <p class="nota">Se elige una sola vez en este teléfono. Cada chacra guarda sus
-    datos en su propia planilla.</p>
-    <div class="chips" style="margin-top:12px">
-      ${CHACRAS.map((c) => `<button type="button" class="chip-chacra" data-chacra="${esc(c.codigo)}">
-        ${esc(c.nombre)}</button>`).join("")}
-    </div>
-  </div>`;
-}
-
+// Sin chacra o sin activar (v128): ya no se elige la chacra de una lista. El
+// código de invitación dice de qué chacra es la persona.
 function tarjetaCanje() {
   const ch = chacraActual();
   return `<div class="tarjeta">
     <h2>&#128273; Tu código de acceso</h2>
-    <p class="nota">Para cargar datos en <b>${esc(ch.nombre)}</b> hace falta el código
-    que te dieron. Se escribe una sola vez en este teléfono; después no te lo pide
-    más.</p>
-    <form id="form-canje">
+    <p class="nota">${ch
+      ? `Para cargar datos en <b>${esc(ch.nombre)}</b> hace falta el código que te
+         dieron (o el de otra chacra, si es esa).`
+      : `Escribí el código que te dieron: dice de qué chacra sos.`}
+    Se escribe una sola vez en este teléfono; después no te lo pide más.</p>
+    ${formCanje("Activar este teléfono")}
+    <p class="nota" style="margin-top:12px">¿No tenés código? Pedíselo a quien
+    administra la app en tu chacra.</p>
+  </div>`;
+}
+
+// El formulario del código, también en Ajustes para activar otra chacra. El
+// manejador está en render.js (#form-canje).
+function formCanje(boton) {
+  return `<form id="form-canje">
       <label>Código</label>
       <input type="text" name="codigo" autocomplete="off" autocapitalize="characters"
              spellcheck="false" placeholder="Ej: TICA-4F2K" required>
@@ -470,12 +471,8 @@ function tarjetaCanje() {
       <input type="text" name="persona" autocomplete="off" maxlength="40"
              placeholder="Ej: Luna">
 
-      <button class="principal">Activar este teléfono</button>
-    </form>
-    <p class="nota" style="margin-top:12px">¿No tenés código? Pedíselo a quien
-    administra la app. ¿Te equivocaste de chacra?
-    <a href="#" id="volver-a-chacra">Elegir otra</a>.</p>
-  </div>`;
+      <button class="principal" data-texto="${esc(boton)}">${esc(boton)}</button>
+    </form>`;
 }
 
 function tarjetaSinConfig() {

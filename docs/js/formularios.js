@@ -898,18 +898,8 @@ function prepararAjustes() {
   };
 
   $("#btn-guardar-ajustes").onclick = () => {
-    const nuevaChacra = $("#aj-chacra").value;
-    if (nuevaChacra && nuevaChacra !== chacraCodigo()) {
-      if (!confirmarCambioDeChacra(nuevaChacra)) return;
-      cambiarChacra(nuevaChacra);
-      CFG = null;
-      escribir(LS.config, null);
-      configConfirmada = false;
-      escribir(LS.configLeida, false);
-      escribir(LS.tareas, []);
-      resumen = null;
-      escribir(LS.resumen, null);
-    }
+    // La chacra ya no se cambia acá (v128): se activa otra con su código, en
+    // «Este teléfono».
     escribir(LS.nombre, $("#aj-nombre").value);
     const url = $("#aj-url").value.trim();
     if (!esScript(url)) {

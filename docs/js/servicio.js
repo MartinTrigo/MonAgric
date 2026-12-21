@@ -25,7 +25,7 @@ async function traerCatalogo(forzar = true) {
 function refrescarEstado() {
   const el = $("#estado-sync");
   const ch = chacraActual();
-  if (!ch) { el.textContent = "Elegí tu chacra para empezar"; return; }
+  if (!ch) { el.textContent = "Escribí tu código para empezar"; return; }
   if (!tieneAcceso()) { el.textContent = `${ch.nombre} · falta activar el teléfono`; return; }
   const t = CFG?.temporada?.nombre;
   const base = t ? `${ch.nombre} · ${t}` : ch.nombre;
@@ -473,6 +473,13 @@ async function traerConfig(forzar = true) {
       `${urlServicio()}?${conCredenciales("config=1")}`)).json();
     if (!d.ok || !d.config) return;
     avisarSiFaltanColumnas(d.config.esquema);
+    // El nombre de la chacra lo dice el servicio (v128): una chacra nueva no
+    // está escrita en la app.
+    if (d.config.chacra_datos?.codigo === chacraCodigo()) {
+      recordarChacra(d.config.chacra_datos);
+      delete d.config.chacra_datos;
+      refrescarEstado();
+    }
     // Tica: los nombres del equipo, de la planilla de horas (servicio nuevo).
     if (Array.isArray(d.config.nombres_horas) && d.config.nombres_horas.length) {
       escribir(LS.nombresPlanilla, d.config.nombres_horas);

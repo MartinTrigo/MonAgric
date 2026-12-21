@@ -9,36 +9,41 @@
 // tiene sus datos en su propio archivo, pero todos usan el mismo enlace y no
 // hay que publicar un servicio por chacra.
 //
-// PARA SUMAR UNA CHACRA (no hace falta tocar este codigo):
-//   1. Crear una planilla nueva en Drive, por ejemplo "AMA Producción · Chacra X".
-//   2. En el editor: Configuracion del proyecto (engranaje) → Propiedades del
-//      script → agregar/editar la propiedad CHACRAS con un JSON asi:
-//        {"tica":"1PrP0F…","vega":"1AbC…"}
-//      (la clave es el codigo corto de la chacra; el valor, el id de su planilla)
-//   3. Implementar → Administrar implementaciones → lapiz → Nueva version.
+// PARA SUMAR UNA CHACRA (21/12): un solo paso, sin tocar este codigo ni la app.
+//   python tools/alta_chacra.py vega "La Vega" Juan
+// Crea la planilla, la anota en la propiedad CHACRAS ({"codigo":"id"}), suma
+// la fila en la hoja "Chacras" de la planilla de accesos, pone a Juan de
+// administrador en Equipo y deja su invitacion en Invitaciones. Ver altaDeChacra.
 //
-// Si CHACRAS no esta definida, todo va a la planilla donde vive el script, que
-// es como funcionaba antes.
+// Un codigo de chacra que no esta en CHACRAS se rechaza. Solo Chacra Tica, que
+// es la planilla donde vive el script, no necesita figurar ahi. Antes un codigo
+// desconocido escribia en la planilla de Tica sin avisar.
 //
 // Como publicarlo: ver docs/README.md.
 // ==========================================================
 
+// Los ids de las planillas viven en las propiedades del script, no aca: el
+// repositorio es publico (21/12). Si falta alguno, ?ping lo dice en "faltan".
+var PROPIEDADES_ = PropertiesService.getScriptProperties().getProperties();
+var IDS_EN_PROPIEDADES = ["PLANILLA_HORAS_TICA", "PLANILLA_JUEGO_ID", "PLANILLA_SUGERENCIAS_ID",
+                          "PLANILLA_PANEL_ID", "PLANILLA_ACCESOS_ID"];
+
 // Las horas de Chacra Tica siguen yendo a la planilla del proyecto Bioma, donde
 // estan cargadas desde julio. Las demas chacras las guardan en su propia hoja.
-var PLANILLA_HORAS_TICA = "1tx8V0VLciiTLFvAmSViAR6KV9LL9hXzvX6-qy30Ubpg";
+var PLANILLA_HORAS_TICA = PROPIEDADES_.PLANILLA_HORAS_TICA || "";
 var CHACRA_CON_HORAS_APARTE = "tica";
 
 // Los puntajes del juego (Pac-Farm) van a su propia planilla, aparte de los
 // datos productivos: es un juego, no tiene por que mezclarse con la produccion.
 // Todas las chacras escriben ahi, cada fila dice de cual es, y el ranking de
 // cada chacra sale filtrando por esa columna.
-var PLANILLA_JUEGO_ID = "1FdOqQXgnHbNUOq8-v2vgBYqGIjhpxT-NLhNU1dWJOJU";
+var PLANILLA_JUEGO_ID = PROPIEDADES_.PLANILLA_JUEGO_ID || "";
 var JUEGO_ENCABEZADOS = ["Id", "Chacra", "Jugador", "Puntos", "Nivel", "Fecha",
                          "Cargado por", "Recibido"];
 
 // Lo que la gente propone mejorar de la app, de todas las chacras juntas: es
 // para leerlo y arreglar, no es un dato productivo.
-var PLANILLA_SUGERENCIAS_ID = "1h8_pLYZ3jkm_1qfT6c0_XBK-oPoOnwms3gb97zMLW0E";
+var PLANILLA_SUGERENCIAS_ID = PROPIEDADES_.PLANILLA_SUGERENCIAS_ID || "";
 var SUGERENCIAS_ENCABEZADOS = ["Id", "Chacra", "Quién", "Fecha", "Qué mejoraría",
                                "Cargado por", "Recibido"];
 
@@ -47,7 +52,7 @@ var SUGERENCIAS_ENCABEZADOS = ["Id", "Chacra", "Quién", "Fecha", "Qué mejorar�
 // detalle de las personas: quien trabajo cuantas horas es asunto de cada
 // chacra. Se comparte como lectores, para que nadie dependa de que otro le
 // pase los numeros.
-var PLANILLA_PANEL_ID = "1JMFhJIeTB9aPhTwQLqKolChh23WdMgaWEtqOz-yabx0";
+var PLANILLA_PANEL_ID = PROPIEDADES_.PLANILLA_PANEL_ID || "";
 
 // ==========================================================
 // ACCESOS
@@ -63,7 +68,7 @@ var PLANILLA_PANEL_ID = "1JMFhJIeTB9aPhTwQLqKolChh23WdMgaWEtqOz-yabx0";
 // De la credencial se guarda solo la huella (SHA-256): sirve para comprobarla
 // pero no permite reconstruirla.
 // ==========================================================
-var PLANILLA_ACCESOS_ID = "183J8UGFKGOOwZVWlA4qO_Mb7BMXS_i_435BR4hOBiYc";
+var PLANILLA_ACCESOS_ID = PROPIEDADES_.PLANILLA_ACCESOS_ID || "";
 
 var INVITACIONES_ENCABEZADOS = ["Código", "Chacra", "Para quién", "Estado", "Creada",
                                 "Usada el", "Dispositivo"];
@@ -296,9 +301,12 @@ function esAdmin(clave) {
 }
 
 // Canjea el codigo por una credencial. El codigo queda usado y no sirve mas.
-function canjearInvitacion(chacra, codigo, persona, dispositivo) {
+// porCodigo (21/12): la app nueva no elige la chacra de una lista, la chacra
+// es la que dice la invitacion. La app vieja manda la que se eligio y, si no
+// coincide, se rechaza como antes.
+function canjearInvitacion(chacra, codigo, persona, dispositivo, porCodigo) {
   codigo = String(codigo || "").trim().toUpperCase();
-  if (!codigo || !chacra) return rechazo("Falta el código o la chacra.");
+  if (!codigo || (!chacra && !porCodigo)) return rechazo("Falta el código o la chacra.");
   if (!dispositivo) return rechazo("Falta el identificador del teléfono.");
 
   var lock = LockService.getScriptLock();
@@ -312,8 +320,15 @@ function canjearInvitacion(chacra, codigo, persona, dispositivo) {
     for (var i = 0; i < filas.length; i++) {
       if (String(filas[i][0]).trim().toUpperCase() !== codigo) continue;
 
-      if (String(filas[i][1]).toLowerCase() !== String(chacra).toLowerCase()) {
+      var deLaInvitacion = String(filas[i][1] || "").trim().toLowerCase();
+      if (porCodigo) {
+        chacra = deLaInvitacion;
+      } else if (deLaInvitacion !== String(chacra).toLowerCase()) {
         return rechazo("Ese código es de otra chacra.");
+      }
+      if (!chacraExiste_(chacra)) {
+        return rechazo("La chacra de ese código («" + chacra + "») todavía no está dada de alta. " +
+                       "Avisale a quien te lo dio.");
       }
       if (String(filas[i][3]).toLowerCase() === "usado") {
         return rechazo("Ese código ya se usó en otro teléfono.");
@@ -343,7 +358,7 @@ function canjearInvitacion(chacra, codigo, persona, dispositivo) {
 
       var fila = i + 2;
       hoja.getRange(fila, 4, 1, 4).setValues([["Usado", filas[i][4], new Date(), dispositivo]]);
-      return { ok: true, credencial: credencial, persona: quien };
+      return { ok: true, credencial: credencial, persona: quien, chacra: datosDeChacra_(chacra) };
     }
     return rechazo("Ese código no existe.");
   } finally {
@@ -993,15 +1008,30 @@ function cambiarTarifaEnHoras_(nombre, nueva, desdeIso, quien) {
 
 // ---------- A que planilla escribe cada chacra ----------
 
-function planillaDe(chacra) {
-  var mapa = {};
-  try {
-    mapa = JSON.parse(PropertiesService.getScriptProperties().getProperty("CHACRAS") || "{}");
-  } catch (err) { mapa = {}; }
+// La chacra que vive en la planilla del script: es la unica que no necesita
+// figurar en la propiedad CHACRAS.
+var CHACRA_DE_ESTA_PLANILLA = "tica";
 
-  var id = mapa[String(chacra || "").toLowerCase()];
-  if (!id) return SpreadsheetApp.getActiveSpreadsheet();   // sin tabla: la de siempre
-  return SpreadsheetApp.openById(id);
+function mapaDeChacras_() {
+  try {
+    return JSON.parse(PropertiesService.getScriptProperties().getProperty("CHACRAS") || "{}");
+  } catch (err) { return {}; }
+}
+
+function chacraExiste_(chacra) {
+  var c = String(chacra || "").trim().toLowerCase();
+  return !!c && (c === CHACRA_DE_ESTA_PLANILLA || !!mapaDeChacras_()[c]);
+}
+
+// Un codigo que no esta en CHACRAS ya no cae en la planilla de Tica (21/12):
+// asi, una invitacion de una chacra sin registrar o un error de tipeo en una
+// herramienta (sembrar_config.py vgea) no escriben en la planilla equivocada.
+function planillaDe(chacra) {
+  var c = String(chacra || "").trim().toLowerCase();
+  var id = mapaDeChacras_()[c];
+  if (id) return SpreadsheetApp.openById(id);
+  if (c === CHACRA_DE_ESTA_PLANILLA) return SpreadsheetApp.getActiveSpreadsheet();
+  throw new Error(c ? "No existe la chacra «" + c + "»." : "Falta la chacra.");
 }
 
 function chacrasConocidas() {
@@ -1009,6 +1039,141 @@ function chacrasConocidas() {
     return Object.keys(JSON.parse(
       PropertiesService.getScriptProperties().getProperty("CHACRAS") || "{}"));
   } catch (err) { return []; }
+}
+
+// ---------- Las chacras: cuales hay y como se llaman (21/12) ----------
+//
+// La hoja "Chacras" de la planilla de accesos dice el nombre de cada chacra.
+// Antes la lista estaba escrita en la app (js/base.js) y sumar una chacra
+// obligaba a publicar la app. Ahora la app se entera por el servicio: al
+// canjear el codigo y con la configuracion. El id de cada planilla sigue en la
+// propiedad CHACRAS; la columna Planilla es solo el enlace, para abrirla a mano.
+var CHACRAS_ENCABEZADOS = ["Código", "Nombre", "Alta", "Administrador inicial", "Planilla"];
+
+// Con que se llena la hoja la primera vez: las seis que ya estaban.
+var NOMBRES_INICIALES = {
+  tica: "Chacra Tica", milpa: "La Milpa", focoverde: "Foco Verde",
+  huerma: "Huerma", huertota: "La Huertota", tierralinda: "Tierra Linda",
+};
+
+function hojaChacras_() {
+  var hoja = hojaAccesos("Chacras", CHACRAS_ENCABEZADOS);
+  if (hoja.getLastRow() < 2) {
+    var codigos = chacrasConocidas();
+    if (codigos.indexOf(CHACRA_DE_ESTA_PLANILLA) < 0) codigos.unshift(CHACRA_DE_ESTA_PLANILLA);
+    var filas = codigos.map(function (c) {
+      return [c, NOMBRES_INICIALES[c] || c, "", "", ""];
+    });
+    if (filas.length) hoja.getRange(2, 1, filas.length, CHACRAS_ENCABEZADOS.length).setValues(filas);
+  }
+  return hoja;
+}
+
+// { codigo: nombre }, recordado diez minutos.
+function nombresDeChacras_() {
+  var cache = CacheService.getScriptCache();
+  var guardado = cache.get("chacras_nombres");
+  if (guardado) { try { return JSON.parse(guardado); } catch (e) { /* se vuelve a leer */ } }
+  var nombres = {};
+  var hoja = hojaChacras_();
+  if (hoja.getLastRow() >= 2) {
+    hoja.getRange(2, 1, hoja.getLastRow() - 1, 2).getValues().forEach(function (f) {
+      var c = String(f[0] || "").trim().toLowerCase();
+      if (c) nombres[c] = String(f[1] || "").trim() || c;
+    });
+  }
+  cache.put("chacras_nombres", JSON.stringify(nombres), 600);
+  return nombres;
+}
+
+// Lo que el telefono necesita saber de su chacra.
+function datosDeChacra_(chacra) {
+  var c = String(chacra || "").trim().toLowerCase();
+  var nombre = c;
+  try { nombre = nombresDeChacras_()[c] || NOMBRES_INICIALES[c] || c; }
+  catch (e) { nombre = NOMBRES_INICIALES[c] || c; }
+  return { codigo: c, nombre: nombre, horasAparte: c === CHACRA_CON_HORAS_APARTE };
+}
+
+// Dar de alta una chacra en un solo paso (tools/alta_chacra.py, con la clave
+// de administracion). Con probar=1 revisa todo y no crea nada.
+//   1. crea la planilla "AMA Producción · <nombre>" en el Drive del script
+//   2. la anota en la propiedad CHACRAS (no hace falta Nueva version: las
+//      propiedades se leen en cada pedido)
+//   3. suma la fila en la hoja Chacras
+//   4. pone al administrador en Equipo
+//   5. deja su invitacion en Invitaciones y devuelve el codigo
+// Si algo falla a mitad de camino, la respuesta dice que pasos se hicieron.
+function altaDeChacra(p) {
+  var codigo = String(p.codigo || "").trim().toLowerCase();
+  var nombre = String(p.nombre || "").trim().replace(/\s+/g, " ");
+  var admin = String(p.admin || "").trim().replace(/\s+/g, " ");
+
+  if (!/^[a-z][a-z0-9]{2,14}$/.test(codigo)) {
+    return { ok: false, error: "El código de la chacra va en minúsculas, sin espacios ni tildes, " +
+             "de 3 a 15 letras o números (ej: vega, lavega2)." };
+  }
+  if (nombre.length < 2 || nombre.length > 40) return { ok: false, error: "Falta el nombre de la chacra (hasta 40 letras)." };
+  if (!admin || admin.length > 40) return { ok: false, error: "Falta el nombre del administrador (hasta 40 letras)." };
+  if (/^(trabajador|operador|encargado|integrante|persona|nombre|admin)\s*\d*$/i.test(admin)) {
+    return { ok: false, error: "Poné el nombre de la persona, no «" + admin + "»." };
+  }
+  if (chacraExiste_(codigo)) return { ok: false, error: "Ya hay una chacra con el código «" + codigo + "»." };
+
+  var nombres = nombresDeChacras_();
+  var avisos = [];
+  for (var c in nombres) {
+    if (claveNombre(nombres[c]) === claveNombre(nombre)) {
+      return { ok: false, error: "Ya hay una chacra que se llama «" + nombres[c] + "» (" + c + ")." };
+    }
+    if (c.slice(0, 5) === codigo.slice(0, 5)) {
+      avisos.push("Sus códigos de invitación empiezan igual que los de «" + nombres[c] +
+                  "» (" + codigo.toUpperCase().slice(0, 5) + "-). Funciona igual, pero se " +
+                  "pueden confundir al leerlos.");
+    }
+  }
+  var titulo = "AMA Producción · " + nombre;
+  if (p.probar === "1") {
+    return { ok: true, probar: true, codigo: codigo, nombre: nombre, admin: admin,
+             planilla: titulo, avisos: avisos };
+  }
+
+  var hecho = [];
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (chacraExiste_(codigo)) return { ok: false, error: "Ya hay una chacra con el código «" + codigo + "»." };
+
+    var libro = SpreadsheetApp.create(titulo);
+    hecho.push("planilla creada: " + libro.getUrl());
+
+    var props = PropertiesService.getScriptProperties();
+    var mapa = mapaDeChacras_();
+    mapa[codigo] = libro.getId();
+    props.setProperty("CHACRAS", JSON.stringify(mapa));
+    hecho.push("anotada en la propiedad CHACRAS");
+
+    hojaChacras_().appendRow([codigo, nombre, new Date(), admin, libro.getUrl()]);
+    CacheService.getScriptCache().remove("chacras_nombres");
+    hecho.push("fila en la hoja Chacras");
+
+    hojaAccesos("Equipo", EQUIPO_ENCABEZADOS)
+      .appendRow([admin, codigo, "Administrador", "SÍ", "", "", "SÍ", new Date(), "alta de la chacra"]);
+    olvidarEquipo_(codigo);
+    hecho.push(admin + " de administrador en Equipo");
+
+    var invitacion = codigo.toUpperCase().slice(0, 5) + "-" + alAzar(4);
+    hojaAccesos("Invitaciones", INVITACIONES_ENCABEZADOS)
+      .appendRow([invitacion, codigo, admin, "Libre", new Date(), "", ""]);
+    hecho.push("invitación " + invitacion);
+
+    return { ok: true, codigo: codigo, nombre: nombre, admin: admin, invitacion: invitacion,
+             planilla: libro.getUrl(), avisos: avisos, hecho: hecho };
+  } catch (err) {
+    return { ok: false, error: "Se cortó el alta: " + err, hecho: hecho };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // ---------- Entradas del servicio ----------
@@ -1028,13 +1193,16 @@ function atender(p) {
 
   // Canjear el codigo de invitacion por la credencial de este telefono.
   if (p.canjear) {
-    return respuesta(canjearInvitacion(chacra, p.canjear, p.persona || "", p.dispositivo || ""));
+    return respuesta(canjearInvitacion(chacra, p.canjear, p.persona || "", p.dispositivo || "",
+                                       p.porcodigo === "1"));
   }
 
   // El panel y exportar son cosa de la administracion: van con la clave de
   // admin, que solo esta en las herramientas de escritorio de Martin.
-  if (p.panel || p.exportar || p.diagfechas || p.lugares || p.lugaresverificados) {
+  if (p.panel || p.exportar || p.diagfechas || p.lugares || p.lugaresverificados || p.altachacra) {
     if (!esAdmin(p.clave)) return respuesta(rechazo("Esto es solo para la administración."));
+    // Sumar una chacra en un solo paso (tools/alta_chacra.py, 21/12).
+    if (p.altachacra) return respuesta(altaDeChacra(p));
     // Corregir los lugares registrados despues de partir o renombrar sectores
     // (tools/corregir_sectores.py). Sin aplicar=1 solo dice que cambiaria.
     if (p.lugares) return respuesta(corregirLugares(chacra, JSON.parse(p.lugares), p.aplicar === "1"));
@@ -1147,6 +1315,9 @@ function atender(p) {
 
     if (p.config) {
       var cfg = leerConfig(chacra);
+      // Nombre de la chacra y si manda las horas aparte (21/12): la app ya no
+      // tiene la lista escrita, se entera por aca.
+      cfg.chacra_datos = datosDeChacra_(chacra);
       // Le avisa a la app si esta chacra tiene cuentas de sueldos. Las que no,
       // ni siquiera ven la seccion.
       cfg.cuentas = !!urlCuentasDe(chacra);
@@ -1246,8 +1417,9 @@ function atender(p) {
   }
 
   // Sin credencial solo se sabe que el servicio existe.
+  var faltan = IDS_EN_PROPIEDADES.filter(function (k) { return !PROPIEDADES_[k]; });
   return respuesta({ ok: true, servicio: "AMA Producción", chacras: chacrasConocidas(),
-                     hora: new Date().toISOString() });
+                     alta_chacras: true, faltan: faltan, hora: new Date().toISOString() });
 }
 
 function rechazo(motivo) {

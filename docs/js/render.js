@@ -358,29 +358,18 @@ function prepararComunes() {
     });
   });
 
-  document.querySelectorAll(".chip-chacra").forEach((b) => {
-    b.onclick = async () => {
-      if (!confirmarCambioDeChacra(b.dataset.chacra)) return;
-      cambiarChacra(b.dataset.chacra);
-      CFG = null;
-      escribir(LS.config, null);
-      configConfirmada = false;
-      escribir(LS.configLeida, false);
-      refrescarEstado();
-
-      // Primero se busca lo que la chacra ya tenga cargado. Recién después se
-      // decide qué mostrar: si ya está configurada, el inicio; si no, Config.
-      // Cada chacra tiene su propio acceso: al cambiar, hay que canjear de nuevo.
-      escribir(LS.credencial, "");
-      render("inicio");     // muestra la pantalla del código
-    };
-  });
   const irConfig = $("#btn-ir-config");
   if (irConfig) irConfig.onclick = () => render("configuracion");
 
   // ---- canje del código de invitación
+  // El código dice de qué chacra es (v128): si es de otra que la de este
+  // teléfono, se cambia de chacra al activarlo. Sirve también desde Ajustes
+  // para sumar otra chacra: la credencial vieja se reemplaza recién cuando la
+  // nueva funcionó.
   const fc = $("#form-canje");
   if (fc) {
+    const boton = fc.querySelector("button");
+    const textoBoton = boton.dataset.texto || "Activar este teléfono";
     fc.onsubmit = async (e) => {
       e.preventDefault();
       const codigo = fc.codigo.value.trim().toUpperCase();
@@ -389,7 +378,13 @@ function prepararComunes() {
       if (!codigo) return aviso("Escribí el código.", true);
       if (!navigator.onLine) return aviso("Para activar el teléfono hace falta señal.", true);
 
-      const boton = fc.querySelector("button");
+      // Lo sin enviar de esta chacra no se pierde, pero que se sepa antes de
+      // gastar el código. La chacra del código se adivina por cómo empieza.
+      const actual = chacraCodigo();
+      const prefijoActual = actual.toUpperCase().slice(0, 5);
+      const pareceOtra = actual && codigo.split("-")[0] !== prefijoActual;
+      if (pareceOtra && !confirmarCambioDeChacra(chacraDeCodigo(codigo) || "otra")) return;
+
       boton.disabled = true;
       boton.textContent = "Activando…";
       try {
@@ -397,33 +392,33 @@ function prepararComunes() {
         if (!d.ok) {
           aviso(d.error || "No se pudo activar.", true);
           boton.disabled = false;
-          boton.textContent = "Activar este teléfono";
+          boton.textContent = textoBoton;
           return;
+        }
+        const nueva = d.chacraDatos.codigo;
+        if (nueva !== actual) {
+          cambiarChacra(nueva);
+          CFG = null;
+          escribir(LS.config, null);
+          escribir(LS.tareas, []);
+          resumen = null;
+          escribir(LS.resumen, null);
         }
         // El nombre que guardó el servicio, que puede no ser el escrito.
         const quien = d.persona || persona;
         escribir(LS.nombre, quien);
-        aviso(`¡Listo, ${quien}! Este teléfono ya puede cargar ✓`);
+        aviso(`¡Listo, ${quien}! Este teléfono ya puede cargar en ${d.chacraDatos.nombre} ✓`);
         configConfirmada = false;
         escribir(LS.configLeida, false);
+        refrescarEstado();
         await traerConfig();
         render(hayConfig() ? "inicio" : "configuracion");
         sincronizar();
       } catch {
         aviso("No se pudo conectar. Revisá la señal.", true);
         boton.disabled = false;
-        boton.textContent = "Activar este teléfono";
+        boton.textContent = textoBoton;
       }
-    };
-  }
-
-  const otraChacra = $("#volver-a-chacra");
-  if (otraChacra) {
-    otraChacra.onclick = (e) => {
-      e.preventDefault();
-      if (!confirmarCambioDeChacra("")) return;
-      cambiarChacra("");
-      render("inicio");
     };
   }
 }

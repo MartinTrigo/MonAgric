@@ -27,12 +27,17 @@
 "use strict";
 
 // Cada chacra escribe en su propia planilla; el servicio las reparte según el
-// código. Para sumar una: crear su planilla, agregarla acá y cargar su id en la
-// propiedad CHACRAS del Apps Script (ver docs/README.md).
+// código. Desde el 21/12 (v128) una chacra nueva se suma con
+// tools/alta_chacra.py, sin tocar la app: el teléfono sabe de qué chacra es por
+// el código de invitación, y el nombre se lo dice el servicio (ver
+// chacrasConocidas).
 // Se muestra en Ajustes: sirve para saber por telefono si alguien quedo con
 // una copia vieja, que es dificil de adivinar de otro modo.
-const VERSION_APP = "versión 127 · 21/12/2026";
+const VERSION_APP = "versión 128 · 21/12/2026";
 
+// Las seis de antes, de respaldo: los teléfonos ya activados las encuentran
+// acá hasta que el servicio les mande el nombre. Una chacra nueva NO se agrega
+// acá: llega del servicio y queda en monagric_chacras.
 const CHACRAS = [
   { codigo: "tica", nombre: "Chacra Tica", horasAparte: true },
   { codigo: "milpa", nombre: "La Milpa" },
@@ -90,6 +95,7 @@ const LS = {
   productos: "monagric_productos",           // lo que se vende, sin precios (ver stock.js)
   seguimiento: "monagric_seguimiento",       // los hechos de la temporada, para el tablero (tablero.js)
   pesosCosecha: "monagric_pesos_cosecha",
+  chacras: "monagric_chacras",               // las chacras que conoce este teléfono, con su nombre (v128)
   pronostico: "monagric_pronostico",          // los 7 días de Open-Meteo, con su ubicación (clima.js)    // último formato y peso de atado por cultivo (componentes.js)
 };
 
@@ -304,16 +310,58 @@ const conCredenciales = (params) =>
   `&credencial=${encodeURIComponent(credencial())}` +
   `&dispositivo=${encodeURIComponent(dispositivo())}`;
 
+// La chacra sale del código (v128): el servicio dice de cuál es la invitación
+// y devuelve su nombre. Viaja igual una pista (la chacra que empieza como el
+// código, o la de este teléfono) por si el servicio todavía es el viejo, que
+// pide la chacra. Devuelve en chacraDatos la chacra en la que quedó activado.
 async function canjearCodigo(codigo, persona) {
-  const url = `${urlServicio()}?canjear=${encodeURIComponent(codigo)}` +
-    `&chacra=${encodeURIComponent(chacraCodigo())}` +
+  const pista = chacraDeCodigo(codigo) || chacraCodigo();
+  const url = `${urlServicio()}?canjear=${encodeURIComponent(codigo)}&porcodigo=1` +
+    `&chacra=${encodeURIComponent(pista)}` +
     `&persona=${encodeURIComponent(persona || "")}` +
     `&dispositivo=${encodeURIComponent(dispositivo())}`;
   const d = await (await fetch(url)).json();
-  if (d.ok && d.credencial) escribir(LS.credencial, d.credencial);
+  if (d.ok && d.credencial) {
+    d.chacraDatos = d.chacra?.codigo ? d.chacra : chacraPorCodigo(pista);
+    recordarChacra(d.chacraDatos);
+    escribir(LS.credencial, d.credencial);
+  }
   return d;
 }
-const chacraActual = () => CHACRAS.find((c) => c.codigo === chacraCodigo()) || null;
+
+// Las chacras que este teléfono conoce: las que le contó el servicio y, de
+// respaldo, las seis de CHACRAS. Lo del servicio gana.
+function chacrasConocidas() {
+  const guardadas = leer(LS.chacras, []);
+  const lista = Array.isArray(guardadas) ? guardadas.filter((c) => c && c.codigo) : [];
+  CHACRAS.forEach((c) => { if (!lista.some((g) => g.codigo === c.codigo)) lista.push(c); });
+  return lista;
+}
+
+function recordarChacra(datos) {
+  if (!datos?.codigo) return;
+  const guardadas = leer(LS.chacras, []);
+  const lista = (Array.isArray(guardadas) ? guardadas : []).filter((c) => c?.codigo !== datos.codigo);
+  lista.push({ codigo: datos.codigo, nombre: datos.nombre || datos.codigo,
+               horasAparte: !!datos.horasAparte });
+  escribir(LS.chacras, lista);
+}
+
+// Siempre devuelve algo: una chacra que el teléfono todavía no conoce se
+// muestra con su código hasta que llegue el nombre.
+const chacraPorCodigo = (codigo) =>
+  chacrasConocidas().find((c) => c.codigo === codigo) || { codigo, nombre: codigo };
+
+// TICA-4F2K → tica. Solo si una única chacra conocida empieza así: la usa la
+// pista del canje y el aviso de registros sin enviar.
+function chacraDeCodigo(codigo) {
+  const prefijo = String(codigo || "").split("-")[0].trim().toUpperCase();
+  if (!prefijo) return "";
+  const de = chacrasConocidas().filter((c) => c.codigo.toUpperCase().slice(0, 5) === prefijo);
+  return de.length === 1 ? de[0].codigo : "";
+}
+
+const chacraActual = () => (chacraCodigo() ? chacraPorCodigo(chacraCodigo()) : null);
 // Solo Chacra Tica tiene sus horas en la planilla del proyecto Bioma, donde
 // está el historial desde julio. Viajan con todo lo demás al servicio de AMA,
 // que las escribe ahí. Las demás chacras las guardan en su propia hoja Horas.

@@ -665,6 +665,25 @@ Ideas tomadas de Heirloom, pedidas por Martín.
 
 Cinco de las seis chacras no tienen nada que ver con la economía de Bioma.
 
+- **Sumar una chacra es un comando** (21/12, v128): `python tools/alta_chacra.py
+  vega "La Vega" Juan` (`altaDeChacra` en Code.gs, con la clave de admin;
+  `--probar` no crea nada). Crea la planilla, la anota en la propiedad
+  `CHACRAS`, suma la fila en la hoja **Chacras** de Accesos (código y nombre:
+  de ahí sale el nombre que ve la app), pone al administrador en Equipo y deja
+  su invitación. Ni Nueva versión ni publicar la app.
+- **La app no tiene la lista de chacras.** `CHACRAS` en `base.js` quedó como
+  respaldo de las seis viejas; lo que dice el servicio (canje y
+  `cfg.chacra_datos`) se guarda en `monagric_chacras` y gana
+  (`chacrasConocidas`, `chacraPorCodigo`). Una chacra nueva no se agrega ahí.
+- **Un código de chacra desconocido se rechaza** (`planillaDe` tira error;
+  solo `tica`, la planilla donde vive el script, no necesita estar en
+  `CHACRAS`). Antes caía en la planilla de Tica sin avisar, y
+  `sembrar_config.py` con un error de tipeo pisaba la Config de Tica. El
+  canje también rechaza invitaciones de una chacra sin alta.
+- **Los ids de las planillas viven en las propiedades del script**
+  (`IDS_EN_PROPIEDADES`), no en `Code.gs`: el repositorio es público. `?ping`
+  devuelve `faltan` con los que no están cargados. Siguen en el historial de
+  git anterior al 21/12.
 - Las direcciones de los endpoints viven en propiedades **con el código de
   chacra adelante**: `CUENTAS_URLS`, `ECONOMIA_URLS`. Si una chacra no figura,
   el servicio le responde que no tiene cuentas y **la pestaña ni se le
@@ -787,8 +806,16 @@ formulario actual no puede producirlas.
 ## Acceso: cómo sabe quién es cada teléfono
 
 - Cada persona canjea **una vez** un código de invitación y su teléfono guarda
-  una credencial. Los códigos se generan con `tools/crear_invitaciones.py` y se
-  **pegan a mano** en la hoja Invitaciones: el script solo los imprime.
+  una credencial. Los códigos los genera el administrador de la chacra desde
+  Equipo, o `tools/crear_invitaciones.py` (que solo los imprime: se pegan a
+  mano en la hoja Invitaciones).
+- **La chacra sale del código** (v128, 21/12): la app ya no la pide de una
+  lista. Canje con `porcodigo=1`: el servicio usa la chacra de la fila de
+  Invitaciones y devuelve `chacra: {codigo, nombre, horasAparte}`. Viaja igual
+  una pista (`chacraDeCodigo`: la única chacra conocida que empieza como el
+  código) para un servicio viejo, que la exige. Otra chacra se activa desde
+  Ajustes → Este teléfono → «Cargar en otra chacra», con un código de allá:
+  la credencial vieja se reemplaza solo si la nueva funcionó.
 - El servicio sabe de quién es cada teléfono por la credencial, no por el
   nombre que alguien elige en una lista. **Eso es lo que permite el filtro de
   privacidad de las cuentas**, que el endpoint de Bioma no puede hacer.

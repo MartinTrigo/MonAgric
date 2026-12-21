@@ -1325,18 +1325,6 @@ form.alta {
   padding-top: 12px;
   border-top: 1px dashed var(--sage-light);
 }
-.chip-chacra {
-  border: 1.5px solid var(--sage);
-  background: var(--blanco);
-  color: var(--sage-dark);
-  border-radius: 22px;
-  padding: 11px 20px;
-  font-family: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.chip-chacra:active { background: var(--sage-suave); }
 
 /* ---- buscador de listas largas (cultivos) ---- */
 .buscador { position: relative; }

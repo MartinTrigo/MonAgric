@@ -126,12 +126,18 @@ corregir desde el teléfono cuando haga falta.
 
 ### Sumar una chacra
 
-1. Crear una planilla nueva en Drive, por ejemplo *MonAgric · Chacra X*.
-2. En el editor de Apps Script: **Configuración del proyecto → Propiedades del
-   script**, y en la propiedad `CHACRAS` agregar el código y el id de la
-   planilla: `{"tica":"1PrP0F…","chacrax":"1AbC…"}`
-3. **Implementar → Administrar implementaciones → lápiz → Nueva versión.**
-4. Agregar la chacra a la lista `CHACRAS` al principio de `js/base.js` y publicar.
+Un solo comando (desde la v128, 21/12):
+
+```
+python tools/alta_chacra.py vega "La Vega" Juan
+```
+
+Crea la planilla, la anota en la propiedad `CHACRAS` del script, suma la fila
+en la hoja **Chacras** de la planilla de accesos, pone a Juan de administrador
+en **Equipo** y deja su invitación. No hace falta tocar la app ni hacer Nueva
+versión: el teléfono sabe de qué chacra es por el código de invitación, y el
+nombre se lo dice el servicio. Un código de chacra que no está dado de alta se
+rechaza.
 
 Para arrancar con una configuración ya cargada en vez de tipearla:
 

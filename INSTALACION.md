@@ -7,79 +7,45 @@ en orden, sin nada supuesto.
 
 ## Antes de la reunión (una sola vez por chacra)
 
-### 1. Crear la planilla de la chacra
+### 1. Dar de alta la chacra (un solo comando, desde la v128)
 
-En Drive, dentro de **Mi unidad > MonAgric — Datos**, creá una planilla nueva:
-*MonAgric · Nombre de la chacra 2026-27*. Dejala vacía: las hojas se crean
-solas.
-
-Copiá su identificador de la barra de direcciones. Es la parte larga entre
-`/d/` y `/edit`:
+Desde la carpeta `produccion`:
 
 ```
-https://docs.google.com/spreadsheets/d/ESTO_ES_EL_ID/edit
+python tools/alta_chacra.py vega "La Vega" Juan
 ```
 
-### 2. Darle de alta en el servicio
+- `vega` es el **código** de la chacra: minúsculas, sin espacios ni tildes. No
+  se cambia nunca.
+- `"La Vega"` es el nombre que se ve en la app.
+- `Juan` es quien la va a administrar.
 
-Abrí **MonAgric Datos 2026-27** → *Extensiones → Apps Script* → engranaje
-**Configuración del proyecto** → **Propiedades del script**.
+Primero revisa todo sin crear nada y te pregunta. Si decís que sí, el servicio
+crea la planilla *AMA Producción · La Vega*, la anota en la propiedad
+`CHACRAS`, suma la fila en la hoja **Chacras** de *Accesos*, pone a Juan de
+administrador en **Equipo** y deja su invitación en **Invitaciones**. Al
+final te muestra el código de Juan.
 
-Editá la propiedad `CHACRAS` y agregá la chacra nueva al final, antes de la
-llave que cierra:
+No hace falta tocar el Apps Script, ni la app, ni hacer Nueva versión.
 
-```
-{"tica":"1PrP0F…","milpa":"1Kwow8…","chacranueva":"EL_ID_QUE_COPIASTE"}
-```
+> La planilla nueva queda en la raíz de tu Drive. Si querés, movela a
+> **Mi unidad > MonAgric — Datos**: moverla no la rompe.
 
-Cuidado con dos cosas que ya dieron problemas: que no quede **ningún espacio**
-dentro de las comillas, y que no falte ninguna coma. Un id con un espacio
-invisible no da error: hace que el servicio se cuelgue.
+Con `--probar` al final solo revisa, sin crear nada.
 
-### 3. Sumarla a la app
+### 2. Los códigos del resto del equipo
 
-> **Esto es trabajo de programación: lo más simple es pedirlo.** Pasá el nombre
-> de la chacra y el id de su planilla, y queda hecho y publicado. Chacra Tica,
-> La Milpa y Foco Verde ya están cargadas.
-
-Si querés hacerlo vos, es en `C:\MARTO\INFORMATICA\AMA\produccion\docs\js\base.js`, arriba
-de todo:
-
-```js
-const CHACRAS = [
-  { codigo: "tica", nombre: "Chacra Tica", horasAparte: true },
-  { codigo: "chacranueva", nombre: "Nombre lindo de la chacra" },
-];
-```
-
-El `codigo` tiene que ser **idéntico** al que pusiste en la propiedad `CHACRAS`
-del script.
-
-**Editar el archivo no alcanza.** La app que usan los productores no se sirve
-desde tu computadora sino desde GitHub, así que el cambio hay que subirlo:
+Lo más simple: que **Juan** los genere desde la app, en Configuración →
+Equipo (alta y código). Si preferís hacerlo vos:
 
 ```
-git add -A
-git commit -m "Suma la chacra tal"
-git push
+python tools/crear_invitaciones.py vega Ana Pedro Sofia
 ```
 
-Un par de minutos después aparece en los teléfonos. Si no se sube, vos ves la
-chacra nueva al abrir el archivo, pero ellos no.
-
-### 4. Generar los códigos de invitación
-
-Uno por persona. Desde la carpeta del proyecto:
-
-```
-python tools/crear_invitaciones.py chacranueva Ana Pedro Sofia
-```
-
-Copiá las filas que imprime y pegalas en la hoja **Invitaciones** de
-*MonAgric · Accesos (privado)*, debajo de las que ya están.
-
-> La hoja tiene que llamarse exactamente **Invitaciones**. Si el script no la
-> encuentra, crea una vacía al lado y ningún código funciona.
+y pegá las filas que imprime en la hoja **Invitaciones** de
+*MonAgric · Accesos (privado)*. Antes, cada persona tiene que estar en la hoja
+**Equipo** con esa chacra: si la chacra ya tiene equipo, un código de alguien
+que no figura ahí no se puede usar.
 
 ---
 
@@ -104,15 +70,12 @@ inicio*.
 Hacelo **antes** de activar el teléfono: así queda como una app y no como una
 pestaña perdida.
 
-### 3. Elegir la chacra
+### 3. Activar el teléfono con su código
 
-Aparece la pregunta apenas abre. Se toca una vez y no vuelve a preguntar.
-
-> Si se equivocan de chacra: en la pantalla del código hay un *"Elegir otra"*.
-
-### 4. Activar el teléfono con su código
-
-Le pide el **código** y **su nombre**. Dictale su código de la planilla.
+Apenas abre, le pide el **código** y **su nombre**. Dictale su código de la
+planilla. Desde la v128 no se elige la chacra de una lista: **el código dice de
+qué chacra es** (TICA-…, MILPA-…). Quien trabaja en dos chacras activa la otra
+desde Ajustes → Este teléfono → «Cargar en otra chacra», con un código de allá.
 
 Al aceptar, ese teléfono recibe su credencial y queda activado para siempre. En
 la planilla de accesos vas a ver que el código pasó a **Usado** y que apareció
@@ -120,7 +83,7 @@ una fila nueva en **Dispositivos**.
 
 **Hace falta señal para este paso.** Es el único momento que la necesita.
 
-### 5. Mostrarle qué puede hacer
+### 4. Mostrarle qué puede hacer
 
 Un recorrido de dos minutos por las pestañas de abajo:
 
@@ -139,7 +102,7 @@ Dos cosas que conviene decir siempre:
 
 > **Si algo se cargó mal, avisá.** Se corrige.
 
-### 6. Contarle qué pasa con sus datos
+### 5. Contarle qué pasa con sus datos
 
 Es el momento de decirlo, no después:
 
@@ -152,7 +115,7 @@ Es el momento de decirlo, no después:
 Mostrales el panel **antes** de que carguen nada. Es la diferencia entre "me
 miran" y "nos miramos".
 
-### 7. Que cargue algo ahí mismo
+### 6. Que cargue algo ahí mismo
 
 Que registre sus horas de ese día, o una tarea. Sirve para dos cosas: se lleva
 la sensación de que funciona, y vos confirmás que el circuito cierra.

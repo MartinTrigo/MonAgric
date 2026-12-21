@@ -12,8 +12,7 @@
 const plantillas = {
 
   inicio() {
-    if (!chacraActual()) return tarjetaElegirChacra();
-    if (!tieneAcceso()) return tarjetaCanje();
+    if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
     if (!hayConfig()) return tarjetaSinConfig();
     const t = CFG.temporada || {};
     const plan = CFG.plan || [];
@@ -80,8 +79,7 @@ const plantillas = {
   },
 
   siembras() {
-    if (!chacraActual()) return tarjetaElegirChacra();
-    if (!tieneAcceso()) return tarjetaCanje();
+    if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
     if (!hayConfig()) return tarjetaSinConfig();
     const yo = leer(LS.nombre, "");
     return `
@@ -164,8 +162,7 @@ const plantillas = {
   // del bancal. Por eso lo primero que se elige es cuál almácigo se está
   // sacando de la bandeja.
   trasplantes() {
-    if (!chacraActual()) return tarjetaElegirChacra();
-    if (!tieneAcceso()) return tarjetaCanje();
+    if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
     if (!hayConfig()) return tarjetaSinConfig();
     const yo = leer(LS.nombre, "");
     const pend = almacigosPendientes();
@@ -275,8 +272,7 @@ const plantillas = {
   // lo decide el servicio a partir de la credencial del teléfono, no de un
   // nombre elegido en una lista.
   cuentas() {
-    if (!chacraActual()) return tarjetaElegirChacra();
-    if (!tieneAcceso()) return tarjetaCanje();
+    if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
 
     const d = leer(LS.cuentas, null);
     const error = leer(LS.cuentasError, "");
@@ -342,8 +338,7 @@ const plantillas = {
   },
 
   horas() {
-    if (!chacraActual()) return tarjetaElegirChacra();
-    if (!tieneAcceso()) return tarjetaCanje();
+    if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
     const yo = leer(LS.nombre, "");
     return `
     <div class="tarjeta">
@@ -384,8 +379,7 @@ const plantillas = {
   },
 
   tareas() {
-    if (!chacraActual()) return tarjetaElegirChacra();
-    if (!tieneAcceso()) return tarjetaCanje();
+    if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
     const yo = leer(LS.nombre, "");
     const lista = tareasParaMostrar();
     const pendientes_ = lista.filter((t) => !t.hecha);
@@ -468,8 +462,7 @@ const plantillas = {
   },
 
   cosechas() {
-    if (!chacraActual()) return tarjetaElegirChacra();
-    if (!tieneAcceso()) return tarjetaCanje();
+    if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
     const yo = leer(LS.nombre, "");
     const delPlan = cultivosDelPlan();
     // Sin plan de temporada no hay pizarra posible: no habría qué poner. Pasa
@@ -530,8 +523,7 @@ const plantillas = {
   // Ver js/stock.js. Contra un servicio que todavía no tiene la hoja Stock no
   // hay nada que cargar: lo guardado quedaría en la cola para siempre.
   stock() {
-    if (!chacraActual()) return tarjetaElegirChacra();
-    if (!tieneAcceso()) return tarjetaCanje();
+    if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
     if (!hayConfig()) return tarjetaSinConfig();
     if (!CFG.stock) return `<div class="tarjeta"><h2>&#128230; Stock</h2>
       <p class="nota alerta">El servicio de la chacra todavía no tiene la sección Stock.
@@ -546,8 +538,7 @@ const plantillas = {
   },
 
   plan() {
-    if (!chacraActual()) return tarjetaElegirChacra();
-    if (!tieneAcceso()) return tarjetaCanje();
+    if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
     if (!hayConfig()) return tarjetaSinConfig();
     const b = CFG.bancal || {}, m2 = bancalM2();
     const plan = CFG.plan || [];
@@ -681,8 +672,7 @@ const plantillas = {
   // Cada chacra carga acá lo suyo. Los cultivos NO se editan: salen del catálogo
   // común, que es lo que después permite comparar entre chacras.
   configuracion() {
-    if (!chacraActual()) return tarjetaElegirChacra();
-    if (!tieneAcceso()) return tarjetaCanje();
+    if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
     // Sin haber leído lo que la chacra tiene guardado no se muestran los
     // formularios: si alguien guardara con la pantalla en blanco, borraría todo.
     if (!configConfirmada) {
@@ -901,14 +891,6 @@ const plantillas = {
 
     <div class="tarjeta">
       <h2>&#9881; Ajustes</h2>
-      <label>Chacra</label>
-      <select id="aj-chacra">
-        <option value="" disabled${chacraCodigo() ? "" : " selected"}>Elegí tu chacra…</option>
-        ${CHACRAS.map((c) => `<option value="${esc(c.codigo)}"${c.codigo === chacraCodigo() ? " selected" : ""}>
-          ${esc(c.nombre)}</option>`).join("")}
-      </select>
-      <p class="nota" style="margin-top:6px">Cambiarla hace que los registros vayan a
-      la planilla de otra chacra. Se elige una vez y no se toca más.</p>
 
       <label>Tu nombre (queda en cada registro que cargues)</label>
       <select id="aj-nombre">${opcionesIntegrante(leer(LS.nombre, ""))}</select>
@@ -929,6 +911,14 @@ const plantillas = {
       <h2>Este teléfono</h2>
       <p class="nota">Activado para <b>${esc(chacraActual()?.nombre || "")}</b>
       como <b>${esc(leer(LS.nombre, "—"))}</b>.</p>
+      <details style="margin:10px 0">
+        <summary>Cargar en otra chacra</summary>
+        <p class="nota">Escribí el código que te dieron en la otra chacra: el
+        teléfono pasa a cargar ahí. Para volver a ${esc(chacraActual()?.nombre || "esta")}
+        vas a necesitar un código nuevo de acá. Lo que quede sin enviar no se
+        pierde: viaja cuando vuelvas.</p>
+        ${formCanje("Activar la otra chacra")}
+      </details>
       <button class="secundario" id="btn-desvincular">Desvincular este teléfono</button>
       <p class="nota" style="margin-top:8px">Vuelve a pedir un código de acceso.
       Lo que tengas sin enviar no se pierde: se manda cuando lo actives de nuevo.</p>
