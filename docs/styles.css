@@ -2383,3 +2383,9 @@ body.mapa-completo .aviso { z-index: 60; }
 .pron-dia.riesgo-ligera { background: var(--helada-ligera); outline: 1.5px solid var(--helada-fuerte); }
 .pron-dia.riesgo-fuerte { background: var(--helada-fuerte); }
 .pron-dia.riesgo-fuerte b, .pron-dia.riesgo-ligera b { color: var(--helada-tx); }
+
+/* Lluvia y nubes en cada día del pronóstico (21/12). */
+.pron-cielo { font-style: normal; font-size: 1.05rem; line-height: 1.2; }
+.pron-lluvia { font-size: .68rem; color: var(--helada-tx); text-align: center; line-height: 1.25; margin-top: 2px; }
+.pron-lluvia.seca { color: var(--tenue); }
+.pron-total { margin-top: 6px; }

@@ -6,9 +6,10 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App publicada: **v125** (21/12): las heladas (v122), el formulario de Plan →
+App publicada: **v126** (21/12): las heladas (v122), el formulario de Plan →
 Cultivos (v123), catálogo, semillas, deshacer y pronóstico (v124), y el
-pronóstico y la referencia calibrados con la estación El Bolsón Aero (v125).
+pronóstico y la referencia calibrados con la estación El Bolsón Aero (v125),
+y lluvia y cielo en el pronóstico (v126).
 Ver CLAUDE.md.
 
 Del análisis de Heirloom quedan **perfil de cosecha y pérdida estimada**

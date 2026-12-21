@@ -534,6 +534,12 @@ La tanda 3 del análisis de Heirloom. Sin cambios en el servicio.
   en el pronóstico es helada ligera en el valle** (avisa por lo sensible) y
   **2 °C o menos, fuerte** (también lo que tolera las ligeras). El aviso
   muestra el pronóstico y la temperatura estimada en el valle.
+- **Lluvia y cielo** (v126): cada día trae un dibujito del tiempo
+  (`tiempoDelDia`, por el código WMO de Open-Meteo: sol, nubes, llovizna,
+  lluvia, chaparrones, nieve 🌨️, tormenta; nunca ❄, que es la helada), los
+  mm y la probabilidad de lluvia, y abajo el total de la semana. Lo guardado
+  lleva `v` (`PRONOSTICO_VERSION`): si cambia lo que se pide, se pide de
+  nuevo.
 
 ## El mapa: barra de herramientas e indicadores (18/12, v118)
 

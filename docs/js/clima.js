@@ -271,6 +271,10 @@ const DIFERENCIA_VALLE = 4;         // °C que el valle está más frío que el 
 const UMBRAL_PUEDE_HELAR = 0 + DIFERENCIA_VALLE;      // ligera en el valle
 const UMBRAL_HELADA_FUERTE = -2 + DIFERENCIA_VALLE;   // fuerte: daña también lo que tolera las ligeras
 const PRONOSTICO_DURA_MS = 3 * 3600 * 1000;
+// Qué trae lo guardado: con la 2 (21/12) llegaron la lluvia y las nubes, con
+// la 3 el código del tiempo de cada día (para el dibujito). Lo
+// guardado con otra se pide de nuevo.
+const PRONOSTICO_VERSION = 3;
 
 // "-42,07" o "-42.07" → número redondeado a dos decimales. Vacío → null; fuera
 // de rango → false.
@@ -291,17 +295,23 @@ function traerPronostico() {
   const u = ubicacionChacra();
   if (!u || pidiendoPronostico || !navigator.onLine) return;
   const ya = leer(LS.pronostico, null);
-  const mismaUbicacion = ya && ya.lat === u.lat && ya.lon === u.lon;
+  const mismaUbicacion = ya && ya.lat === u.lat && ya.lon === u.lon && ya.v === PRONOSTICO_VERSION;
   if (mismaUbicacion && Date.now() - ya.pedido < PRONOSTICO_DURA_MS) return;
   if (Date.now() - pronosticoFallo < 10 * 60 * 1000) return;
   pidiendoPronostico = true;
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${u.lat}&longitude=${u.lon}`
-    + "&daily=temperature_2m_min,temperature_2m_max&timezone=auto&forecast_days=7";
+    + "&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max,cloud_cover_mean,weather_code"
+    + "&timezone=auto&forecast_days=7";
   fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
-    const dias = (d.daily?.time || []).map((fecha, i) => ({
-      fecha, min: d.daily.temperature_2m_min[i], max: d.daily.temperature_2m_max[i] }));
+    const x = d.daily || {};
+    const dias = (x.time || []).map((fecha, i) => ({
+      fecha, min: x.temperature_2m_min[i], max: x.temperature_2m_max[i],
+      lluvia: x.precipitation_sum?.[i] ?? null,            // mm
+      prob: x.precipitation_probability_max?.[i] ?? null,  // %, la más alta del día
+      nubes: x.cloud_cover_mean?.[i] ?? null,              // %, promedio del día
+      codigo: x.weather_code?.[i] ?? null }));             // código WMO del tiempo del día
     if (!dias.length) throw new Error("sin días");
-    escribir(LS.pronostico, { lat: u.lat, lon: u.lon, pedido: Date.now(), dias });
+    escribir(LS.pronostico, { v: PRONOSTICO_VERSION, lat: u.lat, lon: u.lon, pedido: Date.now(), dias });
     redibujarConDatos("inicio");
   }).catch(() => { pronosticoFallo = Date.now(); })
     .finally(() => { pidiendoPronostico = false; });
@@ -329,6 +339,31 @@ function heladasDelPronostico(dias, gens = leer(LS.generaciones, []) || []) {
   });
 }
 
+/* El tiempo del día en un dibujito, por el código WMO que manda Open-Meteo
+   (lo más significativo del día: si llueve un rato, es lluvia). Sin código,
+   por la nubosidad. La nieve va con 🌨️ y no con ❄, que en la app es helada. */
+function tiempoDelDia(d) {
+  const c = d.codigo;
+  if (c == null) {
+    if (d.nubes == null) return null;
+    return d.nubes < 25 ? ["☀️", "despejado"] : d.nubes < 60 ? ["⛅", "parcialmente nublado"] : ["☁️", "nublado"];
+  }
+  if (c === 0) return ["☀️", "despejado"];
+  if (c === 1) return ["🌤️", "casi despejado"];
+  if (c === 2) return ["⛅", "parcialmente nublado"];
+  if (c === 3) return ["☁️", "nublado"];
+  if (c === 45 || c === 48) return ["🌫️", "niebla"];
+  if (c >= 51 && c <= 57) return ["🌦️", "llovizna"];
+  if (c >= 61 && c <= 67) return ["🌧️", "lluvia"];
+  if (c >= 71 && c <= 77) return ["🌨️", "nieve"];
+  if (c >= 80 && c <= 82) return ["🌦️", "chaparrones"];
+  if (c === 85 || c === 86) return ["🌨️", "chaparrones de nieve"];
+  if (c >= 95) return ["⛈️", "tormenta"];
+  return null;
+}
+// La lluvia como se dice: menos de medio milímetro no se anota.
+const textoLluvia = (mm) => (mm == null || mm < 0.5 ? "" : `${num(mm, mm < 10 ? 1 : 0)} mm`);
+
 // Grados enteros, sin «-0».
 const grados = (t) => String(Math.round(t) || 0).replace("-", "−");
 const NOMBRE_DIA = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
@@ -346,7 +381,7 @@ function tarjetaPronostico() {
   }
   traerPronostico();
   const p = leer(LS.pronostico, null);
-  if (!p || p.lat !== u.lat || p.lon !== u.lon) {
+  if (!p || p.lat !== u.lat || p.lon !== u.lon || !p.dias?.length) {
     return `<div class="tarjeta pronostico"><h2>Pronóstico</h2>
       <p class="nota">${navigator.onLine ? "Pidiendo el pronóstico…" : "Sin señal: el pronóstico llega cuando vuelva."}</p></div>`;
   }
@@ -358,16 +393,28 @@ function tarjetaPronostico() {
   const TEXTO = { fuerte: "helada fuerte", ligera: "helada ligera" };
   const conPlantas = riesgos.filter((r) => r.nombres.length);
   const hace = Math.round((Date.now() - p.pedido) / 3600000);
+  const conLluvia = dias.some((d) => d.lluvia != null);
+  const totalLluvia = dias.reduce((a, d) => a + (d.lluvia || 0), 0);
   return `<div class="tarjeta pronostico">
     <h2>Pronóstico <small>${hace < 1 ? "recién" : `hace ${hace} h`} · Open-Meteo</small></h2>
     <div class="pron-dias">${dias.map((d) => {
       const r = porFecha.get(d.fecha);
-      return `<div class="pron-dia${r ? ` riesgo-${r.tipo}` : ""}" title="${r ? esc(TEXTO[r.tipo]) : ""}">
+      const lluvia = textoLluvia(d.lluvia);
+      const tiempo = tiempoDelDia(d);
+      const titulo = [r ? TEXTO[r.tipo] : "", tiempo?.[1] || "",
+        lluvia ? `${lluvia} de lluvia${d.prob != null ? ` (${d.prob} % de probabilidad)` : ""}` : ""].filter(Boolean).join(" · ");
+      return `<div class="pron-dia${r ? ` riesgo-${r.tipo}` : ""}" title="${esc(titulo)}">
         <span>${d.fecha === hoyIso ? "hoy" : diaSemana(d.fecha)}</span>
+        ${tiempo ? `<em class="pron-cielo" aria-label="${esc(tiempo[1])}">${tiempo[0]}</em>` : ""}
         <b>${grados(d.min)}°</b><small>${grados(d.max)}°</small>
+        ${conLluvia ? `<span class="pron-lluvia${lluvia ? "" : " seca"}">${lluvia ? `💧${esc(lluvia)}` : "—"}${
+          lluvia && d.prob != null ? `<br>${d.prob} %` : ""}</span>` : ""}
         ${r ? "<i>❄</i>" : ""}
       </div>`;
     }).join("")}</div>
+    ${conLluvia ? `<p class="nota pron-total">En la semana: ${totalLluvia >= 0.5
+      ? `<b>${num(totalLluvia, totalLluvia < 10 ? 1 : 0)} mm</b> de lluvia` : "sin lluvia"}.
+      El porcentaje es la probabilidad de que llueva ese día.</p>` : ""}
     ${conPlantas.length ? `<div class="aviso-heladas">${conPlantas.map((r) =>
       `<b class="aviso-helada">❄ ${diaSemana(r.fecha)} ${diaMes(r.fecha)}, ${TEXTO[r.tipo]}
         (pronóstico ${grados(r.min)} °C, en el valle unos ${grados(r.min - DIFERENCIA_VALLE)} °C):</b>
