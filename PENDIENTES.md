@@ -6,8 +6,8 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App: **v128** (21/12, alta de chacras en un paso y entrada por código; ver
-§6 lo que falta en el servicio). Antes, **v127** (21/12): las heladas (v122), el formulario de Plan →
+App: **v128** (21/12, alta de chacras en un paso y entrada por código;
+servicio al día). Antes, **v127** (21/12): las heladas (v122), el formulario de Plan →
 Cultivos (v123), catálogo, semillas, deshacer y pronóstico (v124), y el
 pronóstico y la referencia calibrados con la estación El Bolsón Aero (v125),
 y lluvia y cielo en el pronóstico (v126). La guía de Ayuda explica todo eso,
@@ -178,13 +178,10 @@ sumar a la guía el tablero, los cierres y Stock.
   **Corto plazo: HECHO en el código (v128, 21/12)**: alta en un comando
   (`tools/alta_chacra.py`), la chacra sale del código de invitación y un
   código de chacra desconocido se rechaza. La app v128 anda también con el
-  servicio viejo. **Falta, Martín, en este orden:** (1) en el editor de Apps
-  Script, pegar y ejecutar una vez `tools/ids_planillas.gs.txt` (privado, no
-  se sube) y comprobar las cinco propiedades; (2) pegar el `Code.gs` nuevo y
-  **Nueva versión**; (3) `python tools/version_servicio.py` y
-  `python tools/alta_chacra.py prueba "Prueba" Martin --probar` (no crea
-  nada). Si se pega el Code.gs sin el paso 1, el servicio no encuentra la
-  planilla de accesos y **nadie puede cargar**.
+  servicio viejo. **Servicio al día el 21/12**: ids en las propiedades
+  (`?ping` no marca faltantes), Code.gs con Nueva versión, `version_servicio.py`
+  todo al día y `alta_chacra.py --probar` en orden. El alta de verdad se
+  estrena con la séptima chacra real.
   **Para el invierno, después de la temporada:** alta autoservicio, y si se
   abre al mundo y se cobra, pasar a una base con cuentas reales (Supabase o
   Firebase), suscripción por establecimiento (Mercado Pago), idiomas y
