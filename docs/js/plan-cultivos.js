@@ -191,6 +191,61 @@ function cultivoEditable(cultivo, lista, todas) {
   </details>`;
 }
 
+/* Los cultivos de esta chacra, como botones arriba del buscador (21/12,
+   idea de Heirloom): los que ya están en el plan de la temporada, los que
+   más generaciones tienen primero. Un toque los elige; el buscador queda
+   para los demás del catálogo. */
+function chipsCultivosDeLaChacra(gens) {
+  const cuenta = new Map();
+  gens.forEach((g) => cuenta.set(g.cultivo, (cuenta.get(g.cultivo) || 0) + 1));
+  (CFG?.plan || []).forEach((p) => { if (p.cultivo && !cuenta.has(p.cultivo)) cuenta.set(p.cultivo, 0); });
+  const lista = [...cuenta].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 16);
+  if (!lista.length) return "";
+  return `<div class="chips-cultivo">${lista.map(([c]) =>
+    `<button type="button" class="chip-cultivo" data-elegir-cultivo="${esc(c)}">
+       <i style="background:${colorEtapa(c, "campo")}"></i>${esc(c)}</button>`).join("")}</div>`;
+}
+
+/* La serie dibujada antes de guardarla (21/12, idea de Heirloom): una barra
+   por generación con almácigo, bancal y cosecha, sobre la franja de heladas,
+   y en gris las que ya hay de ese cultivo. Así se ve si la serie entra en la
+   temporada y si se encima con lo que ya está. */
+function vistaPreviaSerie(cultivo, nuevas, ya = []) {
+  if (!nuevas.length || !nuevas[0].inicio) return "";
+  const previas = ya.map((g) => {
+    const t = tramosDe(g) || {};
+    return { nombre: `G${g.generacion}`, inicio: t.inicio, fin: t.fin, previa: true };
+  }).filter((t) => t.inicio && t.fin);
+  const todas = [...previas, ...nuevas];
+  const desdes = todas.map((t) => t.inicio).filter(Boolean).sort();
+  const hastas = todas.map((t) => t.fin || t.inicio).filter(Boolean).sort();
+  const d0 = sumarDias(desdes[0], -7), d1 = sumarDias(hastas[hastas.length - 1], 7);
+  const total = Math.max(1, diasEntre(d0, d1));
+  const x = (iso) => Math.min(100, Math.max(0, diasEntre(d0, iso) / total * 100));
+  const tramo = (a, b, color, titulo = "") => (a && b && b > a
+    ? `<i style="left:${x(a)}%;width:${x(b) - x(a)}%;background:${color}" title="${esc(titulo)}"></i>` : "");
+  // Los meses: una marca el día 1 de cada uno.
+  const meses = [];
+  for (let m = new Date(`${d0.slice(0, 7)}-01T12:00`); isoDe(m) <= d1; m.setMonth(m.getMonth() + 1)) {
+    if (isoDe(m) >= d0) meses.push(`<span style="left:${x(isoDe(m))}%">${MESES_CORTOS[m.getMonth()]}</span>`);
+  }
+  const heladas = periodosDeHelada(d0, d1).map((p) =>
+    `<i class="helada-${p.tipo}" style="left:${x(p.desde)}%;width:${x(p.hasta) - x(p.desde)}%"></i>`).join("");
+  const fila = (t) => `<div class="serie-fila${t.previa ? " previa" : ""}">
+      <span>${esc(t.nombre)}</span>
+      <div class="serie-pista">${t.previa
+        ? tramo(t.inicio, t.fin, "var(--sage-light)", "ya en el plan")
+        : tramo(t.inicio, t.campo, colorEtapa(cultivo, "almacigo"), "en almácigo")
+          + tramo(t.campo, t.inicioCosecha || t.fin, colorEtapa(cultivo, "campo"), "en el bancal")
+          + tramo(t.inicioCosecha, t.fin, colorEtapa(cultivo, "cosecha"), "en cosecha")}</div>
+    </div>`;
+  return `<div class="serie-vista">
+    <div class="serie-fila serie-meses"><span></span><div class="serie-pista">${meses.join("")}</div></div>
+    ${heladas ? `<div class="serie-fila serie-heladas"><span>heladas</span><div class="serie-pista">${heladas}</div></div>` : ""}
+    ${todas.map(fila).join("")}
+  </div>`;
+}
+
 function pantallaPlanificar() {
   // Dentro de cada cultivo, por número de generación (G1, G2, G3…), igual
   // que el gráfico (09/10); las partes de una generación partida, por fecha.
@@ -222,6 +277,7 @@ function pantallaPlanificar() {
 
     <form id="form-generaciones">
       <label>Cultivo</label>
+      ${chipsCultivosDeLaChacra(gens)}
       ${buscadorCultivo("", "cultivo")}
       <p class="nota" id="tiempos-cultivo"></p>
       <label>Variedad <small>(opcional)</small></label>
@@ -250,9 +306,16 @@ function pantallaPlanificar() {
         <option value="Siembra directa">Siembra directa</option>
       </select>
 
+      <!-- Planificar desde la cosecha (21/12, idea de Heirloom): para el bolsón
+           importa cuándo hay que tener lechuga, no cuándo sembrarla. -->
+      <label>¿Qué fecha sabés?</label>
+      <select name="desde_que">
+        <option value="siembra">Cuándo sembrar</option>
+        <option value="cosecha">Desde cuándo quiero cosechar</option>
+      </select>
       <div class="fila">
         <div>
-          <label>Primera siembra</label>
+          <label id="etiqueta-desde">Primera siembra</label>
           <input type="date" name="desde" value="${hoy()}" required>
         </div>
         <div>
@@ -274,6 +337,21 @@ function pantallaPlanificar() {
         </div>
       </div>
 
+      <div class="fila" id="bloque-bandeja">
+        <div>
+          <label>Bandeja de</label>
+          <select name="alveolos">
+            ${tiposBandeja().map((a) => `<option value="${a}">${a} alvéolos</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          <label>De más, por las que fallan</label>
+          <select name="margen">
+            ${[0, 10, 20, 30, 50].map((m) => `<option value="${m}"${m === 20 ? " selected" : ""}>${m} %</option>`).join("")}
+          </select>
+        </div>
+      </div>
+
       <label>Sector <small>(opcional, se ubica después en el mapa)</small></label>
       <select name="sector" data-parte="plan-op-sector" data-parte-modo="opciones">
         <option value="">Sin asignar</option>
@@ -281,6 +359,7 @@ function pantallaPlanificar() {
       </select>
 
       <div class="calculo" id="calculo-generaciones"></div>
+      <div id="vista-serie"></div>
 
       <button class="principal">Agregar al plan</button>
     </form>
@@ -541,24 +620,66 @@ function prepararGeneraciones() {
   if (!f) return;
   enlazarBuscadores(f);
   const calculo = $("#calculo-generaciones");
+  // Un botón de cultivo hace lo mismo que elegirlo en el buscador.
+  f.querySelectorAll("[data-elegir-cultivo]").forEach((b) => b.addEventListener("click", () => {
+    const caja = f.querySelector("[data-buscador]");
+    caja.querySelector(".buscador-texto").value = b.dataset.elegirCultivo;
+    caja.querySelector("input[type=hidden]").value = b.dataset.elegirCultivo;
+    f.querySelectorAll(".chip-cultivo").forEach((o) => o.classList.toggle("elegido", o === b));
+    f.dispatchEvent(new Event("change", { bubbles: true }));
+  }));
   // Se lee cada vez, no al dibujar: la lista de la derecha se actualiza por
   // partes sin volver a preparar el formulario, y con la copia del momento de
   // dibujar la numeración de una serie nueva podía repetir una generación que
   // llegó después —y pisarla, porque el id sale del cultivo y el número—.
   const existentes = () => leer(LS.generaciones, []) || [];
 
-  // Las fechas de la serie: la primera, y después cada tantos días.
-  const fechas = () => {
+  /* La serie entera, generación por generación (21/12): cuándo se siembra,
+     cuándo va al bancal, cuándo empieza y termina la cosecha. De acá salen la
+     cuenta, el aviso de helada, la vista previa y lo que se guarda: no pueden
+     decir cosas distintas.
+
+     La fecha del formulario puede ser la de la primera siembra (como
+     siempre) o la de la primera cosecha. Desde la cosecha se calcula hacia
+     atrás, generación por generación, porque los días de almácigo cambian
+     con la estación. */
+  const serie = () => {
+    const cultivo = f.cultivo.value;
     const desde = f.desde.value;
     const cuantas = Math.max(1, parseInt(f.cuantas.value, 10) || 1);
     const cada = Math.max(1, parseInt(f.cada.value, 10) || 14);
-    if (!desde) return [];
-    // La primera va tal cual: sumarDias devuelve vacío con 0 días, y hace bien
-    // —un perfil sin dato no debe inventar una fecha—, pero acá 0 es un
-    // desplazamiento legítimo.
-    return Array.from({ length: cuantas },
-      (_, i) => (i === 0 ? desde : sumarDias(desde, i * cada)));
+    if (!cultivo || !desde) return { gens: [] };
+    const directa = f.metodo.value === "Siembra directa";
+    const p = perfil(cultivo) || {};
+    const aCosecha = (directa ? p.dias_a_cosecha : p.dias_trasplante_cosecha) || 0;
+    const dura = p.dias_en_cosecha_max || p.dias_en_cosecha || 0;
+    // Las nuevas trasplantan igual que las que ya hay de este cultivo; si no
+    // hay, con los días del catálogo para la estación de la siembra.
+    const fijos = directa ? 0 : diasBandejaDelCultivo(cultivo, existentes());
+    const enBandeja = (siembra) => (directa ? 0 : (fijos || diasAlmacigo(cultivo, siembra) || 0));
+    const desdeCosecha = f.desde_que.value === "cosecha";
+    if (desdeCosecha && !aCosecha) return { gens: [], falta: "días a cosecha" };
+    if (desdeCosecha && !directa && !fijos && !diasAlmacigo(cultivo, desde)) {
+      return { gens: [], falta: "días de almácigo" };
+    }
+    const gens = Array.from({ length: cuantas }, (_, i) => {
+      // La fecha que se sabe, para esta generación (0 días es la primera).
+      const ancla = i === 0 ? desde : sumarDias(desde, i * cada);
+      let siembra = ancla;
+      if (desdeCosecha) {
+        // Dos pasadas: los días de bandeja dependen de cuándo se siembra.
+        const campo = sumarDias(ancla, -aCosecha);
+        siembra = directa ? campo : sumarDias(campo, -enBandeja(campo)) || campo;
+        if (!directa) siembra = sumarDias(campo, -enBandeja(siembra)) || campo;
+      }
+      const campo = directa ? siembra : (sumarDias(siembra, enBandeja(siembra)) || "");
+      const inicioCosecha = campo && aCosecha ? sumarDias(campo, aCosecha) : "";
+      const finCosecha = inicioCosecha && dura ? sumarDias(inicioCosecha, dura) : inicioCosecha;
+      return { siembra, campo, inicioCosecha, fin: finCosecha || inicioCosecha || campo };
+    });
+    return { gens, directa, aCosecha, desdeCosecha };
   };
+  const fechas = () => serie().gens.map((g) => g.siembra);
 
   // Al elegir el cultivo se trae su marco: primero lo que ya decidió esta
   // chacra, y si no, lo que dice el catálogo.
@@ -575,6 +696,11 @@ function prepararGeneraciones() {
     const tipo = /almácigo|almacigo/i.test(p.tipo_siembra || "")
       ? "Trasplante" : "Siembra directa";
     f.metodo.value = tipo;
+    // La bandeja: la de 72 para lo que va separado (40 cm o más: tomate,
+    // brócoli, zapallo), la de 128 para lo demás. Se cambia a mano.
+    const dist = Number(f.distancia.value) || 0;
+    const preferida = dist >= 40 ? 72 : 128;
+    if (tiposBandeja().includes(preferida)) f.alveolos.value = String(preferida);
     $("#tiempos-cultivo").innerHTML = tiemposDelCultivo(c);
     actualizar();
   };
@@ -582,69 +708,116 @@ function prepararGeneraciones() {
   // Lo que la serie va a ocupar y a dar. Es la cuenta que antes había que
   // hacer aparte en Configuración.
   const cuentas = () => {
-    const bancales = (aNumero(f.camas.value) || 0)
-      * Math.max(1, parseInt(f.cuantas.value, 10) || 1);
+    const porGen = aNumero(f.camas.value) || 0;
+    const cuantas = Math.max(1, parseInt(f.cuantas.value, 10) || 1);
+    const bancales = porGen * cuantas;
     // Con el largo de bancal del sector elegido (o el de la chacra).
     const m2 = bancalM2(f.sector.value);
     const superficie = bancales * m2;
     const rinde = aNumero(f.rinde.value) || 0;
+    const marco = { sector: f.sector.value, lineas: parseInt(f.lineas.value, 10) || 0,
+                    distancia_cm: aNumero(f.distancia.value) || 0 };
+    const plantas = plantasDe({ bancales, ...marco });
+    const plantasGen = plantasDe({ bancales: porGen, ...marco });
+    // Bandejas de cada generación, con lo de más por las que fallan.
+    const alveolos = Number(f.alveolos.value) || 0;
+    const margen = Number(f.margen.value) || 0;
+    const aSembrar = Math.ceil(plantasGen * (1 + margen / 100));
     return {
-      bancales, superficie,
+      bancales, superficie, plantas, plantasGen, alveolos, margen, aSembrar,
       kg: Math.round(superficie * rinde),
-      plantas: plantasDe({ bancales, sector: f.sector.value,
-        lineas: parseInt(f.lineas.value, 10) || 0,
-        distancia_cm: aNumero(f.distancia.value) || 0 }),
+      bandejas: alveolos && plantasGen ? Math.ceil(aSembrar / alveolos) : 0,
+      kgPlanta: plantas ? (superficie * rinde) / plantas : 0,
     };
+  };
+
+  /* ¿Los números son de este cultivo? (21/12) Contra el catálogo: rinde por
+     m² y plantas por m². Más del doble o menos de la mitad, se avisa. Así se
+     ve el error de tipeo antes de que infle la temporada (Heirloom dejó
+     pasar un apio de 120.120 kg). Avisa, no prohíbe. */
+  const fueraDeRango = (cultivo, c) => {
+    const p = perfil(cultivo) || {};
+    const m2 = bancalM2(f.sector.value);
+    const avisos = [];
+    const lejos = (x, ref) => ref > 0 && x > 0 && (x > ref * 2 || x < ref / 2);
+    const rinde = aNumero(f.rinde.value) || 0;
+    if (lejos(rinde, p.rinde_ref_kg_m2)) {
+      avisos.push(`el rinde (${num(rinde, 1)} kg/m²) está lejos del catálogo (${num(p.rinde_ref_kg_m2, 1)} kg/m²)`);
+    }
+    const densidad = c.bancales && m2 ? c.plantas / (c.bancales * m2) : 0;
+    const densRef = m2 && p.lineas_bancal && p.distancia_cm
+      ? plantasDe({ bancales: 1, sector: f.sector.value, lineas: p.lineas_bancal, distancia_cm: p.distancia_cm }) / m2 : 0;
+    if (lejos(densidad, densRef)) {
+      avisos.push(`van ${num(densidad, 1)} plantas por m² y el catálogo dice ${num(densRef, 1)} (${
+        p.lineas_bancal} líneas a ${num(p.distancia_cm)} cm)`);
+    }
+    return avisos;
   };
 
   const actualizar = () => {
     const cultivo = f.cultivo.value;
-    const fs = fechas();
-    if (!cultivo || !fs.length) {
+    $("#etiqueta-desde").textContent = f.desde_que.value === "cosecha" ? "Primera cosecha" : "Primera siembra";
+    const directaYa = f.metodo.value === "Siembra directa";
+    $("#bloque-bandeja").hidden = directaYa;
+    const s = serie();
+    if (s.falta) {
+      calculo.innerHTML = `El catálogo no tiene los ${s.falta} de ${esc(cultivo)}: no se puede
+        calcular hacia atrás desde la cosecha. Poné la fecha de siembra.`;
+      $("#vista-serie").innerHTML = "";
+      return;
+    }
+    if (!cultivo || !s.gens.length) {
       calculo.innerHTML = "Elegí el cultivo y cuándo arranca.";
+      $("#vista-serie").innerHTML = "";
       return;
     }
     // La numeración sigue donde quedó: si ya hay tres generaciones de brócoli,
     // la próxima serie empieza en la cuatro.
     const ya = existentes().filter((g) => claveArea(g.cultivo) === claveArea(cultivo));
     const desdeN = ya.length ? Math.max(...ya.map((g) => g.generacion)) + 1 : 1;
-    const directa = f.metodo.value === "Siembra directa";
-    const p = perfil(cultivo) || {};
-    const aCosecha = directa ? p.dias_a_cosecha : p.dias_trasplante_cosecha;
-
-    const primera = fs[0], ultima = fs[fs.length - 1];
-    // Cuándo estaría cosechándose la última, que es lo que dice si la serie
-    // entra en la temporada o se va de largo.
-    const campoUlt = directa ? ultima : sumarDias(ultima,
-      diasBandejaDelCultivo(cultivo, existentes()) || diasAlmacigo(cultivo, ultima));
-    const cosechaUlt = aCosecha ? sumarDias(campoUlt, aCosecha) : "";
+    const { directa } = s;
+    const primera = s.gens[0], ultima = s.gens[s.gens.length - 1];
 
     const c = cuentas();
     // Las que irían al bancal con riesgo de helada (21/12, clima.js): un
     // cultivo sensible, a campo, antes de la última o ya con la primera.
-    const conHelada = fs.map((fecha, i) => {
-      const campo = directa ? fecha : sumarDias(fecha,
-        diasBandejaDelCultivo(cultivo, existentes()) || diasAlmacigo(cultivo, fecha));
-      const texto = avisoDeHelada({ cultivo, sector: f.sector.value, campo, directa,
-        inicioCosecha: aCosecha ? sumarDias(campo, aCosecha) : "" });
+    const conHelada = s.gens.map((g, i) => {
+      const texto = avisoDeHelada({ cultivo, sector: f.sector.value, campo: g.campo, directa,
+        inicioCosecha: g.inicioCosecha });
       return texto ? `G${desdeN + i} ${texto}` : "";
     }).filter(Boolean);
-    calculo.innerHTML = `<b>${fs.length} generación(es)</b> de ${esc(cultivo)},`
-      + ` G${desdeN}${fs.length > 1 ? ` a G${desdeN + fs.length - 1}` : ""}`
+    const rangos = fueraDeRango(cultivo, c);
+    const n = s.gens.length;
+    calculo.innerHTML = `<b>${n} generación(es)</b> de ${esc(cultivo)},`
+      + ` G${desdeN}${n > 1 ? ` a G${desdeN + n - 1}` : ""}`
       + (c.bancales ? ` · <b>${num(c.bancales, 1)} bancales</b> (${num(c.superficie)} m²)` : "")
       + (c.kg ? ` · <b>${num(c.kg)} kg</b> esperados` : "")
-      + `<br><small>de ${fechaCorta(primera)}${fs.length > 1 ? ` a ${fechaCorta(ultima)}` : ""}`
-      + (cosechaUlt ? ` · la última se cosecharía cerca del ${fechaCorta(cosechaUlt)}` : "")
+      + `<br><small>${s.desdeCosecha
+          ? `se siembra${n > 1 ? "n" : ""} del ${fechaCorta(primera.siembra)}${n > 1 ? ` al ${fechaCorta(ultima.siembra)}` : ""}`
+            + ` para cosechar desde el ${fechaCorta(primera.inicioCosecha)}`
+          : `de ${fechaCorta(primera.siembra)}${n > 1 ? ` a ${fechaCorta(ultima.siembra)}` : ""}`
+            + (ultima.inicioCosecha ? ` · la última se cosecharía cerca del ${fechaCorta(ultima.inicioCosecha)}` : "")}`
       + (c.plantas ? ` · ${num(c.plantas)} plantas` : "")
+      + (c.kgPlanta ? ` · ${num(c.kgPlanta, c.kgPlanta < 1 ? 2 : 1)} kg por planta` : "")
+      + (!directa && c.bandejas
+          ? `<br>Por generación: <b>${num(c.bandejas)} bandeja${c.bandejas > 1 ? "s" : ""} de ${c.alveolos}</b>`
+            + ` (${num(c.aSembrar)} alvéolos para ${num(c.plantasGen)} plantas${c.margen ? `, ${c.margen} % de más` : ""})`
+          : "")
       + (ya.length ? `<br>Ya hay ${ya.length} de este cultivo en el plan: esto se suma.` : "")
       + (bancalM2() ? "" : "<br>Faltan las medidas del bancal, en Configuración: sin eso no hay m² ni kilos.")
       + "</small>"
+      + (rangos.length ? `<div class="aviso-rango"><b>¿Está bien?</b>${
+          rangos.map((t) => `<br>· ${esc(t)}`).join("")}</div>` : "")
       + (conHelada.length ? `<div class="aviso-heladas"><b class="aviso-helada">❄ ${esc(cultivo)} no aguanta la helada.</b>
           ${conHelada.map((t) => `<br>· ${esc(t)}`).join("")}
           <br><small>Si va bajo cubierta, elegí ese sector (o marcalo como invernadero en Configuración).</small></div>` : "");
+
+    $("#vista-serie").innerHTML = vistaPreviaSerie(cultivo, s.gens.map((g, i) => ({
+      nombre: `G${desdeN + i}`, inicio: g.siembra, campo: g.campo,
+      inicioCosecha: g.inicioCosecha, fin: g.fin, directa })), ya);
   };
 
-  ["desde", "cuantas", "cada", "metodo", "camas", "lineas", "distancia", "rinde"]
+  ["desde", "cuantas", "cada", "metodo", "camas", "lineas", "distancia", "rinde", "alveolos", "margen"]
     .forEach((n) => f[n].addEventListener("input", actualizar));
   f.addEventListener("change", () => { alElegirCultivo(); actualizar(); });
   actualizar();
@@ -658,7 +831,9 @@ function prepararGeneraciones() {
     const cultivo = f.cultivo.value;
     if (!cultivo) return aviso("Elegí qué cultivo estás planificando.", true);
     const fs = fechas();
-    if (!fs.length) return aviso("Falta la fecha de la primera siembra.", true);
+    if (!fs.length) return aviso(serie().falta
+      ? "Sin los días del catálogo no se calcula desde la cosecha: poné la fecha de siembra."
+      : "Falta la fecha de la primera siembra.", true);
 
     const ya = existentes().filter((g) => claveArea(g.cultivo) === claveArea(cultivo));
     const desdeN = ya.length ? Math.max(...ya.map((g) => g.generacion)) + 1 : 1;
@@ -669,7 +844,9 @@ function prepararGeneraciones() {
     const lineas = parseInt(f.lineas.value, 10) || 0;
     const distancia = aNumero(f.distancia.value) || 0;
 
-    // Las nuevas trasplantan igual que las que ya hay de este cultivo.
+    // Las nuevas trasplantan igual que las que ya hay de este cultivo. Sin
+    // ninguna, la fecha a campo queda vacía y la calcula el catálogo por
+    // estación (como siempre).
     const bandeja = directa ? 0 : diasBandejaDelCultivo(cultivo, existentes());
     fs.forEach((fecha, i) => {
       const n = desdeN + i;

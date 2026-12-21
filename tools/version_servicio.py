@@ -191,6 +191,16 @@ def main() -> None:
     else:
         print("  [ANTERIOR] el lugar verificado en el campo (el mapa no ofrece confirmar)")
         viejas.append("el lugar verificado")
+    # 21/12: las fechas de helada (seccion clima de Config) y donde crece
+    # cada sector.
+    if cf.get("guarda_clima"):
+        fechas = sum(1 for v in (cf.get("clima") or {}).values() if v)
+        cubiertos = sum(1 for s in cf.get("sectores", []) if s.get("lugar") not in ("", None, "Campo"))
+        print(f"  [al dia]   las heladas y donde crece cada sector ({fechas} fechas y "
+              f"{cubiertos} sectores bajo cubierta en Tica)")
+    else:
+        print("  [ANTERIOR] las heladas y donde crece cada sector (Configuracion no los ofrece)")
+        viejas.append("las heladas")
     # 15/11: Cosechas guarda de que sector y bancales salio.
     if cf.get("cosecha_lugar"):
         print("  [al dia]   el bancal de cada cosecha")

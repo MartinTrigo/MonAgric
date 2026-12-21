@@ -6,20 +6,23 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App publicada: **v122** (21/12): las heladas de la chacra (ver CLAUDE.md,
-«Las heladas de la chacra»).
+App publicada: **v123** (21/12): las heladas de la chacra (v122) y el
+formulario de Plan → Cultivos nuevo (v123). Ver CLAUDE.md.
+
+Siguiente: la **tanda 3** del análisis de Heirloom (documento del 20/12,
+sección 6): catálogo para mirar, semillas de la temporada, deshacer al sacar
+una generación, pronóstico con aviso de helada, perfil de cosecha, tipo y
+ciclo en las fichas. Ninguna tiene fecha: Martín elige.
 
 ---
 
-## 1. FALTA NUEVA VERSIÓN de `Code.gs` (21/12, las heladas)
+## 1. El servicio está al día (verificado el 21/12, con las heladas)
 
-Pegar `apps-script/Code.gs` en el editor de la planilla MonAgric Datos
-2026-27 → Implementar → Administrar implementaciones → ✏ → **Nueva
-versión**. Hasta entonces la app no muestra la tarjeta de Heladas ni «Dónde
-crece» en los sectores (`cfg.guarda_clima`). `version_servicio.py` lo
-confirma después.
+Martín hizo la Nueva versión de las heladas el 21/12 y `version_servicio.py`
+lo confirma (ahora revisa también `guarda_clima`). Todavía **no hay fechas
+de helada ni sectores bajo cubierta cargados en Tica**: los carga Martín.
 
-### Antes: el servicio estaba al día (verificado el 20/12, con Marca y Tamaño de Stock)
+### Antes (20/12)
 
 `python tools/version_servicio.py` (desde `produccion`, no desde `AMA`) dice
 todo al día, y todas las banderas de `cfg` del `Code.gs` del repo llegan en
@@ -116,14 +119,12 @@ Primavera A 3). Copia en Cambios. El trasplante del Morrón G1 decía Verano B 9
    lista entera, con el porqué, está en
    `AMA\documentos\heirloom-configuracion-y-cultivos-2026-12-20.md` §6
    (recorrido de la configuración y la biblioteca de Heirloom del 20/12).
-   - Tanda 1 — **HECHA (v122, 21/12)**, falta la Nueva versión (punto 1).
+   - Tanda 1 — **HECHA (v122, 21/12)**, servicio al día.
      Después, Martín: cargar las fechas de helada de Tica (las ajusta él;
      el botón de referencia pone las de Heirloom), marcar qué sectores están
      bajo cubierta, y revisar la clasificación `helada` de `fichas.json`
      (12 sensibles, 16 toleran, 12 resisten).
-   - Tanda 2 (solo la app): vista previa de la serie en Cultivos, planificar
-     desde la primera cosecha, bandejas y kg por planta en el recuadro,
-     validar rangos y los cultivos de la chacra como botones.
+   - Tanda 2 — **HECHA (v123, 21/12)**, solo la app.
 5. Del análisis de Heirloom (detalle en `HISTORIAL.md` y en el documento del
    20/12): validar rangos plausibles de rinde y días; franja de heladas en el
    Plan; bandejas y semillas del almácigo (ahora en el punto 0). La rotación por familia y la fertilidad ya están

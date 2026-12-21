@@ -2310,3 +2310,29 @@ body.mapa-completo .mapa-tarjeta > .plan-nav { display: none; }
 body.mapa-completo .mapa-tarjeta .lz-vista { height: calc(100vh - 150px); }
 body.mapa-completo .mapa-tarjeta .lista-scroll { max-height: calc(100vh - 190px); }
 body.mapa-completo .aviso { z-index: 60; }
+
+/* Plan → Cultivos (21/12): los cultivos de la chacra como botones, el aviso
+   de números raros y la vista previa de la serie. */
+.chips-cultivo { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.chip-cultivo {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--sage-light); background: var(--blanco); color: var(--texto);
+  border-radius: 16px; padding: 5px 11px; font: inherit; font-size: .85rem; cursor: pointer;
+}
+.chip-cultivo i { width: 9px; height: 9px; border-radius: 50%; }
+.chip-cultivo.elegido { border-color: var(--sage); background: var(--sage-suave); font-weight: 600; }
+.aviso-rango {
+  margin-top: 8px; padding: 6px 10px; border-radius: 6px;
+  border-left: 3px solid var(--amber); background: var(--amber-suave); color: var(--amber-tx);
+}
+.serie-vista { margin-top: 10px; font-size: .75rem; }
+.serie-fila { display: grid; grid-template-columns: 52px 1fr; gap: 6px; align-items: center; margin-bottom: 3px; }
+.serie-fila > span { color: var(--tenue); text-align: right; }
+.serie-fila.previa > span { opacity: .6; }
+.serie-pista { position: relative; height: 14px; background: var(--sage-suave); border-radius: 3px; }
+.serie-pista i { position: absolute; top: 0; height: 100%; border-radius: 3px; }
+.serie-meses .serie-pista, .serie-heladas .serie-pista { background: transparent; }
+.serie-meses .serie-pista { height: 16px; }
+.serie-meses .serie-pista span { position: absolute; top: 0; border-left: 1px solid var(--sage-light); padding-left: 3px; color: var(--texto); opacity: .7; }
+.serie-heladas .serie-pista { height: 8px; }
+.serie-heladas > span { color: var(--helada-tx); }

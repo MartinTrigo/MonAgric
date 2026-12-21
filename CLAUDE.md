@@ -468,6 +468,33 @@ Idea de la configuración de Heirloom (análisis en
 - Todo aparece solo si el servicio lo guarda (`cfg.guarda_clima`). Sin
   fechas cargadas no hay franja ni aviso.
 
+## Plan → Cultivos: el formulario de la serie (21/12, v123)
+
+También del análisis de Heirloom. Todo en `prepararGeneraciones`
+(`plan-cultivos.js`), sin cambios en el servicio.
+
+- **Una sola cuenta de la serie** (`serie()`): para cada generación, siembra,
+  bancal, inicio y fin de cosecha. De ahí salen el recuadro, el aviso de
+  helada, la vista previa y lo que se guarda: no pueden decir cosas distintas.
+- **«¿Qué fecha sabés?»**: cuándo sembrar (como siempre) o **desde cuándo
+  quiero cosechar**. Desde la cosecha se calcula hacia atrás, generación por
+  generación, con los días de bandeja de las que ya hay de ese cultivo o, si
+  no hay, los del catálogo para la estación (dos pasadas: la estación depende
+  de la siembra). Sin los días en el catálogo no deja: pide la siembra. Lo
+  que se guarda es lo mismo de siempre (fecha de almácigo y a campo).
+- **Bandejas en el recuadro**: bandeja de 72 o 128 (viene la de 72 si la
+  distancia es de 40 cm o más) y un margen por las que fallan (20 % por
+  defecto). Una planta por alvéolo. También **kg por planta**. Esto no se
+  guarda: es para la cuenta.
+- **«¿Está bien?»** (`fueraDeRango`): si el rinde o las plantas por m² son más
+  del doble o menos de la mitad de lo del catálogo, avisa. No prohíbe.
+- **Los cultivos de la chacra como botones** arriba del buscador
+  (`chipsCultivosDeLaChacra`): los del plan de la temporada, los que más
+  generaciones tienen primero, hasta 16. El buscador queda para el resto.
+- **La vista previa** (`vistaPreviaSerie`): una barra por generación
+  (almácigo, bancal, cosecha) sobre la franja de heladas, y en gris las que ya
+  hay de ese cultivo.
+
 ## El mapa: barra de herramientas e indicadores (18/12, v118)
 
 Ideas tomadas de Heirloom, pedidas por Martín.
