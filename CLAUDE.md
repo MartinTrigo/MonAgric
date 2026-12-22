@@ -259,7 +259,9 @@ flor parecía un éxito en «Cosecha a hoy» y había rendido menos.
   enfermedad, malezas, no germinó, clima, otro) y **los kilos que dio en
   total**. Va a la hoja **Cierres**, una fila por generación (cultivo +
   número: las partes de una generación partida se cierran juntas). Reabrir
-  es borrar esa fila.
+  es borrar esa fila. **Los kilos vienen puestos solo si no hay duda**
+  (22/12, `kgPropuestos`): si los sin asignar pueden ser de varias
+  generaciones, el casillero va vacío y la nota dice cuáles.
 - **Rinde logrado** = kilos de los cierres ÷ kilos esperados de esos bancales
   (`rindeLogrado`, sobre `ventanasDeCosecha`). **Desde el 20/11 el reloj es
   ponderado**: cada pérdida pesa los días de bancal que alcanzó a usar

@@ -95,10 +95,9 @@ Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
   65,25, 10 y 21,25 kg (estimado; suman los 96,5 de Cosechas). Falta: la G5
   no tiene bancal en el plan; G6, G7 y G8 figuran en el plan como siembra
   directa y se sembraron en bandeja.
-- **«Terminar una generación» propone todos los kilos sin asignar del cultivo**
-  (`formularioCierre`, `docs/js/cierres.js`): así entraron 95 kg en Mix G3.
-  Los otros dos cierres con 95 no tienen explicación todavía: la cuenta ya
-  descontaba el primero y no debía proponer nada.
+- **«Terminar una generación» ya no propone kilos si hay varias generaciones**
+  (v136): así habían entrado 95 kg en Mix G3. Los otros dos cierres con 95
+  siguen sin explicación: la cuenta ya descontaba el primero.
 
 **Zapallito y Zucchini (17/12, hecho):** la segunda tanda estaba cargada
 como «G1 parte b» (`gen-zapallito-1-b`, `gen-zucchini-1-b`): la app la daba

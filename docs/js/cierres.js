@@ -80,6 +80,24 @@ function kgSinAsignar(cultivo, seg, cierres) {
 const kgAsignados = (cultivo, generacion, seg) =>
   Number(((seg && seg.kg_generacion) || {})[`${claveArea(cultivo)}|${Number(generacion) || 1}`]) || 0;
 
+/* Las otras generaciones del cultivo de las que también pueden ser los kilos
+   sin asignar (22/12): las abiertas que ya están en el campo y las terminadas
+   que dieron algo. Devuelve sus números, en orden. */
+function otrasQueCosecharon(x, abiertas, cierres) {
+  const k = claveArea(x.cultivo);
+  const otras = new Set();
+  abiertas.forEach((o) => { if (claveArea(o.cultivo) === k && o.enCampo) otras.add(Number(o.generacion) || 1); });
+  cierres.forEach((c) => { if (claveArea(c.cultivo) === k && Number(c.kg) > 0) otras.add(Number(c.generacion) || 1); });
+  otras.delete(Number(x.generacion) || 1);
+  return [...otras].sort((a, b) => a - b);
+}
+
+/* Los kilos que el formulario trae puestos (22/12). Si los sin asignar pueden
+   ser de varias generaciones, ninguno: proponer el total hizo que Mix de hojas
+   cerrara con los mismos 95 kg más de una vez. Los pone quien cosechó. */
+const kgPropuestos = (d) => (d.sinAsignar && d.otras.length ? 0
+  : Math.round((d.asignados + d.sinAsignar) * 10) / 10);
+
 const NO_GERMINO = "No germinó o falló el almácigo";
 
 /* Dónde se perdió una generación terminada (20/11): no es lo mismo perder
@@ -311,11 +329,13 @@ function abiertasPorLugar(abiertas, gens) {
 // ==========================================================
 
 function formularioCierre(x, d) {
-  const sugerido = Math.round((d.asignados + d.sinAsignar) * 10) / 10;
+  const sugerido = kgPropuestos(d);
   return `<form class="editar-gen" data-form-cierre="${esc(x.clave)}">
     <p class="nota">${d.esperado ? `De ${plural(x.camas, "bancal", "bancales")} se esperaban <b>${num(d.esperado)} kg</b>. ` : ""}${
       d.asignados ? `Ya tiene ${num(d.asignados, 1)} kg cosechados a su nombre. ` : ""}${
-      d.sinAsignar ? `Hay <b>${num(d.sinAsignar, 1)} kg</b> de ${esc(x.cultivo)} cosechados sin decir de qué generación: poné cuántos fueron de esta.` : ""}</p>
+      d.sinAsignar ? `Hay <b>${num(d.sinAsignar, 1)} kg</b> de ${esc(x.cultivo)} cosechados sin decir de qué generación${
+        d.otras.length ? `, y también pueden ser de la G${d.otras.join(", G")}` : ""}: poné cuántos fueron de esta${
+        d.asignados ? `, sumando los ${num(d.asignados, 1)} kg que ya tiene` : ""}.` : ""}</p>
     <label>¿Cómo terminó?</label>
     <select name="motivo">${MOTIVOS_CIERRE.map((m) => `<option>${esc(m)}</option>`).join("")}</select>
     <div class="fila">
@@ -358,7 +378,8 @@ function tarjetaCierres() {
     const x = f.x;
     const abierta = cierreAbierto === f.clave;
     const d = { esperado: esperadoDe(x.clave), asignados: kgAsignados(x.cultivo, x.generacion, seg),
-                sinAsignar: kgSinAsignar(x.cultivo, seg, cierres) };
+                sinAsignar: kgSinAsignar(x.cultivo, seg, cierres),
+                otras: otrasQueCosecharon(x, abiertas, cierres) };
     const pasada = x.hasta && x.hasta < hoy();
     const donde = f.bancales.length
       ? `<b>${f.bancales.length > 1 ? "Bancales" : "Bancal"} ${esc(tramosDeBancales(f.bancales))}</b> · ` : "";

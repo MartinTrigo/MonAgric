@@ -1118,6 +1118,16 @@ almacenamiento del teléfono.</p>
       igual("kilos sin asignar: un cierre de 180 kg con 30 a su nombre se lleva 150 de los 200",
         [kgSinAsignar("Repollo bco", seg, new Map()), kgSinAsignar("Repollo bco", seg, cierres),
          kgAsignados("Repollo bco", 1, seg)], [200, 50, 30]);
+      const mixG = (n, enCampo) => ({ cultivo: "Mix de hojas", generacion: n, enCampo });
+      const mixAb = [mixG(1, "2026-10-07"), mixG(4, "2026-12-08"), mixG(5, "")];
+      const mixCi = new Map([["a", { cultivo: "Mix de hojas", generacion: 3, kg: 20 }],
+                             ["b", { cultivo: "Mix de hojas", generacion: 2, kg: 0 }],
+                             ["c", { cultivo: "Kale", generacion: 6, kg: 9 }]]);
+      igual("kilos de quién: cuentan las que están en el campo y las terminadas con kilos; no la bandeja, la de 0 kg ni otro cultivo",
+        otrasQueCosecharon(mixAb[0], mixAb, mixCi), [3, 4]);
+      igual("kilos propuestos: con varias generaciones, vacío; con una sola, todo; si no queda nada sin asignar, los suyos",
+        [kgPropuestos({ asignados: 1.5, sinAsignar: 95, otras: [3, 4] }), kgPropuestos({ asignados: 1.5, sinAsignar: 95, otras: [] }),
+         kgPropuestos({ asignados: 30, sinAsignar: 0, otras: [2] })], [0, 96.5, 30]);
 
       const dos = [g("a", 1, "2026-08-01", "2026-09-05", 1, hecha),
                    g("b", 2, "2026-09-01", "2026-10-06", 1, { sembrada: true, sembrada_el: "2026-09-01", trasplantada_el: "2026-10-10" })];
