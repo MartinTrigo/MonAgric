@@ -146,7 +146,7 @@ body {
 }
 .titulo-icono { font-size: 1.4rem; line-height: 1; }
 /* El mapa y el gráfico del plan calculan su alto con la ventana: ahí no va. */
-body.a-lo-ancho .titulo-seccion { display: none; }
+@media (min-width: 900px) { body.a-lo-ancho .titulo-seccion { display: none; } }
 
 /* ---- contenido ---- */
 main {
@@ -2431,3 +2431,65 @@ body.mapa-completo .aviso { z-index: 60; }
 .pron-lluvia { font-size: .68rem; color: var(--helada-tx); text-align: center; line-height: 1.25; margin-top: 2px; }
 .pron-lluvia.seca { color: var(--tenue); }
 .pron-total { margin-top: 6px; }
+
+/* ---- El mapa en el teléfono (22/12, mapa-telefono.js) ----
+   Todo en porcentajes: cada sector ocupa el ancho que haya. */
+.mt-indice { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.mt-leyenda { display: flex; gap: 14px; margin-top: 8px; font-size: .78rem; color: var(--tenue); }
+.mt-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+.mt-leyenda i { width: 14px; height: 12px; border-radius: 2px; }
+.mt-leyenda .real { background: var(--sage); }
+.mt-leyenda .plan { border: 1.5px dashed var(--sage); background: var(--sage-suave); }
+.mt-leyenda .hoy { height: 0; border-top: 2px solid var(--alerta); border-radius: 0; }
+.mt-sector { --mt-meses: 28px; margin-top: 20px; scroll-margin-top: 84px; }
+.mt-sector h3 {
+  padding: 7px 10px; border-radius: 9px; background: var(--sage-suave);
+  color: var(--sage-dark); font-size: 1.05rem;
+}
+.mt-sector h3 small { font-size: .76rem; font-weight: 600; color: var(--tenue); }
+.mt-sector .nota { padding: 8px 10px 0; }
+.mt-franja { position: relative; padding: 20px 0 0 var(--mt-meses); margin-top: 6px; }
+.mt-numeros {
+  position: absolute; top: 4px; left: var(--mt-meses); right: 0; display: flex;
+  font-size: .68rem; font-weight: 600; color: var(--sage-dark);
+}
+.mt-numeros span { flex: 1 1 0; min-width: 0; text-align: center; }
+.mt-meses { position: absolute; left: 0; top: 20px; width: var(--mt-meses); height: 348px; }
+.mt-meses span {
+  position: absolute; left: 0; padding-top: 3px;
+  font-size: .64rem; text-transform: uppercase; color: var(--tenue);
+}
+.mt-grilla {
+  position: relative; height: 348px; box-shadow: 0 0 0 1px var(--sage-light);
+  background: linear-gradient(to right, var(--linea) 1px, transparent 1px) 0 0 / calc(100% / var(--n)) 100%, var(--blanco);
+}
+.mt-linea { position: absolute; left: 0; right: 0; border-top: 1px solid var(--linea); }
+.mt-hoy {
+  position: absolute; left: -5px; right: 0; z-index: 4;
+  border-top: 2px solid var(--alerta); pointer-events: none;
+}
+.mt-puesta {
+  position: absolute; z-index: 2; display: flex; overflow: hidden; padding: 2px;
+  border: 1px solid var(--blanco); border-radius: 4px; cursor: pointer;
+}
+.mt-puesta span {
+  position: relative; font-size: .66rem; font-weight: 600; line-height: 1.15;
+  white-space: nowrap; writing-mode: vertical-rl;
+}
+.mt-puesta.acostada span { writing-mode: horizontal-tb; white-space: normal; overflow-wrap: anywhere; }
+.mt-puesta.real { background: var(--c); color: #fff; z-index: 3; }
+.mt-puesta.real span { text-shadow: 0 0 2px rgba(0,0,0,.5); }
+/* Lo planificado: el mismo color, clarito, con letra oscura para leerlo al sol. */
+.mt-puesta.plan { border: 1.5px dashed var(--c); color: var(--texto); }
+.mt-puesta.plan::before { content: ""; position: absolute; inset: 0; background: var(--c); opacity: .28; }
+.mt-puesta.elegida { outline: 3px solid var(--amber); z-index: 5; }
+.mt-detalle {
+  position: fixed; z-index: 4; left: 10px; right: 10px; bottom: calc(66px + env(safe-area-inset-bottom));
+  max-width: 600px; margin: 0 auto; padding: 12px 46px 12px 14px;
+  display: flex; flex-direction: column; gap: 3px;
+  background: var(--blanco); border: 1px solid var(--sage-light); border-radius: var(--radio);
+  box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: .88rem;
+}
+.mt-detalle .lz-comparacion::first-letter { text-transform: uppercase; }
+.mt-detalle > b { font-size: 1.02rem; color: var(--sage-dark); }
+.mt-detalle .cerrar-panel { position: absolute; top: 6px; right: 8px; }

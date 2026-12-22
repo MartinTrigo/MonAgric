@@ -552,12 +552,9 @@ const plantillas = {
     // Un cultivo abierto reemplaza la lista: en el teléfono no hay lugar para
     // las dos cosas, y en la notebook la ficha se lee mejor sola.
     if (cultivoAbierto) return fichaCultivo(cultivoAbierto);
-    // Planificar es trabajo de notebook. En el teléfono estas dos pantallas no
-    // se leen, así que se avisa en vez de mostrarlas rotas.
-    if (vistaPlan === "mapa") {
-      return pantallaAncha() ? mapaDeCultivos()
-        : barraDePlan("mapa") + tarjetaSoloNotebook("El mapa de cultivos");
-    }
+    // Planificar es trabajo de notebook. En el teléfono el mapa es solo para
+    // mirar, y el gráfico no se lee: se avisa en vez de mostrarlo roto.
+    if (vistaPlan === "mapa") return pantallaAncha() ? mapaDeCultivos() : mapaTelefono();
     if (vistaPlan === "grafico") {
       return pantallaAncha() ? planEstrategico()
         : barraDePlan("grafico") + tarjetaSoloNotebook("El plan estratégico");

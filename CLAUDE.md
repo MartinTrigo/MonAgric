@@ -577,6 +577,14 @@ Ideas tomadas de Heirloom, pedidas por Martín.
 - **Imprimir** (`imprimirMapa`) achica el lienzo para que entre todo el campo
   en una A4 apaisada; la hoja apaisada se pone solo mientras se imprime.
 
+**En el teléfono (22/12, v135, `mapa-telefono.js`)** el mapa es otro dibujo,
+solo para mirar: sectores uno debajo del otro, sin zoom ni desplazamiento de
+costado. Un sector que no entra se parte en franjas de bancales
+(`franjasDeSector`, mínimo 20 px por bancal). Usa las mismas cuentas que el
+grande (`lugaresDe`, `ocupacionDe`, `comparacionDeLaElegida`); no dibuja los
+contornos de lo que se plantó en otro lado: lo dice el detalle al tocar.
+No se edita, a pedido de Martín («por el momento»).
+
 ## Stock: una foto, no una cuenta (23/10)
 
 - Cada registro dice "esto había acá, este día". **Lo vigente de un lugar es
@@ -806,7 +814,7 @@ salen de `largoDe(sector)` / `bancalM2(sector)` en catalogo.js, y el plan de
 un cultivo suma cada generación con el largo de su sector (`filaDelPlan`). Una
 cuenta nueva de m² o de plantas va por ahí, nunca por `CFG.bancal.largo_m`.
 El sector y el bancal de una generación se cambian también desde el editor de
-Plan → Cultivos, no solo en el mapa (que en el teléfono no está).
+Plan → Cultivos, no solo en el mapa (que en el teléfono es solo para mirar).
 
 ## Áreas de trabajo
 

@@ -6,7 +6,8 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App: **v134** (22/12, el menú de Plan se abre y se achica con « »; achicado son
+App: **v135** (22/12, el mapa en el teléfono, solo para mirar; no toca el
+servicio). Antes, **v134** (22/12, el menú de Plan se abre y se achica con « »; achicado son
 solo íconos, con el nombre al pasar el mouse; no toca el servicio). Antes, **v132** (22/12, la solapa activa en color y el nombre de la sección en
 grande arriba; no toca el servicio. Las capturas de la guía de Ayuda son de
 antes de este cambio). Antes, **v131** (22/12, buscar registros por fecha en Siembras, Trasplantes,

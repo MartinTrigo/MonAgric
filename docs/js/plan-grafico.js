@@ -636,11 +636,11 @@ const SECCIONES_PLAN = [
   { id: "planificar", nombre: "Cultivos", icono: "🌱", siempre: true },
   { id: "catalogo", nombre: "Catálogo", icono: "📚", siempre: true },
   { id: "grafico", nombre: "Plan estratégico", icono: "▤", soloAncha: true },
-  { id: "mapa", nombre: "Mapa", icono: "▦", soloAncha: true },
+  { id: "mapa", nombre: "Mapa", icono: "▦", siempre: true },
 ];
 
-// Ancho mínimo para planificar de verdad. Debajo de eso, el gráfico y el mapa
-// no se leen: veinticinco bancales en 375 px son columnas de quince píxeles.
+// Ancho mínimo para planificar de verdad. Debajo de eso el gráfico no se lee, y
+// el mapa se muestra en su versión para mirar (mapa-telefono.js).
 const ANCHO_PLANIFICAR = 900;
 const pantallaAncha = () => window.innerWidth >= ANCHO_PLANIFICAR;
 
@@ -680,6 +680,7 @@ function prepararPlan() {
   prepararGeneraciones();
   prepararCatalogo();
   prepararMapa();
+  prepararMapaTelefono();
   prepararEdicionCultivos();
   prepararFormularioCultivo();
   prepararZoomPlan();

@@ -37,6 +37,7 @@ almacenamiento del teléfono.</p>
 <script src="js/tablero.js"></script>
 <script src="js/cierres.js"></script>
 <script src="js/plan-mapa.js"></script>
+<script src="js/mapa-telefono.js"></script>
 <script src="js/plan-cultivos.js"></script>
 <script src="js/plan-catalogo.js"></script>
 <script src="js/ficha.js"></script>
@@ -1140,6 +1141,11 @@ almacenamiento del teléfono.</p>
     }
 
     // ---- El mapa: ¿está en un lugar que existe? (13/11) ----
+    igual("mapa del teléfono: un sector ancho se parte en franjas parejas",
+      [franjasDeSector(12, 14), franjasDeSector(27, 14), franjasDeSector(30, 14)],
+      [[[1, 12]], [[1, 14], [15, 27]], [[1, 10], [11, 20], [21, 30]]]);
+    igual("mapa del teléfono: bancales sueltos en tramos seguidos",
+      tramosSeguidos([5, 1, 2, 3, 8]), [[1, 3], [5, 5], [8, 8]]);
     igual("mapa: ubicada solo si su sector existe y tiene esos bancales (CFG: Primavera y Verano, 25 cada uno)",
       [{ sector: "Verano", bancales: "3, 4" }, { sector: "verano", bancales: "25" },
        { sector: "Verano", bancales: "26" }, { sector: "Otoño", bancales: "1" },
