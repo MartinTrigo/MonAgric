@@ -145,7 +145,8 @@ body {
   color: var(--sage-dark); font-size: 1.6rem; font-weight: 800; line-height: 1.15;
 }
 .titulo-icono { font-size: 1.4rem; line-height: 1; }
-/* El mapa y el gráfico del plan calculan su alto con la ventana: ahí no va. */
+/* El mapa y el gráfico del plan calculan su alto con la ventana: ahí no va, ni
+   en las demás de Plan, para que el menú no suba y baje. */
 @media (min-width: 900px) { body.a-lo-ancho .titulo-seccion { display: none; } }
 
 /* ---- contenido ---- */
@@ -688,7 +689,7 @@ a.tab { text-decoration: none; }
     padding-right: 16px;
     border-right: 1px solid var(--sage-light);
     position: sticky;
-    top: 12px;
+    top: 76px;             /* debajo del encabezado, que también queda fijo */
   }
   .plan-nav .plegar { display: flex; }
   .plan-nav-btn {
@@ -1578,6 +1579,12 @@ h3.sub {
   }
 }
 
+/* El lugar de la barra de desplazamiento queda reservado: si no, los botones de
+   abajo se corren unos píxeles entre una pantalla corta y una larga. */
+@media (min-width: 900px) {
+  html:not(:has(body.mapa-completo)) { scrollbar-gutter: stable; }
+}
+
 /* Configuración es parte de Plan: conserva su barra (22/12, v139). Como acá hay
    muchas tarjetas, la barra va en una propia y las demás en .config-cuerpo. */
 .config-cuerpo > .tarjeta, .config-cuerpo > .parte > .tarjeta { margin-bottom: 14px; }
@@ -1586,9 +1593,10 @@ h3.sub {
     display: grid; columns: auto; gap: 18px; align-items: start;
     grid-template-columns: auto minmax(0, 1fr);
   }
-  #vista > .config-menu { position: sticky; top: 76px; margin: 0; }
+  #vista > .config-menu { position: sticky; top: 74px; margin: 0; }
+  .config-menu > h2 { display: none; }
   #vista > .config-menu:has(.plan-nav) { display: block; }
-  #vista > .config-menu:has(.plan-nav) > .plan-nav { position: static; padding-right: 0; border-right: none; }
+  #vista > .config-menu:has(.plan-nav) > .plan-nav { position: static; border-right-color: transparent; }
 }
 @media (min-width: 1000px) {
   .config-cuerpo { columns: 2; column-gap: 18px; }
@@ -1673,12 +1681,12 @@ h3.sub {
 @media (max-width: 599px) { .topbar h1 small { display: block; margin-left: 0; } }
 @media (max-width: 359px) { .topbar h1 small { display: none; } }
 
-/* ---- a lo ancho: el gráfico y el mapa usan toda la pantalla ----
+/* ---- a lo ancho: las pantallas de Plan usan toda la pantalla ----
    En la notebook el contenido estaba limitado a 1180 px y el mapa quedaba en
-   un rectángulo chico con márgenes vacíos a los dos lados. Estas dos pantallas
-   son las únicas donde el ancho es el dato: un campo de 106 bancales o una
-   temporada de doce meses. El resto de la app mantiene su ancho, porque un
-   formulario muy ancho se lee peor. */
+   un rectángulo chico con márgenes vacíos a los dos lados. Desde la v140
+   van así todas las de Plan, para que el menú no cambie de lugar al pasar de
+   una a otra; Resumen, Cultivos y Configuración reparten el ancho en columnas.
+   El resto de la app mantiene su ancho: un formulario muy ancho se lee peor. */
 @media (min-width: 1000px) {
   body.a-lo-ancho main {
     max-width: none;
@@ -1686,11 +1694,17 @@ h3.sub {
     padding-right: 18px;
   }
   body.a-lo-ancho #vista { columns: 1; }
+  body.plan-resumen #vista { columns: 2; }
 
   /* El mapa y la lista llenan el alto disponible, no una fracción fija. */
   body.a-lo-ancho .lz-vista { height: max(420px, calc(100vh - 260px)); }
   body.a-lo-ancho .lista-scroll { max-height: calc(100vh - 300px); }
   body.a-lo-ancho .mapa-con-lista { grid-template-columns: minmax(0, 1fr) 280px; }
+}
+
+@media (min-width: 1600px) {
+  body.plan-resumen #vista { columns: 3; }
+  .config-cuerpo { columns: 3; }
 }
 
 /* ---- el detalle de una generación, al tocar su barra ----

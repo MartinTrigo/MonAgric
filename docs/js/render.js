@@ -187,14 +187,15 @@ function render_(vista, conservarScroll, htmlListo) {
   const internos = conservarScroll
     ? [...document.querySelectorAll(CON_SCROLL)].map((el) => [el.scrollTop, el.scrollLeft])
     : [];
-  // El gráfico y el mapa usan todo el ancho de la pantalla. El resto de la app
-  // queda con el ancho de siempre: un formulario de 1800 px es incómodo de
-  // leer, pero un campo de 106 bancales achicado a 1180 px desperdicia lo que
-  // la notebook tiene de sobra.
-  document.body.classList.toggle("a-lo-ancho",
-    vista === "plan" && !cultivoAbierto && (vistaPlan === "grafico" || vistaPlan === "mapa"));
   ultimoHtml = htmlListo ?? plantillas[vista]();
   $("#vista").innerHTML = ultimoHtml;
+  // Todo lo que lleva el menú de Plan usa el ancho entero (22/12, v140). Antes
+  // eran solo el gráfico y el mapa, y al pasar de una pantalla a otra los
+  // botones del menú cambiaban de lugar. El resto de la app queda con el ancho
+  // de siempre: un formulario de 1800 px es incómodo de leer.
+  document.body.classList.toggle("a-lo-ancho", !!document.querySelector("#vista .plan-nav"));
+  document.body.classList.toggle("plan-resumen",
+    vista === "plan" && !cultivoAbierto && vistaPlan === "lista");
   // Saliendo del mapa a pantalla completa por otro lado, se apaga (18/12).
   if (mapaCompleto && !document.querySelector("#vista .mapa-tarjeta")) {
     mapaCompleto = false;

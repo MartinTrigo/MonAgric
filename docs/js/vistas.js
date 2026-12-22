@@ -698,7 +698,7 @@ const plantillas = {
     // La barra de Plan sigue a la vista (22/12): antes desaparecía al entrar
     // acá y en su lugar había un «Volver».
     return `
-    <div class="tarjeta config-menu">${barraDePlan("configuracion")}</div>
+    <div class="tarjeta config-menu"><h2>Configuración de la chacra</h2>${barraDePlan("configuracion")}</div>
     <div class="config-cuerpo">
     <div class="tarjeta">
       <h2>&#127962; La chacra y la temporada</h2>
