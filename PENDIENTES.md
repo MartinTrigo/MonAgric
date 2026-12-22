@@ -6,6 +6,10 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
+**Plan de Tica**: hay una propuesta para las generaciones que quedan, en
+`documentos\` (fuera del repo), esperando el sí de Martín. Antes de cargarla,
+copiar la hoja «Plan generaciones».
+
 App: **v140** (22/12, en la compu todas las pantallas de Plan y Configuración
 usan el mismo ancho y el menú no cambia de lugar; no toca el servicio). Antes,
 **v139** (22/12, Cultivos y Catálogo vuelven a usar todo el ancho en la
