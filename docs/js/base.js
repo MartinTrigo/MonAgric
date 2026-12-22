@@ -33,7 +33,7 @@
 // chacrasConocidas).
 // Se muestra en Ajustes: sirve para saber por telefono si alguien quedo con
 // una copia vieja, que es dificil de adivinar de otro modo.
-const VERSION_APP = "versión 136 · 22/12/2026";
+const VERSION_APP = "versión 137 · 22/12/2026";
 
 // Las seis de antes, de respaldo: los teléfonos ya activados las encuentran
 // acá hasta que el servicio les mande el nombre. Una chacra nueva NO se agrega

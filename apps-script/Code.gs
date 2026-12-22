@@ -3905,6 +3905,16 @@ function productosParaStock(chacra, forzar) {
     kg: col(["kg por unidad", "kg x unidad"]), activo: col(["activo"]),
   };
   if (c.nombre < 0) return [];
+  // Cada establecimiento nombra sus categorias como quiere (22/12): la hoja
+  // "categorias" del mismo libro dice que es cada una (verdura, fruta,
+  // elaborado...). Sin esa hoja, la app se guia por el nombre, como antes.
+  var tipos = {};
+  libro.getSheets().forEach(function (h) {
+    if (claveNombre(h.getName()) !== "categorias") return;
+    h.getDataRange().getValues().slice(1).forEach(function (f) {
+      if (claveNombre(f[0]) && claveNombre(f[1])) tipos[claveNombre(f[0])] = claveNombre(f[1]);
+    });
+  });
   var leerCol = function (fila, k) { return c[k] < 0 ? "" : String(fila[c[k]] == null ? "" : fila[c[k]]).trim(); };
   var salida = [];
   for (var i = 1; i < valores.length; i++) {
@@ -3919,6 +3929,7 @@ function productosParaStock(chacra, forzar) {
       categoria: leerCol(f, "categoria").toLowerCase(), sku: leerCol(f, "sku"),
       unidad: leerCol(f, "unidad").toLowerCase(),
       kg: c.kg < 0 ? "" : (Number(String(f[c.kg]).replace(",", ".")) || ""),
+      tipo: tipos[claveNombre(leerCol(f, "categoria"))] || "",
     });
   }
   try { cache.put(llave, JSON.stringify(salida), 600); } catch (e) { /* muy grande */ }

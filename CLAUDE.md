@@ -671,6 +671,10 @@ No se edita, a pedido de Martín («por el momento»).
 - **«Terminar una generación» está también en Stock** (20/12), la misma
   tarjeta que en Cosechas: al relevar el campo es cuando se ve que un bancal
   se terminó.
+- **Qué es cada producto** (22/12, v137, `queEsElProducto`): lo dice `tipo`, que
+  el servicio saca de la hoja `categorias` del libro de productos (la define
+  AMA Economía en Ajustes). Sin tipo, el nombre de la categoría. No comparar
+  con el nombre: cada chacra las llama como quiere.
 - Comercialización lo pide por endpoint (31/10): `?stockcomercial=1` con la
   clave de la proyección, servidor a servidor, para la pestaña Semana de AMA
   Economía. Solo lo vigente, sin quién relevó. Nunca copias de la planilla.

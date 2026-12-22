@@ -35,7 +35,7 @@ function tipoParaMasa(nombre, enCampo) {
   if (/^plant[ií]n(es)?\s+de\s+/i.test(String(nombre || "").trim())) return "Plantines";
   const p = productoPorNombre(nombre);
   if (p) {
-    const cat = textoPlano(p.categoria);
+    const cat = queEsElProducto(p);
     if (cat === "elaborado" || cat === "congelado") return "Elaborado";
     if (cat === "fruta") return "Fruta";
     if (cat === "plantin" || cat === "plantines") return "Plantines";

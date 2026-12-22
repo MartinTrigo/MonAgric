@@ -849,6 +849,11 @@ almacenamiento del teléfono.</p>
   igual("en masa, en el campo todo es «En campo»", tipoParaMasa("Plantín de Kale", true), "En campo");
   igual("en masa, en un lugar «Plantín de…» es Plantines", tipoParaMasa("Plantín de Kale", false), "Plantines");
   igual("en masa, una verdura en la cámara es Cosechado", tipoParaMasa("Acelga", false), "Cosechado");
+  // --- las categorías se llaman como cada chacra quiera (22/12) ---
+  igual("qué es un producto: manda el tipo de la hoja categorias",
+    [{ categoria: "conservas", tipo: "elaborado" }, { categoria: "de hoja", tipo: "verdura" }].map(queEsElProducto), ["elaborado", "hortaliza"]);
+  igual("qué es un producto: sin tipo (servicio anterior), el nombre de la categoría",
+    [{ categoria: "congelado" }, { categoria: "hortaliza", tipo: "" }, {}].map(queEsElProducto), ["congelado", "hortaliza", ""]);
 
   // --- stock: una foto por lugar, no una suma ---
   {

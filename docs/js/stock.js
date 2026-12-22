@@ -377,6 +377,13 @@ const CATEGORIAS_DE_TIPO = {
   Fruta: ["fruta"],
   Plantines: ["plantin", "plantines"],
 };
+// Qué es un producto: lo que dice la hoja «categorias» de la chacra (22/12,
+// `tipo`, las categorías se llaman como cada una quiera) y, si no viene, el
+// nombre de la categoría. «verdura» y «hortaliza» son lo mismo.
+function queEsElProducto(p) {
+  const t = textoPlano(p.tipo || p.categoria);
+  return t === "verdura" ? "hortaliza" : t;
+}
 
 function productosDeLaChacra() {
   const g = leer(LS.productos, null);
@@ -397,7 +404,7 @@ function opcionesProductoStock(tipo) {
   const { lista: cultivos, delPlan } = cultivosOrdenados();
   if (tipo === "En campo" || tipo === "Cosechado") return { lista: cultivos, destacadas: delPlan };
   const cats = CATEGORIAS_DE_TIPO[tipo];
-  const deCategoria = (p) => !cats || cats.includes(textoPlano(p.categoria));
+  const deCategoria = (p) => !cats || cats.includes(queEsElProducto(p));
   const productos = productosDeLaChacra().filter(deCategoria).map(nombreDeProducto);
   // Lo registrado antes con este tipo, aunque no esté en Productos.
   const antes = stockAl(hoy()).ultimos.filter((d) => d.tipo === tipo).map((d) => d.cultivo);
