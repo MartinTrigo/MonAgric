@@ -91,10 +91,14 @@ Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
 - **Tomate G2**: trasplantado el 13/11, sin lugar.
 - **Mix de hojas, renumerado por orden de siembra (22/12, con Martín)**: G1
   18/8 Primavera A 12, G2 2/9 Primavera B 10, G3 30/9 Verano A 7, G4 1/11
-  Otoño B 9, G5 11/11 en bandeja. Copia en Cambios. Falta: los cierres de G1,
-  G2 y G3 dicen 95 kg cada uno, que es el total del cultivo contado tres
-  veces; la G5 no tiene bancal en el plan; G6, G7 y G8
-  figuran en el plan como siembra directa y se sembraron en bandeja.
+  Otoño B 9, G5 11/11 en bandeja. Copia en Cambios. Cierres corregidos a
+  65,25, 10 y 21,25 kg (estimado; suman los 96,5 de Cosechas). Falta: la G5
+  no tiene bancal en el plan; G6, G7 y G8 figuran en el plan como siembra
+  directa y se sembraron en bandeja.
+- **«Terminar una generación» propone todos los kilos sin asignar del cultivo**
+  (`formularioCierre`, `docs/js/cierres.js`): así entraron 95 kg en Mix G3.
+  Los otros dos cierres con 95 no tienen explicación todavía: la cuenta ya
+  descontaba el primero y no debía proponer nada.
 
 **Zapallito y Zucchini (17/12, hecho):** la segunda tanda estaba cargada
 como «G1 parte b» (`gen-zapallito-1-b`, `gen-zucchini-1-b`): la app la daba
