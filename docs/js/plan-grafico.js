@@ -645,10 +645,13 @@ const ANCHO_PLANIFICAR = 900;
 const pantallaAncha = () => window.innerWidth >= ANCHO_PLANIFICAR;
 
 function barraDePlan(activa) {
-  return `<nav class="plan-nav${leer(LS.planPlegado, false) ? " plegada" : ""}">
+  // Plegada achica la columna pero deja los nombres debajo de cada ícono (22/12):
+  // con los íconos solos no se sabía qué era cada uno, ni cómo volver a abrirla.
+  const plegada = leer(LS.planPlegado, false);
+  return `<nav class="plan-nav${plegada ? " plegada" : ""}">
     <button type="button" class="plan-nav-btn plegar" id="plegar-plan"
-            title="Mostrar u ocultar los nombres">
-      <span class="ico">☰</span><span class="txt">Ocultar</span>
+            aria-expanded="${!plegada}" title="${plegada ? "Agrandar" : "Achicar"} este menú">
+      <span class="ico">${plegada ? "»" : "«"}</span><span class="txt">${plegada ? "Abrir" : "Achicar"}</span>
     </button>
     ${SECCIONES_PLAN.filter((s) => s.siempre || pantallaAncha()).map((s) => `
       <button type="button" class="plan-nav-btn${s.id === activa ? " activa" : ""}"

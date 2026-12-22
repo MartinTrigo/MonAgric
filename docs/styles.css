@@ -708,10 +708,10 @@ a.tab { text-decoration: none; }
     color: var(--tenue);
   }
 
-  /* Plegada: solo iconos, y la columna se achica a su ancho. */
-  #vista > .tarjeta:has(.plan-nav.plegada) > .plan-nav { width: 44px; padding-right: 10px; }
-  .plan-nav.plegada .txt { display: none; }
-  .plan-nav.plegada .plan-nav-btn { justify-content: center; padding: 9px 0; gap: 0; }
+  /* Plegada: el nombre chico debajo del ícono, como las herramientas del mapa. */
+  #vista > .tarjeta:has(.plan-nav.plegada) > .plan-nav { width: 86px; padding-right: 8px; }
+  .plan-nav.plegada .txt { font-size: .68rem; line-height: 1.1; text-align: center; white-space: normal; }
+  .plan-nav.plegada .plan-nav-btn { flex-direction: column; justify-content: center; padding: 8px 0 7px; gap: 3px; }
 }
 
 /* ---- mapa de cultivos: espacio y tiempo a la vez ----
