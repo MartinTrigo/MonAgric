@@ -6,7 +6,9 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App: **v137** (22/12, el Stock reconoce las categorías de productos por lo que
+App: **v138** (22/12, en pantallas anchas no quedan columnas vacías: el botón
+de buscar y las pestañas de Tareas van arriba, y con una o dos tarjetas el
+conjunto se achica y se centra; no toca el servicio). Antes, **v137** (22/12, el Stock reconoce las categorías de productos por lo que
 son y no por el nombre: hoja `categorias` de bioma-db). **Falta la Nueva
 versión de `Code.gs`** (solo cambió `productosParaStock`); hasta entonces anda
 como antes, por el nombre. Hacerla antes de renombrar categorías en Economía.
