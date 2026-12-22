@@ -174,9 +174,6 @@ function render(vista, conservarScroll = false, htmlListo = null) {
 }
 function render_(vista, conservarScroll, htmlListo) {
   const este = ++numeroDeRender;
-  if (vista === "configuracion" && vistaActual !== "configuracion") {
-    vistaPrevia = vistaActual;
-  }
   if (vista !== "cuentas") cuentaAbierta = "";
   vistaActual = vista;
   campoTocado = false;           // la pantalla nueva arranca sin nada cargado
@@ -212,9 +209,11 @@ function render_(vista, conservarScroll, htmlListo) {
   document.querySelectorAll(CON_SCROLL).forEach((el, i) => {
     if (internos[i]) { el.scrollTop = internos[i][0]; el.scrollLeft = internos[i][1]; }
   });
+  // Configuración es una pantalla de Plan: su solapa queda marcada.
+  const solapaActiva = vista === "configuracion" ? "plan" : vista;
   document.querySelectorAll(".tab").forEach((t) => {
-    t.classList.toggle("activa", t.dataset.vista === vista);
-    if (t.dataset.vista === vista) t.setAttribute("aria-current", "page");
+    t.classList.toggle("activa", t.dataset.vista === solapaActiva);
+    if (t.dataset.vista === solapaActiva) t.setAttribute("aria-current", "page");
     else t.removeAttribute("aria-current");
   });
   tituloDeSeccion(vista);
@@ -266,7 +265,7 @@ function render_(vista, conservarScroll, htmlListo) {
   const plegar = $("#plegar-plan");
   if (plegar) plegar.onclick = () => {
     escribir(LS.planPlegado, !leer(LS.planPlegado, false));
-    render("plan", true);
+    render(vista, true);
   };
   document.querySelectorAll("[data-ir-configuracion]").forEach((b) => {
     b.onclick = () => render("configuracion");

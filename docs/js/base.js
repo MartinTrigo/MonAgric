@@ -33,7 +33,7 @@
 // chacrasConocidas).
 // Se muestra en Ajustes: sirve para saber por telefono si alguien quedo con
 // una copia vieja, que es dificil de adivinar de otro modo.
-const VERSION_APP = "versión 138 · 22/12/2026";
+const VERSION_APP = "versión 139 · 22/12/2026";
 
 // Las seis de antes, de respaldo: los teléfonos ya activados las encuentran
 // acá hasta que el servicio les mande el nombre. Una chacra nueva NO se agrega
@@ -225,8 +225,6 @@ let resumen = leer(LS.resumen, null);   // totales de la chacra (desde su planil
 let CAT = null;                         // catálogo común (catalogo.json)
 let CFG = leer(LS.config, null);        // configuración de esta chacra
 let vistaActual = "inicio";
-// De dónde se venía antes de entrar a Configuración, para poder volver ahí.
-let vistaPrevia = "inicio";
 // Qué cuenta de sueldos se está mirando. Vacío = la lista.
 let cuentaAbierta = "";
 // Qué cultivo del plan se está mirando en detalle. Vacío = el plan entero.

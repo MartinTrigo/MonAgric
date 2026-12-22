@@ -7,11 +7,6 @@
 // global: no son módulos. Se partió app.js el 30/09/2026 sin cambiar código.
 
 function prepararConfiguracion() {
-  // Volver a donde se estaba. Configuración se abre desde el engranaje y no
-  // desde la barra de secciones, así que sin esto hay que adivinar la salida.
-  const volver = $("#volver-de-config");
-  if (volver) volver.onclick = () => render(vistaPrevia || "inicio");
-
   const reintentar = $("#btn-reintentar-config");
   if (reintentar) {
     reintentar.onclick = async () => {

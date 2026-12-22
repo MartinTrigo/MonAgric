@@ -658,7 +658,7 @@ function barraDePlan(activa) {
               data-plan-vista="${s.id}" title="${esc(s.nombre)}" aria-label="${esc(s.nombre)}">
         <span class="ico">${s.icono}</span><span class="txt">${esc(s.nombre)}</span>
       </button>`).join("")}
-    <button type="button" class="plan-nav-btn" data-ir-configuracion title="Configuración" aria-label="Configuración">
+    <button type="button" class="plan-nav-btn${activa === "configuracion" ? " activa" : ""}" data-ir-configuracion title="Configuración" aria-label="Configuración">
       <span class="ico">⚙</span><span class="txt">Configuración</span>
     </button>
   </nav>`;

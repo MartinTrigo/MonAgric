@@ -680,6 +680,7 @@ const plantillas = {
     if (!configConfirmada) {
       return `<div class="tarjeta">
         <h2>No pude leer la configuración</h2>
+        ${barraDePlan("configuracion")}
         <p class="nota">Para no pisar lo que la chacra ya tenga cargado, primero hay
         que leerlo del servidor, y para eso hace falta señal. ${navigator.onLine
           ? "Estamos reintentando…" : "Ahora no hay conexión."}</p>
@@ -694,11 +695,12 @@ const plantillas = {
     const equipo = c.integrantes || [];
     const secs = c.sectores || [];
 
+    // La barra de Plan sigue a la vista (22/12): antes desaparecía al entrar
+    // acá y en su lugar había un «Volver».
     return `
+    <div class="tarjeta config-menu">${barraDePlan("configuracion")}</div>
+    <div class="config-cuerpo">
     <div class="tarjeta">
-      <!-- A Configuración se entra desde el engranaje de arriba, que no es una
-           sección de la barra: sin una salida clara quedaba como un callejón. -->
-      <button type="button" class="secundario" id="volver-de-config">← Volver</button>
       <h2>&#127962; La chacra y la temporada</h2>
       <form id="form-config-general">
         <label>Nombre de la chacra</label>
@@ -866,6 +868,7 @@ const plantillas = {
       <p class="nota">Los cultivos de la temporada —con su marco, su rinde y
       sus generaciones— se cargan en <b>Plan → Planificar</b>. Acá se define
       cómo es la chacra; allá, qué se va a hacer esta temporada.</p>
+    </div>
     </div>`;
   },
 

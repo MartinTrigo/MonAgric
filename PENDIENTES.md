@@ -6,7 +6,9 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App: **v138** (22/12, en pantallas anchas no quedan columnas vacías: el botón
+App: **v139** (22/12, Cultivos y Catálogo vuelven a usar todo el ancho en la
+compu, que la v138 los había achicado a 640 px; y Configuración conserva el
+menú de Plan en lugar del botón «Volver»; no toca el servicio). Antes, **v138** (22/12, en pantallas anchas no quedan columnas vacías: el botón
 de buscar y las pestañas de Tareas van arriba, y con una o dos tarjetas el
 conjunto se achica y se centra; no toca el servicio). Antes, **v137** (22/12, el Stock reconoce las categorías de productos por lo que
 son y no por el nombre: hoja `categorias` de bioma-db). **Falta la Nueva

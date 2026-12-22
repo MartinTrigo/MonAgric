@@ -1562,18 +1562,37 @@ h3.sub {
    fecha» y las pestañas de Tareas ocupaban una columna ellos solos: van arriba,
    de lado a lado. Y con pocas tarjetas no se abren más columnas que tarjetas:
    se achica el conjunto y queda centrado. Los contenedores vacíos (#cierres,
-   #tablero…) no cuentan. El plan estratégico y el mapa siguen a lo ancho. */
+   #tablero…) no cuentan. El plan estratégico y el mapa siguen a lo ancho, y
+   también lo que lleva la barra de Plan (Cultivos, Catálogo): es una sola
+   tarjeta pero con columnas adentro, y a 640 px no se leía (v139). */
 @media (min-width: 1000px) {
   #vista > .ir-a-buscar, #vista > .pestanas-tareas { column-span: all; }
   #vista > .pestanas-tareas { max-width: 580px; }
-  body:not(.a-lo-ancho) #vista:has(> .tarjeta):not(:has(> :nth-child(2 of :not(.ir-a-buscar, .pestanas-tareas, :empty)))) {
+  body:not(.a-lo-ancho) #vista:has(> .tarjeta):not(:has(.plan-nav)):not(:has(> :nth-child(2 of :not(.ir-a-buscar, .pestanas-tareas, :empty)))) {
     columns: 1; max-width: 640px;
   }
 }
 @media (min-width: 1600px) {
-  body:not(.a-lo-ancho) #vista:has(> :nth-child(2 of :not(.ir-a-buscar, .pestanas-tareas, :empty))):not(:has(> :nth-child(3 of :not(.ir-a-buscar, .pestanas-tareas, :empty)))):not(:has(> * > .tarjeta ~ .tarjeta)) {
+  body:not(.a-lo-ancho) #vista:not(:has(.plan-nav)):has(> :nth-child(2 of :not(.ir-a-buscar, .pestanas-tareas, :empty))):not(:has(> :nth-child(3 of :not(.ir-a-buscar, .pestanas-tareas, :empty)))):not(:has(> * > .tarjeta ~ .tarjeta)) {
     columns: 2; max-width: 1180px;
   }
+}
+
+/* Configuración es parte de Plan: conserva su barra (22/12, v139). Como acá hay
+   muchas tarjetas, la barra va en una propia y las demás en .config-cuerpo. */
+.config-cuerpo > .tarjeta, .config-cuerpo > .parte > .tarjeta { margin-bottom: 14px; }
+@media (min-width: 900px) {
+  #vista:has(> .config-cuerpo) {
+    display: grid; columns: auto; gap: 18px; align-items: start;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  #vista > .config-menu { position: sticky; top: 76px; margin: 0; }
+  #vista > .config-menu:has(.plan-nav) { display: block; }
+  #vista > .config-menu:has(.plan-nav) > .plan-nav { position: static; padding-right: 0; border-right: none; }
+}
+@media (min-width: 1000px) {
+  .config-cuerpo { columns: 2; column-gap: 18px; }
+  .config-cuerpo > .tarjeta, .config-cuerpo > .parte > .tarjeta { break-inside: avoid; margin: 0 0 18px; }
 }
 
 /* ---- cuentas de sueldos ---- */
