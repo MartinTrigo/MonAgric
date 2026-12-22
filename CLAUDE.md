@@ -715,6 +715,22 @@ Cinco de las seis chacras no tienen nada que ver con la economía de Bioma.
 - Lo que estaba en la cola sin chacra se le asigna, una vez al arrancar, a
   la activa. La barra avisa «N de otra chacra esperan».
 
+## Lo que no se envió se avisa y se reintenta (22/12, v130)
+
+Avisaron que habían cargado siembras que no estaban en la planilla. «Registro
+guardado ✓» sale al guardar en el teléfono, antes de enviar; si el envío
+fallaba, solo quedaba «1 por enviar» en letra chica, y no se reintentaba hasta
+abrir la app de nuevo, guardar otra cosa o recuperar una señal cortada.
+
+- **Franja roja debajo de la barra** (`avisarSinEnviar`, `colaTrabada`): si el
+  envío falló, si no hay señal, si falta activar el teléfono o si algo lleva
+  más de 45 segundos en la cola. Con «Enviar ahora».
+- **Se reintenta solo** (`reintentarEnvio`) al volver a la app y cada minuto
+  mientras está a la vista. Mandar dos veces no duplica: el servicio reconoce
+  el id.
+- El servicio no puede saber qué quedó en un teléfono. En Dispositivos, «Última
+  actividad» es el último envío, no la última vez que se abrió la app.
+
 ## La temporada en el teléfono (17/12, v115)
 
 - `js/copia.js` guarda en **IndexedDB** (`monagric-copia`, nunca en

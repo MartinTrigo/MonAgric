@@ -15,6 +15,11 @@ document.querySelectorAll(".tab[data-vista]").forEach((t) =>
 $("#btn-ajustes").addEventListener("click", () => render("ajustes"));
 aplicarTema(leer(LS.tema, ""));
 window.addEventListener("online", () => sincronizar());
+window.addEventListener("offline", refrescarEstado);
+// Lo que quedó sin enviar se reintenta al volver a la app y cada minuto.
+document.addEventListener("visibilitychange", reintentarEnvio);
+setInterval(reintentarEnvio, 60000);
+$("#btn-sin-enviar").addEventListener("click", () => sincronizar(false));
 
 (async function iniciar() {
   // El catálogo es igual para todas las chacras y viaja con la app.

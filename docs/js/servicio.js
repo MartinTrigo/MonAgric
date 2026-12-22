@@ -23,6 +23,7 @@ async function traerCatalogo(forzar = true) {
 }
 // ---- Estado de sincronización ----
 function refrescarEstado() {
+  avisarSinEnviar();
   const el = $("#estado-sync");
   const ch = chacraActual();
   if (!ch) { el.textContent = "Escribí tu código para empezar"; return; }
@@ -33,6 +34,39 @@ function refrescarEstado() {
   else el.textContent = `${base} · al día ✓`;
   // Lo cargado en otra chacra no viaja desde acá: que se sepa que sigue ahí.
   if (colaDeOtras.length) el.textContent += ` · ${colaDeOtras.length} de otra chacra esperan`;
+}
+
+/* Lo que no salió del teléfono se dice en grande (22/12). Si el envío fallaba,
+   la app decía «Registro guardado ✓» y nada más: quedaba «1 por enviar» en
+   letra chica, y quien sembró creía que ya estaba en la planilla. La franja
+   aparece cuando un envío falló, cuando no hay señal, o cuando algo lleva más
+   de 45 segundos esperando (un pedido colgado no falla: no contesta). */
+const ESPERA_NORMAL_MS = 45000;
+let falloElEnvio = false;
+const llevaEsperando = (r) => Date.now() - (Date.parse(r.creado_en) || 0) > ESPERA_NORMAL_MS;
+const colaTrabada = () => pendientes.length > 0
+  && (falloElEnvio || !navigator.onLine || !tieneAcceso() || pendientes.some(llevaEsperando));
+
+function avisarSinEnviar() {
+  const caja = $("#sin-enviar");
+  if (!caja) return;                    // pruebas.html no la tiene
+  caja.hidden = !colaTrabada();
+  if (caja.hidden) return;
+  const n = pendientes.length;
+  $("#sin-enviar-texto").textContent = `${n === 1 ? "1 registro no llegó" : `${n} registros no llegaron`} a la planilla. `
+    + (tieneAcceso()
+      ? `${n === 1 ? "Está" : "Están"} solo en este teléfono: dejá la app abierta con señal hasta que esto se vaya.`
+      : `${n === 1 ? "Está" : "Están"} en este teléfono: activalo con un código para que se ${n === 1 ? "envíe" : "envíen"}.`);
+  $("#btn-sin-enviar").hidden = !tieneAcceso();
+}
+
+// Se reintenta solo mientras la app está a la vista. Antes había que cerrarla
+// y abrirla, o cargar otra cosa: el evento «online» no llega cuando la señal
+// era mala pero nunca se cortó.
+function reintentarEnvio() {
+  if (document.visibilityState !== "visible") return;
+  refrescarEstado();
+  if (pendientes.length && navigator.onLine && tieneAcceso()) sincronizar();
 }
 
 // ---- Envío a las planillas ----
@@ -102,6 +136,7 @@ async function sincronizarUnaVez(silencioso) {
       // cola y se avisa que hay que activar de nuevo con un código.
       if (datos.sin_permiso) {
         escribir(LS.credencial, "");
+        falloElEnvio = true;
         aviso(datos.error || "Este teléfono ya no tiene acceso.", true);
         refrescarEstado();
         return;
@@ -124,6 +159,8 @@ async function sincronizarUnaVez(silencioso) {
       if (!silencioso) aviso("No se pudo enviar: " + e.message, true);
     }
   }
+
+  if (otros.length) { falloElEnvio = fallaron.length > 0; avisarSinEnviar(); }
 
   const tipos = new Set(enviadosAhora.map((r) => r.tipo));
   if (enviadosAhora.length) {

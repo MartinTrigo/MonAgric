@@ -6,7 +6,11 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App: **v129** (21/12, botón para ocultar en el mapa lo planificado que se
+App: **v130** (22/12, aviso y reintento de lo que no se envió; no toca el
+servicio). **Falta encontrar las siembras de Tica que dicen haber cargado
+después del 17/12**: no están en la planilla de ninguna chacra ni borradas en
+Cambios. Mirar en cada teléfono si dice «por enviar»; si no, cargarlas de nuevo
+con su fecha real. Antes, **v129** (21/12, botón para ocultar en el mapa lo planificado que se
 plantó en otro lado; no toca el servicio). Antes, **v128** (21/12, alta de chacras en un paso y entrada por código;
 servicio al día). **v127** (21/12): las heladas (v122), el formulario de Plan →
 Cultivos (v123), catálogo, semillas, deshacer y pronóstico (v124), y el

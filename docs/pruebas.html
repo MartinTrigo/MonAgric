@@ -647,6 +647,38 @@ almacenamiento del teléfono.</p>
     }
   }
 
+  // --- lo que no se pudo enviar se avisa y se reintenta (22/12) ---
+  {
+    const getAntes = Storage.prototype.getItem, fetchAntes = window.fetch;
+    const antes = [pendientes, enviados, falloElEnvio];
+    let anda = false;
+    Storage.prototype.getItem = function (k) {
+      if (k === LS.credencial) return JSON.stringify("credencial-de-prueba");
+      if (k === LS.chacra) return JSON.stringify("tica");
+      return getAntes.call(this, k);
+    };
+    window.fetch = (url, op) => {
+      if (!anda) return Promise.reject(new TypeError("sin red"));
+      return Promise.resolve(new Response(JSON.stringify({ ok: !!(op && op.method === "POST"), no_guardados: [] })));
+    };
+    try {
+      pendientes = []; enviados = []; falloElEnvio = false;
+      guardarRegistro("siembras", { cultivo: "Coliflor" }, "");
+      igual("recién guardado todavía no avisa", colaTrabada(), !navigator.onLine);
+      await sincronizando;
+      igual("si el envío falla, la siembra queda en la cola y se avisa", [pendientes.length, colaTrabada()], [1, true]);
+      falloElEnvio = false;
+      pendientes[0].creado_en = new Date(Date.now() - 60000).toISOString();
+      igual("un envío que no contesta también se avisa", colaTrabada(), true);
+      anda = true;
+      await sincronizar();
+      igual("al reintentar con señal se envía y el aviso se va", [pendientes.length, colaTrabada()], [0, false]);
+    } finally {
+      Storage.prototype.getItem = getAntes; window.fetch = fetchAntes;
+      [pendientes, enviados, falloElEnvio] = antes;
+    }
+  }
+
   // --- cosecha en atados y foto de la pizarra (20/11) ---
   igual("33 atados de 500 g son 16,5 kg", kgDeCosecha(33, "atado", 500), 16.5);
   igual("en kg la cantidad son los kilos", kgDeCosecha(12.5, "kg", 0), 12.5);
