@@ -93,7 +93,7 @@ Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
   18/8 Primavera A 12, G2 2/9 Primavera B 10, G3 30/9 Verano A 7, G4 1/11
   Otoño B 9, G5 11/11 en bandeja. Copia en Cambios. Falta: los cierres de G1,
   G2 y G3 dicen 95 kg cada uno, que es el total del cultivo contado tres
-  veces; la G5 está planificada en Otoño B 9, donde está la G4; G6, G7 y G8
+  veces; la G5 no tiene bancal en el plan; G6, G7 y G8
   figuran en el plan como siembra directa y se sembraron en bandeja.
 
 **Zapallito y Zucchini (17/12, hecho):** la segunda tanda estaba cargada
