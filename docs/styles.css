@@ -2213,7 +2213,29 @@ details.miembro[open] > summary { margin-bottom: 6px; }
 
 /* Buscar en toda la temporada (17/12, copia.js), arriba de los últimos
    movimientos. */
-.buscar-registros { margin: 4px 0 10px; }
+/* Buscar registros por fecha y texto (busqueda.js, 22/12). */
+.buscar-registros { margin: 8px 0 6px; }
+.busqueda { margin-bottom: 10px; }
+.busqueda-atajos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.busqueda-resumen {
+  margin: 10px 0; padding: 10px 12px; border-radius: 10px;
+  background: var(--sage-suave); color: var(--texto); font-size: .92rem;
+}
+.busqueda-resumen .nota { margin-top: 6px; }
+.busqueda-grupos {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 3px 18px; margin-top: 7px; font-size: .86rem;
+}
+.busqueda-grupos div { display: flex; justify-content: space-between; gap: 8px; }
+.busqueda-grupos small { color: var(--tenue); }
+.busqueda-grupos b { white-space: nowrap; }
+.busqueda-nada { padding: 10px 0; }
+.ir-a-buscar {
+  display: block; margin: 0 0 10px auto; padding: 6px 4px;
+  border: none; background: none; color: var(--sage-dark);
+  font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer;
+}
+[id^="historial-"] { scroll-margin-top: 70px; }
 
 /* Plan, 17/12: la ✕ de una generación sembrada no borra, explica por qué. */
 .quitar.bloqueada { opacity: .4; }

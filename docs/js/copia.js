@@ -102,6 +102,14 @@ function sincronizarCopia(forzar = false) {
   })();
   return bajandoCopia;
 }
+// Al entrar a una sección: lo que cargaron los demás desde que se abrió la app.
+// Como mucho una vez por minuto, así redibujar no vuelve a pedir (regla 7).
+let copiaPedida = 0;
+function revisarCopia() {
+  if (Date.now() - copiaPedida < 60000) return;
+  copiaPedida = Date.now();
+  sincronizarCopia();
+}
 async function sincronizarCopia_(forzar) {
   const chacra = chacraCodigo();
   if (!chacra || !tieneAcceso() || !navigator.onLine || !CFG?.copia_local) return false;
@@ -113,10 +121,18 @@ async function sincronizarCopia_(forzar) {
     versiones = d.versiones;
   } catch { return false; }
   const ahora_ = Date.now();
+  // `revisada` (solo en memoria): desde que se abrió la app, se supo que esta
+  // hoja está al día. Sin eso, la búsqueda avisa de cuándo es lo que muestra.
+  let primeraVez = false;
+  const alDia = (h) => {
+    if (!COPIA[h].revisada) primeraVez = true;
+    COPIA[h].revisada = Date.now();
+  };
   const toca = HOJAS_COPIA.filter((h) => {
     const c = COPIA[h];
     return forzar || !c || c.version !== versiones[h] || ahora_ - (c.bajada || 0) > COPIA_DIA;
   });
+  HOJAS_COPIA.filter((h) => COPIA[h] && !toca.includes(h)).forEach(alDia);
   let cambio = false;
   for (const h of toca) {
     try {
@@ -128,53 +144,11 @@ async function sincronizarCopia_(forzar) {
       if (JSON.stringify(COPIA[h]?.filas) !== JSON.stringify(nueva.filas)) cambio = true;
       COPIA[h] = nueva;
       await guardarHojaCopia(chacra, h, nueva);
+      alDia(h);
     } catch { /* sin señal a mitad de camino: la próxima vez sigue */ }
   }
-  if (cambio && ["siembras", "trasplantes", "cosechas", "horas", "stock", "inicio", "plan"].includes(vistaActual)) {
+  if ((cambio || primeraVez) && ["siembras", "trasplantes", "cosechas", "horas", "stock", "inicio", "plan"].includes(vistaActual)) {
     redibujarConDatos(vistaActual);
   }
   return cambio;
-}
-
-// ---- Buscar en toda la temporada (lo primero que usa la copia) ----
-// «Últimos movimientos» muestra los 15 más nuevos. Con la copia, un buscador
-// encuentra cualquier registro de la temporada para corregirlo o borrarlo.
-const busquedaRegistros = {};      // tipo → texto buscado
-const MAX_ENCONTRADOS = 40;
-
-// Todas las palabras tienen que estar en la fila (sin tildes ni mayúsculas).
-// Una fecha se puede escribir como se ve («03/12») o como en la planilla.
-function filasBuscadas(tipo, texto) {
-  const palabras = textoPlano(texto).split(/\s+/).filter(Boolean);
-  if (!palabras.length) return [];
-  return filasDe(tipo).filter((f) => {
-    const todo = textoPlano(Object.values(f).join(" ") + " " + fechaCorta(aFechaISO(f.Fecha)));
-    return palabras.every((p) => todo.includes(p));
-  });
-}
-
-function prepararBuscadorRegistros() {
-  document.querySelectorAll("[data-buscar-registros]").forEach((inp) => {
-    const tipo = inp.dataset.buscarRegistros;
-    inp.oninput = () => {
-      busquedaRegistros[tipo] = inp.value;
-      const caja = document.querySelector(`[data-encontrados="${tipo}"]`);
-      if (!caja) return;
-      caja.innerHTML = encontradosHTML(tipo);
-      // Mientras se busca, los últimos 15 se esconden; al borrar, vuelven.
-      const ultimos = document.querySelector(`[data-ultimos="${tipo}"]`);
-      if (ultimos) ultimos.hidden = !!inp.value.trim();
-      prepararCorrecciones();
-    };
-  });
-}
-
-function encontradosHTML(tipo) {
-  const texto = busquedaRegistros[tipo] || "";
-  if (!texto.trim()) return "";
-  const hallados = filasBuscadas(tipo, texto);
-  if (!hallados.length) return `<p class="nota">Nada en la temporada con «${esc(texto.trim())}».</p>`;
-  return `<p class="nota">${hallados.length} en la temporada${hallados.length > MAX_ENCONTRADOS
-    ? `; se muestran los ${MAX_ENCONTRADOS} más nuevos: sumá otra palabra para afinar` : ""}.</p>`
-    + hallados.slice(0, MAX_ENCONTRADOS).map((f) => filaEquipo(tipo, f)).join("");
 }

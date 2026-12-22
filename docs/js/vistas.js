@@ -83,6 +83,7 @@ const plantillas = {
     if (!hayConfig()) return tarjetaSinConfig();
     const yo = leer(LS.nombre, "");
     return `
+    ${botonIrABuscar("siembras")}
     ${parte("para-sembrar", tarjetaParaSembrar())}
     <div class="tarjeta" id="tarjeta-form-siembra">
       <h2>&#127793; Registrar siembra</h2>
@@ -153,7 +154,7 @@ const plantillas = {
         <button class="principal">Guardar siembra</button>
       </form>
     </div>
-    ${parte("historial", historialDe("siembras"))}`;
+    ${historialDe("siembras")}`;
   },
 
   // El trasplante parte SIEMPRE de una siembra de almácigo ya cargada: así el
@@ -184,6 +185,7 @@ const plantillas = {
     });
 
     return `
+    ${botonIrABuscar("trasplantes")}
     ${parte("para-trasplantar", tarjetaParaTrasplantar(pend, listos, pronto))}
 
     <div class="tarjeta" id="tarjeta-form-trasplante">
@@ -265,7 +267,7 @@ const plantillas = {
         <button class="principal">Guardar trasplante</button>
       </form>
     </div>
-    ${parte("historial", historialDe("trasplantes"))}`;
+    ${historialDe("trasplantes")}`;
   },
 
   // Cada uno ve su cuenta; quien esté habilitado ve la de todo el equipo. Eso
@@ -341,6 +343,7 @@ const plantillas = {
     if (!chacraActual() || !tieneAcceso()) return tarjetaCanje();
     const yo = leer(LS.nombre, "");
     return `
+    ${botonIrABuscar("horas")}
     <div class="tarjeta">
       <h2>&#9201; Registrar horas de trabajo</h2>
       <form id="form-horas">
@@ -375,7 +378,7 @@ const plantillas = {
       </form>
     </div>
 
-    ${parte("historial", historialDe("horas"))}`;
+    ${historialDe("horas")}`;
   },
 
   tareas() {
@@ -470,6 +473,7 @@ const plantillas = {
     const pizarra = modoCosecha === "pizarra" && delPlan.length > 0;
 
     return `
+    ${botonIrABuscar("cosechas")}
     ${tarjetaFotoPizarra()}
     <div class="tarjeta">
       <h2>&#127807; Registrar cosecha</h2>
@@ -517,7 +521,7 @@ const plantillas = {
       </form>
     </div>
     ${parte("cierres", tarjetaCierres())}
-    ${parte("historial", historialDe("cosechas"))}`;
+    ${historialDe("cosechas")}`;
   },
 
   // Ver js/stock.js. Contra un servicio que todavía no tiene la hoja Stock no
@@ -530,11 +534,12 @@ const plantillas = {
       Hay que actualizar el Apps Script (Nueva versión). Avisá a quien mantiene AMA.</p></div>`;
     // «Terminar una generación» también acá (20/12, pedido de Martín): al
     // relevar el campo es cuando se ve que un bancal se terminó.
-    return `${tarjetaFormStock()}
+    return `${botonIrABuscar("stock")}
+    ${tarjetaFormStock()}
     ${parte("cierres", tarjetaCierres())}
     ${parte("stock-disponible", tarjetaDisponible())}
     ${tarjetaResumenStock()}
-    ${parte("historial", historialDe("stock"))}`;
+    ${historialDe("stock")}`;
   },
 
   plan() {

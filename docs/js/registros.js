@@ -8,7 +8,18 @@
 // Cada sección muestra lo último que cargó TODO el equipo, no solo este
 // teléfono: primero lo que está esperando enviarse de acá, después lo que ya
 // está en la planilla. Para el detalle completo está la planilla.
+//
+// La tarjeta tiene dos pedazos: los campos para buscar (busqueda.js), fijos, y
+// la parte «historial» con los resultados, que cambia al llegar datos.
 function historialDe(tipo) {
+  return `<div class="tarjeta" id="historial-${tipo}">
+    <h2>Buscar y últimos movimientos <small>de la chacra</small></h2>
+    ${camposBusqueda(tipo)}
+    <div data-parte="historial" data-parte-modo="contenido">${historialAdentro(tipo)}</div>
+  </div>`;
+}
+
+function historialAdentro(tipo) {
   // Con la copia de la temporada (copia.js) se conocen todas las filas; si
   // no, las últimas 15. Se muestran siempre las 15 más nuevas.
   const todas = filasDe(tipo);
@@ -35,27 +46,16 @@ function historialDe(tipo) {
     ? locales.map(filaRegistro).join("") + delEquipo.map((f) => filaEquipo(tipo, f)).join("")
     : `<p class="nota">Todavía no hay registros cargados.</p>`;
 
-  // Buscar en toda la temporada: solo con la copia (si no, buscaría en 15).
-  const buscador = hayCopia(tipo) ? `<input type="search" class="buscar-registros"
-      data-buscar-registros="${tipo}" value="${esc(busquedaRegistros[tipo] || "")}"
-      placeholder="Buscar en toda la temporada (cultivo, persona, fecha…)" autocomplete="off">` : "";
-  const buscando = hayCopia(tipo) && (busquedaRegistros[tipo] || "").trim();
-
-  return `<div class="tarjeta" id="historial-${tipo}">
-    <h2>Últimos movimientos <small>de la chacra</small></h2>
-    ${CFG?.corregir && delEquipo.length ? `<p class="nota">✎ corrige un registro y 🗑 lo borra.
+  return `${CFG?.corregir && delEquipo.length && !estaBuscando(tipo) ? `<p class="nota">✎ corrige un registro y 🗑 lo borra.
       Lo que se cambia queda copiado, como estaba, en la hoja «Cambios» de la planilla.</p>` : ""}
-    ${buscador}
-    <div data-encontrados="${tipo}">${buscando ? encontradosHTML(tipo) : ""}</div>
-    <div data-ultimos="${tipo}"${buscando ? " hidden" : ""}>${cuerpo}</div>
+    ${estaBuscando(tipo) ? encontradosHTML(tipo) : `<h3 class="sub">Últimos movimientos</h3>${cuerpo}`}
     ${tipo === "horas" && horasVanAparte()
       // Las horas de Tica viven en la planilla de horas de Bioma: la hoja
       // Horas de la chacra es solo una copia que se rehace una vez por día.
       ? `<a class="enlace-planilla" href="${esc(PLANILLA_HORAS_BIOMA)}" target="_blank" rel="noopener">
           Ver todo en la planilla de horas</a>`
       : `<a class="enlace-planilla" href="${esc(enlacePlanilla())}" target="_blank" rel="noopener">
-          Ver todo en la planilla</a>`}
-  </div>`;
+          Ver todo en la planilla</a>`}`;
 }
 
 // Una fila que ya está en la planilla. Las claves son los encabezados de la
@@ -428,7 +428,7 @@ function tocarUltimos(tipo, id, datos) {
 }
 
 function prepararCorrecciones() {
-  prepararBuscadorRegistros();
+  prepararBusqueda();
   const buscarFila = (clave) => {
     const [tipo, ...resto] = clave.split("|");
     const id = resto.join("|");

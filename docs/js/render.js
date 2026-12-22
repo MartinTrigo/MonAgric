@@ -211,7 +211,10 @@ function render_(vista, conservarScroll, htmlListo) {
   if (vista === "cosechas" || vista === "stock") prepararCierres();
 
   // Las secciones de registro muestran lo último de toda la chacra.
-  if (["siembras", "cosechas", "horas", "trasplantes", "stock"].includes(vista)) traerUltimos(vista);
+  if (["siembras", "cosechas", "horas", "trasplantes", "stock"].includes(vista)) {
+    traerUltimos(vista);
+    revisarCopia();
+  }
   // Stock: lo vigente lo calcula el servicio, y el plan dice qué hay en cada bancal.
   if (vista === "stock") { traerStock(); traerGeneraciones(); }
   // Para saber qué almácigos siguen pendientes hace falta la lista de siembras,

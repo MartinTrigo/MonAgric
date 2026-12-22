@@ -1,4 +1,4 @@
-# Dónde quedamos — 14 de diciembre de 2026
+# Dónde quedamos — 22 de diciembre de 2026
 
 Lo que sigue en **AMA Producción** y en el sistema en general (lo de AMA
 Economía está en `economia\PLAN.md`). Este archivo es corto a propósito: lo
@@ -6,7 +6,11 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App: **v130** (22/12, aviso y reintento de lo que no se envió; no toca el
+App: **v131** (22/12, buscar registros por fecha en Siembras, Trasplantes,
+Cosechas, Horas y Stock; no toca el servicio). **Tareas quedó afuera**: el
+servicio solo manda las hechas en los últimos 10 días; sumarla pide cambiar
+`listaDeTareas` y hacer una Nueva versión. La captura de «Últimos movimientos»
+de la guía de Ayuda es de antes de este cambio. Antes, **v130** (22/12, aviso y reintento de lo que no se envió; no toca el
 servicio). **Falta encontrar las siembras de Tica que dicen haber cargado
 después del 17/12**: no están en la planilla de ninguna chacra ni borradas en
 Cambios. Mirar en cada teléfono si dice «por enviar»; si no, cargarlas de nuevo

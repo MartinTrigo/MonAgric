@@ -50,6 +50,7 @@ almacenamiento del teléfono.</p>
 <script src="js/formularios.js"></script>
 <script src="js/pizarra-foto.js"></script>
 <script src="js/copia.js"></script>
+<script src="js/busqueda.js"></script>
 <script src="js/vistas.js"></script>
 <script src="js/render.js"></script>
 <script>
@@ -786,6 +787,60 @@ almacenamiento del teléfono.</p>
         filasBuscadas("cosechas", "acelga").map((f) => f.Id), ["c2", "c1"]);
       igual("buscar por fecha como se ve (03/12)",
         filasBuscadas("cosechas", "acelga 03/12").map((f) => f.Id), ["c2"]);
+
+      // --- buscar por fechas (22/12, busqueda.js) ---
+      const ids = (tipo, b) => filasBuscadas(tipo, b).map((f) => f.Id);
+      igual("buscar entre dos fechas incluye las dos puntas",
+        ids("cosechas", { desde: "2026-11-04", hasta: "2026-12-03" }), ["c2", "c1"]);
+      igual("una sola fecha es ese día, sea Desde o Hasta",
+        [ids("cosechas", { desde: "2026-12-03" }), ids("cosechas", { hasta: "2026-12-03" })], [["c2"], ["c2"]]);
+      igual("las fechas al revés se dan vuelta",
+        ids("cosechas", { desde: "2026-12-31", hasta: "2026-12-01" }), ["c3", "c2"]);
+      igual("un año a medio escribir todavía no busca", rangoDe({ desde: "0002-12-03" }), null);
+      igual("fechas y texto se combinan",
+        ids("cosechas", { desde: "2026-12-01", hasta: "2026-12-31", texto: "acelga" }), ["c2"]);
+      igual("una fecha escrita a mano se lee día/mes", fechaDeFila({ Fecha: "3/12/2026" }), "2026-12-03");
+      igual("atajo «Esta semana» arranca el lunes",
+        atajoDeFechas("semana", "2026-12-22"), { desde: "2026-12-21", hasta: "2026-12-22" });
+
+      // Más de los 40 que se muestran, con un id repetido y uno en la cola.
+      const colaAntes = pendientes;
+      COPIA.cosechas.filas = Array.from({ length: 60 }, (_, i) => (
+        { Id: "m" + i, Fecha: "2026-12-10", Cultivo: i % 2 ? "Acelga" : "Kale", Kg: 1.5 }));
+      COPIA.cosechas.filas.push({ ...COPIA.cosechas.filas[0] });
+      pendientes = [{ id: "cola1", tipo: "cosechas", datos: { fecha: "2026-12-10", cultivo: "acelgas", kg: 10 } }];
+      const todas = filasBuscadas("cosechas", { desde: "2026-12-10" });
+      const r = resumenDeFilas("cosechas", todas);
+      igual("el total suma todo lo encontrado (no los 40 que se ven), sin repetir ids y con lo sin enviar",
+        [r.registros, r.total], [61, 100]);
+      igual("el resumen agrupa por cultivo, de mayor a menor",
+        r.grupos.map((g) => [g.nombre, g.total]), [["acelgas", 55], ["Kale", 45]]);
+      Object.assign(busquedaDe("cosechas"), { desde: "2026-12-10", hasta: "", texto: "", cuantos: BUSQUEDA_DE_A });
+      const pagina = encontradosHTML("cosechas");
+      igual("se muestran 40 y se ofrece el resto",
+        [(pagina.match(/class="registro/g) || []).length, pagina.includes("faltan 21"),
+         pagina.includes("sin enviar todavía")], [40, true, true]);
+      pendientes = colaAntes;
+
+      igual("siembras: la directa no cuenta como dato que falta; la bandeja sin plantines, sí",
+        (({ registros, total, sinCantidad }) => [registros, total, sinCantidad])(resumenDeFilas("siembras", [
+          { Cultivo: "Kale", Tipo: "Siembra almácigo", Plantines: 128 },
+          { Cultivo: "Habas", Tipo: "Siembra directa", Plantines: "" },
+          { Cultivo: "Kale", Tipo: "Siembra almácigo", Plantines: "" }])), [3, 128, 1]);
+      igual("horas: suma por persona, con coma o punto",
+        resumenDeFilas("horas", [{ Integrante: "Ana", Horas: "2,5" }, { Integrante: "ana", Horas: 1 }])
+          .grupos.map((g) => [g.nombre, g.total]), [["Ana", 3.5]]);
+      igual("stock: no se suma, es una foto", resumenDeFilas("stock", [{ Kg: 5 }, { Kg: 5 }]).total, 0);
+
+      const temporada = isoDe(inicioDeTemporada());
+      igual("fuera de la temporada, avisa que la app no lo tiene",
+        [avisosDeBusqueda("cosechas", { desde: sumarDias(temporada, -5), hasta: temporada }).some((a) => a.includes("solo esta temporada")),
+         avisosDeBusqueda("cosechas", { desde: temporada, hasta: temporada }).some((a) => a.includes("solo esta temporada"))],
+        [true, false]);
+      COPIA = {};
+      igual("sin la temporada bajada, la búsqueda dice que puede faltar",
+        encontradosHTML("cosechas").includes("Puede faltar"), true);
+      Object.assign(busquedaDe("cosechas"), { desde: "", hasta: "" });
     } finally { [COPIA, copiaDe] = antes; }
   }
 

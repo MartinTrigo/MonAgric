@@ -45,7 +45,7 @@ PWA en HTML + CSS + JavaScript puro. **Sin frameworks, sin compilación.**
 ```
 docs/index.html     las pantallas, la barra de secciones y los <script> en orden
 docs/styles.css     estilo
-docs/js/*.js        el frontend, 17 archivos por tema (antes un app.js de 6.200
+docs/js/*.js        el frontend, un archivo por tema (antes un app.js de 6.200
                     líneas; se partió el 30/09 sin cambiar código). Ver
                     ARQUITECTURA.md: qué hay en cada uno y el orden de carga
 docs/pruebas.html   pruebas de las cuentas (etapas, plantas, bandejas, cola…):
@@ -746,9 +746,32 @@ abrir la app de nuevo, guardar otra cosa o recuperar una señal cortada.
   (lo de antes). Lo nuevo más arriba, igual que antes.
 - Corregir o borrar toca la copia al instante (`tocarCopia`, desde
   `tocarUltimos`).
-- En «Últimos movimientos», con copia, un buscador encuentra cualquier
-  registro de la temporada (todas las palabras, sin tildes; la fecha como se
-  ve, «03/12») y se corrige o borra desde ahí.
+- Al entrar a una sección se consulta si cambió algo (`revisarCopia`, como
+  mucho una vez por minuto). `revisada` dice si se pudo desde que se abrió la app.
+
+## Buscar registros por fecha (22/12, v131)
+
+Pedido de Martín: saber qué se cosechó, sembró o trasplantó entre dos fechas
+sin abrir la planilla. Todo en `js/busqueda.js`, sin cambios en el servicio.
+
+- En Siembras, Trasplantes, Cosechas, Horas y Stock, la tarjeta «Buscar y
+  últimos movimientos»: Desde / Hasta (**una sola fecha es ese día**), atajos
+  (hoy, esta semana, este mes) y texto (todas las palabras, sin tildes),
+  combinados. Arriba de cada sección, un botón que baja hasta ahí.
+- **El resumen suma todo lo encontrado**, no los 40 que se muestran: kilos por
+  cultivo, plantines por cultivo, horas por persona. **Stock no se suma**: cada
+  registro es una foto. Un id repetido cuenta una vez (en Horas no: el id de
+  Tica es la hora de carga).
+- Incluye lo que está en la cola de este teléfono, marcado «Por enviar».
+- **Un resultado que puede estar incompleto lo dice** (`avisosDeBusqueda`): sin
+  la temporada bajada, sin señal, fuera de la temporada, fechas que no se
+  entienden. Una razón nueva por la que falte algo va ahí.
+- Los campos van **fuera** de la parte «historial»: al llegar datos cambian los
+  resultados y no se borra lo que se busca.
+- **Tareas no lo tiene**: el servicio solo manda las hechas en los últimos 10
+  días (`listaDeTareas`). Para sumarla hay que cambiar `Code.gs`.
+- Lo cargado a mano en la planilla sin Id (o sin marca temporal, en las horas de
+  Bioma) no baja al teléfono y la búsqueda no lo ve.
 
 ## La configuración, entera o por partes (30/09)
 

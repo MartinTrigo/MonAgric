@@ -68,7 +68,8 @@ espacio global. El orden importa solo para lo que se evalúa al cargar
 | `registros.js` | últimos movimientos, corregir y borrar | ~300 |
 | `cuentas.js` · `tareas.js` · `configuracion.js` | cada sección | ~230 · 185 · 270 |
 | `stock.js` | Stock (23/10): formulario, lo disponible a una fecha, descargas | ~600 |
-| `copia.js` | La temporada en el teléfono (17/12): IndexedDB, `filasDe`, buscar registros | ~180 |
+| `copia.js` | La temporada en el teléfono (17/12): IndexedDB, `filasDe` | ~160 |
+| `busqueda.js` | Buscar registros por fecha y texto en cada sección, con su resumen (22/12) | ~290 |
 | `stock-masa.js` | Stock: cargar en masa (17/12), un renglón por cultivo y bancal | ~330 |
 | `formularios.js` | `preparar*` de siembras, trasplantes, cosechas, horas, ajustes | ~630 |
 | `vistas.js` | `plantillas`: el HTML de cada sección | ~960 |
