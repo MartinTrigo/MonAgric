@@ -655,6 +655,13 @@ function mapaDeCultivos() {
     return bancalesDe(g).every((b) => real.some((l) => claveArea(l.sector) === claveArea(g.sector) && l.bancal === b));
   };
 
+  // Los contornos de «se había planificado acá» se pueden esconder (21/12):
+  // molestan al leer el mapa, pero borrar el lugar del plan para sacarlos
+  // deja a la generación afuera del reloj «Lugar del plan». Queda guardado en
+  // este teléfono; no cambia ningún dato.
+  const sinFantasmas = !!leer(LS.sinFantasmas, false);
+  const hayFantasmas = asignadas.some((g) => plantadas.has(g.id) && !planCumplido(g) && ocupacionDe(g));
+
   const puesta = (g) => {
     const o = ocupacionDe(g);
     if (!o) return "";
@@ -663,7 +670,7 @@ function mapaDeCultivos() {
     // Solo si ESTA parte tiene lugar plantado: una parte sin lugar propio se
     // dibuja con su plan y se puede mover.
     const fantasma = plantadas.has(g.id);
-    if (fantasma && planCumplido(g)) return "";
+    if (fantasma && (sinFantasmas || planCumplido(g))) return "";
     const bs = bancalesDe(g);
     const desdeB = Math.min(...bs), hastaB = Math.max(...bs);
     const top = Math.max(0, e.y(o.desde));
@@ -840,7 +847,10 @@ function mapaDeCultivos() {
                   title="Que entre todo el campo">Ajustar</button>
           <span class="lz-leyenda"><i class="ley-plantado"></i>plantado
             <i class="ley-planificado"></i>planificado, todavía no fue al campo
-            <i class="ley-fantasma"></i>se había planificado acá</span>
+            <i class="ley-fantasma"></i>se había planificado acá
+            ${hayFantasmas ? `<button type="button" class="enlace" id="ver-fantasmas"
+              title="${sinFantasmas ? "Volver a mostrar" : "Esconder"} los contornos punteados de lo que se plantó en otro lado. No cambia el plan.">${
+              sinFantasmas ? "Mostrar" : "Ocultar"}</button>` : ""}</span>
         </div>
         <div class="lz-vista" id="lz-vista">
           <div class="lz-lienzo" id="lz-lienzo">${bloques.map(bloque).join("")}</div>
@@ -1410,6 +1420,11 @@ function prepararMapa() {
 
   const cancelar = $("#cancelar-eleccion");
   if (cancelar) cancelar.onclick = () => { genSeleccionada = ""; verificandoLugar = ""; render("plan", true); };
+  const verFantasmas = $("#ver-fantasmas");
+  if (verFantasmas) verFantasmas.onclick = () => {
+    escribir(LS.sinFantasmas, !leer(LS.sinFantasmas, false));
+    render("plan", true);
+  };
   const sacar = $("#sacar-del-mapa");
   if (sacar) sacar.onclick = () => sacarDelMapa(todas.find((x) => x.id === genSeleccionada));
   const sacarP = $("#sacar-plantada");

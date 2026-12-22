@@ -366,6 +366,10 @@ mapa estaba bien porque Martín verificó cada generación; la hoja no.
   plantada, una línea dice cuándo fue al campo contra el plan, si quedó en
   su lugar y cuándo libera el bancal (`comparacionDeLaElegida`,
   `fechasContraPlan`).
+- **El contorno punteado se esconde, no se borra** (21/12, v129): «Ocultar» al
+  lado de la leyenda del mapa, por teléfono (`monagric_sin_fantasmas`). Vaciar
+  sector y bancal de la generación también lo saca, pero la deja afuera del
+  reloj «Lugar del plan».
 - **Reloj «Lugar del plan»** (séptimo, `lugarDelPlan` / `lugarContraPlan`):
   de lo plantado con lugar en el plan, cuánto quedó en los bancales
   planificados. Plantar en menos bancales de los planificados sigue siendo su

@@ -6,8 +6,9 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App: **v128** (21/12, alta de chacras en un paso y entrada por código;
-servicio al día). Antes, **v127** (21/12): las heladas (v122), el formulario de Plan →
+App: **v129** (21/12, botón para ocultar en el mapa lo planificado que se
+plantó en otro lado; no toca el servicio). Antes, **v128** (21/12, alta de chacras en un paso y entrada por código;
+servicio al día). **v127** (21/12): las heladas (v122), el formulario de Plan →
 Cultivos (v123), catálogo, semillas, deshacer y pronóstico (v124), y el
 pronóstico y la referencia calibrados con la estación El Bolsón Aero (v125),
 y lluvia y cielo en el pronóstico (v126). La guía de Ayuda explica todo eso,
