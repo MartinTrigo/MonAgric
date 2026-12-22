@@ -133,6 +133,21 @@ body {
   cursor: pointer;
 }
 
+/* ---- nombre de la sección (render.js, tituloDeSeccion) ---- */
+.titulo-seccion {
+  background: var(--sage-suave);
+  border-bottom: 1px solid var(--sage-light);
+  padding: 11px 16px;
+}
+.titulo-seccion[hidden] { display: none; }
+.titulo-seccion h2 {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  color: var(--sage-dark); font-size: 1.6rem; font-weight: 800; line-height: 1.15;
+}
+.titulo-icono { font-size: 1.4rem; line-height: 1; }
+/* El mapa y el gráfico del plan calculan su alto con la ventana: ahí no va. */
+body.a-lo-ancho .titulo-seccion { display: none; }
+
 /* ---- contenido ---- */
 main {
   flex: 1;
@@ -382,7 +397,8 @@ a.tab { text-decoration: none; }
   gap: 3px;
 }
 .tab .tab-icono { font-size: 1.25rem; line-height: 1; }
-.tab.activa { color: var(--sage-dark); }
+/* La solapa en la que se está: el cuadradito entero en color. */
+.tab.activa { background: var(--prim-fuerte); color: var(--sobre-prim); }
 .tab.activa .tab-icono { transform: scale(1.08); }
 
 /* ---- nombres del equipo ---- */

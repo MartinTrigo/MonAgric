@@ -6,7 +6,9 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App: **v131** (22/12, buscar registros por fecha en Siembras, Trasplantes,
+App: **v132** (22/12, la solapa activa en color y el nombre de la sección en
+grande arriba; no toca el servicio. Las capturas de la guía de Ayuda son de
+antes de este cambio). Antes, **v131** (22/12, buscar registros por fecha en Siembras, Trasplantes,
 Cosechas, Horas y Stock; no toca el servicio). **Tareas quedó afuera**: el
 servicio solo manda las hechas en los últimos 10 días; sumarla pide cambiar
 `listaDeTareas` y hacer una Nueva versión. La captura de «Últimos movimientos»

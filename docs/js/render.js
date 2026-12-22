@@ -153,6 +153,22 @@ let ultimoHtml = "";
 // barras no respondían (01/10).
 let numeroDeRender = 0;
 
+// El nombre de la sección arriba de todo (22/12): cada tarjeta tiene su título,
+// todos del mismo tamaño, y no se distinguía en qué sección se estaba. Sale de
+// la solapa, así dicen lo mismo. Inicio no lleva: ya tiene el encabezado de la
+// temporada. Va fuera de #vista para no meterse en las columnas ni en las partes.
+function tituloDeSeccion(vista) {
+  const el = $("#titulo-seccion");
+  if (!el) return;       // un index.html viejo en caché todavía no lo tiene
+  const solapa = document.querySelector(`.tab[data-vista="${vista}"]`);
+  const icono = solapa ? solapa.querySelector(".tab-icono").textContent : "\u2699";
+  const nombre = solapa ? solapa.lastChild.textContent.trim()
+    : { ajustes: "Ajustes", configuracion: "Configuración" }[vista] || "";
+  el.hidden = vista === "inicio" || !nombre || !chacraActual() || !tieneAcceso();
+  el.innerHTML = el.hidden ? ""
+    : `<h2><span class="titulo-icono" aria-hidden="true">${icono}</span>${esc(nombre)}</h2>`;
+}
+
 function render(vista, conservarScroll = false, htmlListo = null) {
   return enMemoria(() => render_(vista, conservarScroll, htmlListo));
 }
@@ -196,8 +212,12 @@ function render_(vista, conservarScroll, htmlListo) {
   document.querySelectorAll(CON_SCROLL).forEach((el, i) => {
     if (internos[i]) { el.scrollTop = internos[i][0]; el.scrollLeft = internos[i][1]; }
   });
-  document.querySelectorAll(".tab").forEach((t) =>
-    t.classList.toggle("activa", t.dataset.vista === vista));
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.classList.toggle("activa", t.dataset.vista === vista);
+    if (t.dataset.vista === vista) t.setAttribute("aria-current", "page");
+    else t.removeAttribute("aria-current");
+  });
+  tituloDeSeccion(vista);
 
   ({ siembras: prepararSiembras, horas: prepararHoras, cosechas: prepararCosechas,
      tareas: prepararTareas, inicio: prepararInicio, ajustes: prepararAjustes,
