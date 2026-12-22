@@ -6,8 +6,8 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-App: **v133** (22/12, el menú de Plan plegado muestra los nombres debajo de los
-íconos; no toca el servicio). Antes, **v132** (22/12, la solapa activa en color y el nombre de la sección en
+App: **v134** (22/12, el menú de Plan se abre y se achica con « »; achicado son
+solo íconos, con el nombre al pasar el mouse; no toca el servicio). Antes, **v132** (22/12, la solapa activa en color y el nombre de la sección en
 grande arriba; no toca el servicio. Las capturas de la guía de Ayuda son de
 antes de este cambio). Antes, **v131** (22/12, buscar registros por fecha en Siembras, Trasplantes,
 Cosechas, Horas y Stock; no toca el servicio). **Tareas quedó afuera**: el

@@ -645,8 +645,8 @@ const ANCHO_PLANIFICAR = 900;
 const pantallaAncha = () => window.innerWidth >= ANCHO_PLANIFICAR;
 
 function barraDePlan(activa) {
-  // Plegada achica la columna pero deja los nombres debajo de cada ícono (22/12):
-  // con los íconos solos no se sabía qué era cada uno, ni cómo volver a abrirla.
+  // Plegada son solo los íconos (22/12, pedido de Martín): el nombre sale al
+  // pasar el mouse, y » la vuelve a abrir (antes era ☰, igual que Resumen).
   const plegada = leer(LS.planPlegado, false);
   return `<nav class="plan-nav${plegada ? " plegada" : ""}">
     <button type="button" class="plan-nav-btn plegar" id="plegar-plan"
@@ -655,10 +655,10 @@ function barraDePlan(activa) {
     </button>
     ${SECCIONES_PLAN.filter((s) => s.siempre || pantallaAncha()).map((s) => `
       <button type="button" class="plan-nav-btn${s.id === activa ? " activa" : ""}"
-              data-plan-vista="${s.id}">
+              data-plan-vista="${s.id}" title="${esc(s.nombre)}" aria-label="${esc(s.nombre)}">
         <span class="ico">${s.icono}</span><span class="txt">${esc(s.nombre)}</span>
       </button>`).join("")}
-    <button type="button" class="plan-nav-btn" data-ir-configuracion>
+    <button type="button" class="plan-nav-btn" data-ir-configuracion title="Configuración" aria-label="Configuración">
       <span class="ico">⚙</span><span class="txt">Configuración</span>
     </button>
   </nav>`;
