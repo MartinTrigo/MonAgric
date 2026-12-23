@@ -15,8 +15,9 @@ fecha de la resiembra de albahaca, y decidir qué hacer con la coliflor G7, que
 quedó sin bancal a propósito.
 El 23/12 se hizo otra vuelta: nabo en 4 medios bancales, pak choi en 2, apio 1
 entero, albahaca mitad con el perejil G2 y mitad al pie del tomate. Salieron el
-zapallito G3 y la tercera tanda de zucchini, porque no hay más goteo. **Verano A
-5 y 9 quedaron sin cultivo: falta elegir cuál** (riego por aspersión). El
+zapallito G3 y la tercera tanda de zucchini, porque no hay más goteo. En su
+lugar va rúcula, 2 bancales: G2 el 10/1 en Verano A 9 y G3 el 1/2 en Verano A 2,
+con falsa siembra antes (la G1 se perdió por yuyo); la acelga G4 pasó a Verano A 5. El
 perejil G3 (1/1) está sin sembrar.
 
 App: **v141** (23/12, el mapa dibuja los medios bancales a media columna, uno al
