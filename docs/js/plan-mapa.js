@@ -119,15 +119,37 @@ function plantadasDe(todas) {
     const duenia = new Map();
     todas.slice().sort((a, b) => String(a.id).length - String(b.id).length || String(a.id).localeCompare(String(b.id)))
       .forEach((x) => { const k = claveGen(x.cultivo, x.generacion); if (!duenia.has(k)) duenia.set(k, x.id); });
+    // Una generación partida (media albahaca con el perejil y media al pie del
+    // tomate): si el registro dice que se plantó justo donde una parte estaba
+    // planificada, ese bancal es de esa parte y no de la primera (23/12).
+    const clave = (l) => `${claveArea(l.sector)}|${l.bancal}`;
+    const deOtraParte = new Map();             // generación → bancales que ya tomó otra parte
+    const propios = new Map();                 // id de la parte → sus bancales
     todas.forEach((x) => {
-      const real = lugarReal(x);
+      const k = claveGen(x.cultivo, x.generacion);
+      if (x.lugar_verificado || duenia.get(k) === x.id || !estaUbicada(x)) return;
+      const suyo = new Set(bancalesDe(x).map((b) => clave({ sector: x.sector, bancal: b })));
+      const primera = todas.find((y) => y.id === duenia.get(k));
+      if (estaUbicada(primera)) bancalesDe(primera).forEach((b) => suyo.delete(clave({ sector: primera.sector, bancal: b })));
+      const tomados = deOtraParte.get(k) || new Set();
+      const van = lugarReal(x).filter((l) => suyo.has(clave(l)) && !tomados.has(clave(l)));
+      if (!van.length) return;
+      van.forEach((l) => tomados.add(clave(l)));
+      deOtraParte.set(k, tomados);
+      propios.set(x.id, van);
+    });
+    todas.forEach((x) => {
+      if (propios.has(x.id)) { m.set(x.id, propios.get(x.id)); return; }
+      const tomados = !x.lugar_verificado && deOtraParte.get(claveGen(x.cultivo, x.generacion));
+      const real = lugarReal(x).filter((l) => !tomados || !tomados.has(clave(l)));
       if (!real.length) return;
       // Verificado en el campo: cada parte tiene su propio lugar. Si sale de
       // los registros, es de la generación entera y se le cuenta a la primera.
       // Las otras partes NO cuentan como plantadas (14/11): antes quedaban
       // "plantadas" sin ningún bancal, y no se podían arrastrar, sacar ni
       // verificar (el Tomate G1 partido en tres quedó trabado así). Siguen
-      // con su plan hasta que alguien diga dónde están.
+      // con su plan hasta que alguien diga dónde están, o hasta que el
+      // registro caiga en el lugar que tenían planificado (arriba).
       if (x.lugar_verificado || duenia.get(claveGen(x.cultivo, x.generacion)) === x.id) m.set(x.id, real);
     });
     lugaresMemo.set(todas, m);
@@ -283,32 +305,65 @@ function bancalesQueOcuparia(g, inicio, cuantosHay) {
    Primavera parecía un montón de cuadros encimados. */
 const esMedioBancal = (g) => Number(g.camas) > 0 && Number(g.camas) < 1;
 
-/* En qué mitad de la columna va cada tanda de medio bancal: 0 (izquierda) o
-   1 (derecha). Por orden de llegada, en la primera mitad que esté libre; si
-   las dos están ocupadas, en la izquierda, y se ve que no entra. La mitad es
-   solo para dibujar: no dice de qué lado se planta. */
+/* En qué mitad de la columna va cada tanda que comparte bancal: 0 (izquierda)
+   o 1 (derecha). Las de medio bancal, por orden de llegada, en la primera
+   mitad que esté libre; si las dos están ocupadas, en la izquierda, y se ve
+   que no entra. Una tanda ENTERA que comparte con un medio (la albahaca al pie
+   del tomate) se angosta en ese bancal y va en la otra mitad; si no queda
+   mitad libre, o choca con otra entera, se dibuja a todo el ancho, encimada,
+   que es la señal de que algo no entra. La mitad es solo para dibujar: no
+   dice de qué lado se planta.
+   Se lee con mitadEn: los medios van por id; los enteros, por id y bancal. */
+const claveMitad = (id, sector, bancal) => `${id}|${claveArea(sector)}|${bancal}`;
+const mitadEn = (mitades, g, sector, bancal) =>
+  mitades.get(g.id) ?? mitades.get(claveMitad(g.id, sector, bancal));
 function mitadesDe(todas) {
   const porBancal = new Map();
-  todas.filter(esMedioBancal).forEach((g) => {
+  todas.forEach((g) => {
     const o = ocupacionDe(g);
     if (!o) return;
     const lugares = lugaresDe(g, todas);
-    if (lugares.length !== 1) return;
-    const k = `${claveArea(lugares[0].sector)}|${lugares[0].bancal}`;
-    if (!porBancal.has(k)) porBancal.set(k, []);
-    porBancal.get(k).push({ id: g.id, o });
+    const media = esMedioBancal(g) && lugares.length === 1;
+    lugares.forEach((l) => {
+      const k = `${claveArea(l.sector)}|${l.bancal}`;
+      if (!porBancal.has(k)) porBancal.set(k, { medios: [], enteros: [] });
+      porBancal.get(k)[media ? "medios" : "enteros"]
+        .push({ id: g.id, o, clave: claveMitad(g.id, l.sector, l.bancal) });
+    });
   });
   const mitades = new Map();
-  porBancal.forEach((lista) => {
-    const hasta = ["", ""];
-    lista.sort((a, b) => a.o.desde.localeCompare(b.o.desde) || a.id.localeCompare(b.id))
-      .forEach(({ id, o }) => {
-        const m = hasta[0] <= o.desde ? 0 : hasta[1] <= o.desde ? 1 : 0;
-        if (o.hasta > hasta[m]) hasta[m] = o.hasta;
-        mitades.set(id, m);
-      });
+  const orden = (a, b) => a.o.desde.localeCompare(b.o.desde) || String(a.id).localeCompare(String(b.id));
+  const aLaVez = (a, b) => a.o.desde < b.o.hasta && b.o.desde < a.o.hasta;
+  porBancal.forEach(({ medios, enteros }) => {
+    if (!medios.length) return;
+    const lados = [[], []];
+    const libre = (x) => lados.findIndex((l) => !l.some((y) => aLaVez(x, y)));
+    medios.sort(orden).forEach((x) => {
+      const m = Math.max(0, libre(x));
+      lados[m].push(x);
+      mitades.set(x.id, m);
+    });
+    enteros.sort(orden).filter((x) => medios.some((y) => aLaVez(x, y))
+      && !enteros.some((y) => y !== x && aLaVez(x, y))).forEach((x) => {
+      const m = libre(x);
+      if (m < 0) return;
+      lados[m].push(x);
+      mitades.set(x.clave, m);
+    });
   });
   return mitades;
+}
+
+// Los bancales de una tanda en tramos para dibujar: seguidos y a todo el
+// ancho van juntos; el que se comparte va aparte, angosto. [{ a, z, m }]
+function tramosParaDibujar(g, sector, bancales, mitades) {
+  const tramos = [];
+  bancales.slice().sort((a, b) => a - b).forEach((b) => {
+    const m = mitadEn(mitades, g, sector, b), t = tramos[tramos.length - 1];
+    if (t && b <= t.z + 1 && m === undefined && t.m === undefined) t.z = b;
+    else tramos.push({ a: b, z: b, m });
+  });
+  return tramos;
 }
 
 // Qué generaciones chocarían con esta si se la pusiera en esos bancales: las
@@ -673,8 +728,8 @@ function mapaDeCultivos() {
   const hoyY = e.y(hoy());
   const mitades = mitadesDe(todas);
   // Dónde empieza y cuánto mide una tanda en su columna, en píxeles.
-  const columna = (g, desdeB, ancho) => {
-    const m = mitades.get(g.id), x = (desdeB - 1) * LZ.bancal;
+  const columna = (m, desdeB, ancho) => {
+    const x = (desdeB - 1) * LZ.bancal;
     return m === undefined ? `left:${x}px;width:${ancho - 1}px`
       : `left:${x + (m * LZ.bancal) / 2}px;width:${LZ.bancal / 2 - 1}px`;
   };
@@ -687,18 +742,13 @@ function mapaDeCultivos() {
     const fin = Math.min(e.alto, e.y(o.hasta));
     if (fin <= top) return "";
     const bs = (plantadas.get(g.id) || []).filter((l) => claveArea(l.sector) === claveArea(sector))
-      .map((l) => l.bancal).sort((a, b) => a - b);
-    const tramos = [];
-    bs.forEach((b) => {
-      const t = tramos[tramos.length - 1];
-      if (t && t[1] === b - 1) t[1] = b; else tramos.push([b, b]);
-    });
-    return tramos.map(([a, z]) => {
+      .map((l) => l.bancal);
+    return tramosParaDibujar(g, sector, bs, mitades).map(({ a, z, m }) => {
       const ancho = (z - a + 1) * LZ.bancal;
       const acostado = ancho >= 2 * LZ.bancal;
-      return `<div class="lz-puesta sembrada real${mitades.has(g.id) ? " media" : ""}${g.lugar_verificado ? "" : " sin-verificar"}${acostado ? " acostada" : ""}${
+      return `<div class="lz-puesta sembrada real${m !== undefined ? " media" : ""}${g.lugar_verificado ? "" : " sin-verificar"}${acostado ? " acostada" : ""}${
         g.id === genSeleccionada ? " elegida" : ""}" data-real="${esc(g.id)}"
-        style="${columna(g, a, ancho)};top:${top}px;
+        style="${columna(m, a, ancho)};top:${top}px;
                height:${fin - top}px;background:${colorEtapa(g.cultivo, "cosecha")}"
         title="${esc(g.cultivo)} ${nombreGen(g)} · plantada en ${mitades.has(g.id) ? "medio " : ""}bancal ${a === z ? a : `${a} a ${z}`} · ${
           fechaCorta(o.desde)} a ${fechaCorta(o.hasta)} · ${g.lugar_verificado
@@ -748,16 +798,22 @@ function mapaDeCultivos() {
       </div>`;
     }
     // Lo planificado que todavía no fue al campo va tenue (07/12): lleno
-    // queda solo lo plantado, que es lo que pasó.
-    return `<div class="lz-puesta plan${mitades.has(g.id) ? " media" : ""}${sembrada ? " sembrada" : ""}${acostado ? " acostada" : ""}${
+    // queda solo lo plantado, que es lo que pasó. Con un bancal compartido se
+    // parte en tramos; si no, va de una punta a la otra como siempre.
+    const partes = tramosParaDibujar(g, g.sector, bs, mitades);
+    const tramos = partes.some((t) => t.m !== undefined) ? partes : [{ a: desdeB, z: hastaB }];
+    return tramos.map(({ a, z, m }) => {
+      const suAncho = (z - a + 1) * LZ.bancal, echado = suAncho >= 2 * LZ.bancal;
+      return `<div class="lz-puesta plan${m !== undefined ? " media" : ""}${sembrada ? " sembrada" : ""}${echado ? " acostada" : ""}${
       g.id === genSeleccionada ? " elegida" : ""}" data-puesta="${esc(g.id)}"
-      style="${columna(g, desdeB, ancho)};top:${top}px;
+      style="${columna(m, a, suAncho)};top:${top}px;
              height:${fin - top}px;background:${colorEtapa(g.cultivo, sembrada ? "cosecha" : "campo")}"
       title="${esc(g.cultivo)} ${nombreGen(g)} · ${mitades.has(g.id) ? "medio " : ""}bancal ${bs.join(", ")} · ${
         fechaCorta(o.desde)} a ${fechaCorta(o.hasta)} · planificada${sembrada ? ", sembrada en bandeja" : ""}">
-      <span>${esc(g.cultivo)} ${nombreGen(g)}${acostado
+      <span>${esc(g.cultivo)} ${nombreGen(g)}${echado
         ? `<small>${fechaCorta(o.desde)} – ${fechaCorta(o.hasta)}</small>` : ""}</span>
     </div>`;
+    }).join("");
   };
 
   const bloque = (b) => {

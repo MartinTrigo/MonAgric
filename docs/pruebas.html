@@ -714,6 +714,24 @@ almacenamiento del teléfono.</p>
        chocanCon(m(3, "2026-10-01", 0.5), "Verano", [3], dos).length], [0, 2, 2]);
     igual("medios bancales: igual figuran como que comparten",
       coincidenCon(dos[1], "Verano", [3], dos).length, 1);
+    // Un entero de dos bancales (3 y 4) con un medio al pie en el 3.
+    const entero = { ...m("e", "2026-09-22", 2), bancales: "3, 4" }, pie = m("p", "2026-10-01", 0.5);
+    const tramos = (l) => tramosParaDibujar(entero, "Verano", [3, 4], mitadesDe(l)).map((t) => [t.a, t.z, t.m]);
+    igual("el entero se angosta solo en el bancal que comparte, y el medio va al lado",
+      [tramos([entero, pie]), mitadesDe([entero, pie]).get("p")], [[[3, 3, 1], [4, 4, undefined]], 0]);
+    // Partida en dos medios: el registro trae los dos bancales para toda la generación.
+    {
+      const donde = [{ sector: "Verano", bancales: [3, 5] }];
+      const partes = (real) => [{ ...m("a", "2026-10-01", 0.5), generacion: 7, bancales: "3", lugar_real: real },
+        { ...m("a-b", "2026-10-01", 0.5), generacion: 7, bancales: "5", lugar_real: real }];
+      const van = (l) => ["a", "a-b"].map((id) => (plantadasDe(l).get(id) || []).map((x) => x.bancal));
+      igual("generación partida: cada parte queda plantada donde estaba planificada",
+        [van(partes(donde)), van(partes([{ sector: "Verano", bancales: [3] }])), van(partes([{ sector: "Verano", bancales: [5] }])),
+         van(partes([{ sector: "Verano", bancales: [8, 9] }]))],
+        [[[3], [5]], [[3], []], [[], [5]], [[8, 9], []]]);
+    }
+    igual("sin compartir, o si no queda mitad libre, el entero va a todo el ancho",
+      [tramos([entero]), tramos([entero, pie, m("p2", "2026-10-02", 0.5)])], [[[3, 4, undefined]], [[3, 4, undefined]]]);
   }
 
   // --- corregir un registro: se recalcula lo que depende del dato ---
@@ -1176,7 +1194,7 @@ almacenamiento del teléfono.</p>
       [franjasDeSector(12, 14), franjasDeSector(27, 14), franjasDeSector(30, 14)],
       [[[1, 12]], [[1, 14], [15, 27]], [[1, 10], [11, 20], [21, 30]]]);
     igual("mapa del teléfono: bancales sueltos en tramos seguidos",
-      tramosSeguidos([5, 1, 2, 3, 8]), [[1, 3], [5, 5], [8, 8]]);
+      tramosParaDibujar({ id: "x" }, "Verano", [5, 1, 2, 3, 8], new Map()).map((t) => [t.a, t.z]), [[1, 3], [5, 5], [8, 8]]);
     igual("mapa: ubicada solo si su sector existe y tiene esos bancales (CFG: Primavera y Verano, 25 cada uno)",
       [{ sector: "Verano", bancales: "3, 4" }, { sector: "verano", bancales: "25" },
        { sector: "Verano", bancales: "26" }, { sector: "Otoño", bancales: "1" },

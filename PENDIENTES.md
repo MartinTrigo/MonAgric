@@ -11,7 +11,7 @@ según las fechas de la app; las fechas del plan de lo ya sembrado volvieron a
 las originales). La hoja anterior quedó copiada
 en la misma planilla («Copia plan 22-12 (antes de v7)») y en `documentos\`
 (fuera del repo). Falta: confirmar con Tomi el lugar del brócoli G5, cargar la
-fecha de la resiembra de albahaca, y decidir qué hacer con la coliflor G7, que
+cantidad y el trasplante de la albahaca (Verano A 11 y Verano B 1), y decidir qué hacer con la coliflor G7, que
 quedó sin bancal a propósito.
 El 23/12 se hizo otra vuelta: nabo en 4 medios bancales, pak choi en 2, apio 1
 entero, albahaca mitad con el perejil G1 y mitad al pie del tomate. Salieron el
@@ -23,8 +23,12 @@ perejil G2 (1/1) está sin sembrar. Con el perejil se hizo lo mismo que con la
 rúcula: se borró la siembra de setiembre y la G2 pasó a ser G1. Y con el pak
 choi: se borraron la G1 y la G3 (esta se había pasado en bandeja sin
 trasplantar); la cosechada es ahora G1 y las de marzo, G2 y G3.
+Albahaca: la siembra del 5/9 no germinó y se borró; la que se trasplanta ahora
+quedó con fecha estimada (13/11), así que no sirve para medir sus días en bandeja.
 
-App: **v141** (23/12, el mapa dibuja los medios bancales a media columna, uno al
+App: **v142** (23/12, lo que comparte bancal con un medio se dibuja angosto y en
+paralelo, y cada parte de una tanda partida toma su lugar al trasplantar; no toca
+el servicio). Antes, **v141** (23/12, el mapa dibuja los medios bancales a media columna, uno al
 lado del otro; no toca el servicio). Antes, **v140** (22/12, en la compu todas las pantallas de Plan y Configuración
 usan el mismo ancho y el menú no cambia de lugar; no toca el servicio). Antes,
 **v139** (22/12, Cultivos y Catálogo vuelven a usar todo el ancho en la

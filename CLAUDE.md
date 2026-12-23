@@ -583,7 +583,11 @@ Ideas tomadas de Heirloom, pedidas por Martín.
 media columna (`mitadesDe`), al lado de la que comparte el bancal. Dos medios no
 chocan (`chocanCon`); tres a la vez, o un medio con uno entero, sí. Con quién
 comparte, entren o no: `coincidenCon`. La mitad es solo dibujo: no dice de qué
-lado se plantó.
+lado se plantó. Desde la v142, una tanda ENTERA que comparte con un medio (la
+albahaca al pie del tomate) se angosta solo en ese bancal (`tramosParaDibujar`);
+dos enteras juntas siguen encimadas, que es la señal de error. Y si una
+generación partida se trasplanta, cada parte toma el bancal que tenía en el
+plan (`plantadasDe`), sin esperar a que se verifique en el campo.
 
 **Al armar un plan desde afuera de la app**: los bancales se asignan con las
 fechas de `ocupacionDe` (lo que dibuja el mapa), no con estimaciones propias, y

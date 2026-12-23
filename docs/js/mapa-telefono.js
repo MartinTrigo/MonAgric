@@ -22,16 +22,6 @@ function franjasDeSector(n, entran) {
   return Array.from({ length: cuantas }, (_, i) => [i * largo + 1, Math.min(n, (i + 1) * largo)]);
 }
 
-// Bancales sueltos en tramos seguidos: [1, 2, 5] → [[1, 2], [5, 5]].
-function tramosSeguidos(bancales) {
-  const tramos = [];
-  bancales.slice().sort((a, b) => a - b).forEach((b) => {
-    const t = tramos[tramos.length - 1];
-    if (t && b <= t[1] + 1) t[1] = b; else tramos.push([b, b]);
-  });
-  return tramos;
-}
-
 function mapaTelefono() {
   const todas = leer(LS.generaciones, []) || [];
   const plantadas = plantadasDe(todas);
@@ -65,14 +55,15 @@ function mapaTelefono() {
     const real = plantadas.has(g.id);
     // Acostado solo si la palabra más larga entra sin cortarse (unos 6 px por letra).
     const palabra = Math.max(...String(g.cultivo).split(/\s+/).map((p) => p.length));
-    // Medio bancal: media columna, al lado de la que lo comparte.
-    const mitad = mitades.get(g.id), media = mitad !== undefined;
-    const entra = (n) => (media ? 0.5 : n) * anchoBancal >= palabra * 6 + 7;
-    return tramosSeguidos(bs).map(([a, z]) => `<div data-mapa-gen="${esc(g.id)}"
-      class="mt-puesta${media ? " media" : ""}${real ? " real" : " plan"}${entra(z - a + 1) ? " acostada" : ""}${g.id === genMapaTelefono ? " elegida" : ""}"
-      style="--c:${colorEtapa(g.cultivo, "cosecha")};left:${((a - desde + (media ? mitad / 2 : 0)) * 100) / columnas}%;width:${
-        ((media ? 0.5 : z - a + 1) * 100) / columnas}%;top:${top}%;height:${fin - top}%"><span>${
-        esc(g.cultivo)} ${nombreGen(g)}</span></div>`).join("");
+    // Bancal compartido: media columna, al lado de la que lo comparte.
+    return tramosParaDibujar(g, sector, bs, mitades).map(({ a, z, m }) => {
+      const media = m !== undefined, n = media ? 0.5 : z - a + 1;
+      return `<div data-mapa-gen="${esc(g.id)}"
+      class="mt-puesta${media ? " media" : ""}${real ? " real" : " plan"}${n * anchoBancal >= palabra * 6 + 7 ? " acostada" : ""}${g.id === genMapaTelefono ? " elegida" : ""}"
+      style="--c:${colorEtapa(g.cultivo, "cosecha")};left:${((a - desde + (media ? m / 2 : 0)) * 100) / columnas}%;width:${
+        (n * 100) / columnas}%;top:${top}%;height:${fin - top}%"><span>${
+        esc(g.cultivo)} ${nombreGen(g)}</span></div>`;
+    }).join("");
   };
 
   const sectorHtml = (s, i) => {
