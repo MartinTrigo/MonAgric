@@ -20,7 +20,9 @@ lugar va rúcula, 2 bancales: G1 el 10/1 en Verano A 9 y G2 el 1/2 en Verano A 2
 con falsa siembra antes. La rúcula de setiembre que falló se borró entera (siembra, cierre y
 plan; copia en Cambios) y se recalcularon los kilos del plan de 8 cultivos; la acelga G4 pasó a Verano A 5. El
 perejil G2 (1/1) está sin sembrar. Con el perejil se hizo lo mismo que con la
-rúcula: se borró la siembra de setiembre y la G2 pasó a ser G1.
+rúcula: se borró la siembra de setiembre y la G2 pasó a ser G1. Y con el pak
+choi: se borraron la G1 y la G3 (esta se había pasado en bandeja sin
+trasplantar); la cosechada es ahora G1 y las de marzo, G2 y G3.
 
 App: **v141** (23/12, el mapa dibuja los medios bancales a media columna, uno al
 lado del otro; no toca el servicio). Antes, **v140** (22/12, en la compu todas las pantallas de Plan y Configuración
@@ -109,7 +111,7 @@ estaban, en Cambios.
 
 **Sueltos de noviembre: lo que queda** (revisado contra el servicio el
 14/12; ya resueltos: el stock, que se relevó entero el 13/12 en unidades;
-Rúcula G1 (borrada el 23/12), Pak choi G1, Albahaca G1, la tercera parte del Tomate G1, Mix G4,
+Rúcula G1 y Pak choi G1 (borradas el 23/12), Albahaca G1, la tercera parte del Tomate G1, Mix G4,
 Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
 - **Brócoli G4**: los registros lo ponen en Otoño B 12 y Primavera B 6, sin
   verificar. ¿Es la col de Verano A 8? Verificarlo en el mapa.
