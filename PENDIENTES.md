@@ -16,8 +16,9 @@ quedó sin bancal a propósito.
 El 23/12 se hizo otra vuelta: nabo en 4 medios bancales, pak choi en 2, apio 1
 entero, albahaca mitad con el perejil G2 y mitad al pie del tomate. Salieron el
 zapallito G3 y la tercera tanda de zucchini, porque no hay más goteo. En su
-lugar va rúcula, 2 bancales: G2 el 10/1 en Verano A 9 y G3 el 1/2 en Verano A 2,
-con falsa siembra antes (la G1 se perdió por yuyo); la acelga G4 pasó a Verano A 5. El
+lugar va rúcula, 2 bancales: G1 el 10/1 en Verano A 9 y G2 el 1/2 en Verano A 2,
+con falsa siembra antes. La rúcula de setiembre que falló se borró entera (siembra, cierre y
+plan; copia en Cambios) y se recalcularon los kilos del plan de 8 cultivos; la acelga G4 pasó a Verano A 5. El
 perejil G3 (1/1) está sin sembrar.
 
 App: **v141** (23/12, el mapa dibuja los medios bancales a media columna, uno al
@@ -107,7 +108,7 @@ estaban, en Cambios.
 
 **Sueltos de noviembre: lo que queda** (revisado contra el servicio el
 14/12; ya resueltos: el stock, que se relevó entero el 13/12 en unidades;
-Rúcula G1 (27/10 en «Se perdió», revisado el 17/12), Pak choi G1, Albahaca G1, la tercera parte del Tomate G1, Mix G4,
+Rúcula G1 (borrada el 23/12), Pak choi G1, Albahaca G1, la tercera parte del Tomate G1, Mix G4,
 Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
 - **Brócoli G4**: los registros lo ponen en Otoño B 12 y Primavera B 6, sin
   verificar. ¿Es la col de Verano A 8? Verificarlo en el mapa.
