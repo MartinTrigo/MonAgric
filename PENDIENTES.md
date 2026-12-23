@@ -6,9 +6,11 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-**Plan de Tica**: hay una propuesta para las generaciones que quedan, en
-`documentos\` (fuera del repo), esperando el sí de Martín. Antes de cargarla,
-copiar la hoja «Plan generaciones».
+**Plan de Tica**: cargado el 22/12 en la planilla. La hoja anterior quedó copiada
+en la misma planilla («Copia plan 22-12 (antes de v7)») y en `documentos\`
+(fuera del repo). Falta: confirmar con Tomi el lugar del brócoli G5, cargar la
+fecha de la resiembra de albahaca, y decidir qué hacer con la coliflor G7, que
+quedó sin bancal a propósito.
 
 App: **v140** (22/12, en la compu todas las pantallas de Plan y Configuración
 usan el mismo ancho y el menú no cambia de lugar; no toca el servicio). Antes,
