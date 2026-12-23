@@ -94,14 +94,17 @@ function filaEquipo(tipo, f) {
   }
   const clave = `${tipo}|${f.Id}`;
   const corregible = CFG?.corregir && f.Id && CORRECCION[tipo];
+  const falla = tipo === "siembras" && corregible && puedeMarcarFallo() && puedeFallar(siembraDeFila(f));
   return `<div class="registro${registroEditando === clave ? " editando" : ""}">
     <div><div class="detalle">${detalle}</div>
       <div class="cuando">${fechaCorta(f.Fecha)}${extra ? " · " + extra : ""}</div></div>
+    ${falla ? `<button type="button" class="secundario chico" data-fallo="${esc(f.Id)}">Falló</button>` : ""}
     ${corregible ? `<button type="button" class="quitar editar" data-corregir="${esc(clave)}"
         aria-label="Corregir" title="Corregir">✎</button>
       <button type="button" class="quitar" data-borrar-registro="${esc(clave)}"
         aria-label="Borrar" title="Borrar">🗑</button>` : ""}
   </div>
+  ${falla && !tarjetaFalloAbierta && falloAbierto === String(f.Id) ? motivosDeFallo(f.Id) : ""}
   ${corregible && registroEditando === clave ? formularioCorreccion(tipo, f) : ""}`;
 }
 
@@ -429,6 +432,7 @@ function tocarUltimos(tipo, id, datos) {
 
 function prepararCorrecciones() {
   prepararBusqueda();
+  prepararFallos();
   const buscarFila = (clave) => {
     const [tipo, ...resto] = clave.split("|");
     const id = resto.join("|");
@@ -466,6 +470,8 @@ function prepararCorrecciones() {
       const hijos = tipo === "siembras"
         ? filasDe("trasplantes").filter((x) => String(x["Siembra origen"]) === id).length : 0;
       if (!confirm(`¿Borrar ${que}?` + (hijos ? `\nOJO: tiene ${hijos} trasplante(s) cargado(s) que salen de esta siembra.` : "")
+                   + (tipo === "siembras" && !hijos && puedeMarcarFallo()
+                      ? "\nBorrala solo si estaba mal cargada. Si la siembra salió mal, cancelá y tocá «Falló»: así queda contada." : "")
                    + "\nQueda una copia en la hoja «Cambios» de la planilla.")) return;
       guardarRegistro("registro_borrar", { hoja: tipo, id }, "Registro borrado ✓");
       tocarUltimos(tipo, id, null);

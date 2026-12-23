@@ -28,7 +28,7 @@ let cierreAbierto = "";
    Pasado ese rato manda la planilla: un cierre que otro teléfono reabrió no
    se queda pegado acá. Devuelve un mapa por "cultivo|generación"; si hubiera
    dos de la misma, vale el último. */
-let cierresMemo = { seg: null, cola: -1, enviados: -1, cuando: 0, mapa: new Map() };
+let cierresMemo = { seg: null, cola: -1, enviados: -1, cuando: 0, mapa: new Map(), fallidas: [] };
 function cierresVigentes() {
   const seg = seguimiento();
   const m = cierresMemo;
@@ -46,12 +46,150 @@ function cierresVigentes() {
                    generacion: Number(r.datos.generacion) || 1, motivo: r.datos.motivo || "",
                    kg: Number(r.datos.kg) || 0, observaciones: r.datos.observaciones || "",
                    perdida: r.datos.perdida || "" }));
-  const mapa = new Map();
+  const mapa = new Map(), fallidas = [];
   delServicio.concat(locales).forEach((c) => {
-    if (!borrados.has(String(c.id))) mapa.set(claveGen(c.cultivo, c.generacion), c);
+    if (borrados.has(String(c.id))) return;
+    if (esSiembraFallida(c)) fallidas.push(c);
+    else mapa.set(claveGen(c.cultivo, c.generacion), c);
   });
-  cierresMemo = { seg, cola: pendientes.length, enviados: enviados.length, cuando: Date.now(), mapa };
+  cierresMemo = { seg, cola: pendientes.length, enviados: enviados.length, cuando: Date.now(), mapa, fallidas };
   return mapa;
+}
+
+/* ---- Siembras que fallaron (23/12) ----
+   Una siembra que no germinó o se la comió el yuyo se saca del plan (la
+   generación vuelve a estar por sembrar, con su mismo número) pero tiene que
+   seguir contando en «Siembras logradas»: al borrarlas, el reloj daba 100 %.
+   Se guardan en la hoja Cierres, que el servicio ya sabe guardar y devolver,
+   con dos marcas para que no se confundan con el cierre de una generación
+   viva: el motivo empieza con «Siembra fallida:» y la generación va en
+   NEGATIVO (la G1 es -1), así tampoco apaga el stock de la G1 nueva. No
+   suman kilos ni ocupan bancal. */
+const MARCA_FALLIDA = "Siembra fallida: ";
+const MOTIVOS_FALLO = ["No germinó", "Malezas", "Plaga o enfermedad", "Helada o clima",
+  "Se pasó en la bandeja", "Otro motivo"];
+const esSiembraFallida = (c) => String(c.motivo || "").startsWith(MARCA_FALLIDA);
+
+// Las que se contaron como fallidas: [{ id, cultivo, generacion, motivo, fecha, sembrada }]
+function siembrasFallidas() {
+  cierresVigentes();
+  return cierresMemo.fallidas.map(deFallida);
+}
+const deFallida = (c) => ({
+  id: String(c.id), cultivo: c.cultivo, generacion: Math.abs(Number(c.generacion)) || 1,
+  motivo: String(c.motivo).slice(MARCA_FALLIDA.length), fecha: c.perdida || c.fecha, aparte: true,
+  sembrada: (String(c.observaciones || "").match(/sembrada el (\d{4}-\d{2}-\d{2})/i) || [])[1] || "",
+});
+
+/* Las siembras que todavía pueden fallar: no fueron de la bandeja al bancal
+   (eso ya es perder un cultivo: se termina en Cosechas) ni dieron kilos. */
+function puedeFallar(s, gens = leer(LS.generaciones, []) || []) {
+  const c = cierreDe(s);
+  if (c && (Number(c.kg) > 0 || c.motivo === COSECHA_COMPLETA)) return false;
+  if (filasDe("trasplantes").concat(filasLocales("trasplantes"))
+    .some((t) => String(t["Siembra origen"]) === s.id)) return false;
+  if (/directa/i.test(s.tipo || "") || s.repeticion) return true;
+  return !gens.some((g) => g.trasplantada_el && claveGen(g.cultivo, g.generacion) === claveGen(s.cultivo, s.generacion));
+}
+const siembraDeFila = (f) => ({ id: String(f.Id), cultivo: f.Cultivo, generacion: Number(f["Generación"]) || 1,
+                                tipo: f.Tipo || "", fecha: fechaDeFila(f), plantines: aNumero(f.Plantines) || 0, repeticion: f["Repetición"] || "" });
+function siembrasQuePuedenFallar() {
+  const vistas = new Set();
+  return filasDe("siembras").map(siembraDeFila)
+    .concat(almacigosPendientes().filter((s) => !pendientes.some((r) => String(r.id) === s.id)))
+    .filter((s) => s.id && s.cultivo && !vistas.has(s.id) && vistas.add(s.id))
+    .filter((s) => puedeFallar(s))
+    .sort((a, b) => a.cultivo.localeCompare(b.cultivo, "es") || a.generacion - b.generacion);
+}
+
+// Lo que se manda: la siembra sale (queda copia en Cambios), entra la
+// fallida, y se va el cierre viejo de esa generación si era por lo mismo.
+function registrosDeFallo(s, motivo, cierre, quedaOtra) {
+  const lista = [
+    { tipo: "cierres", datos: { fecha: hoy(), cultivo: s.cultivo, generacion: -s.generacion,
+        motivo: MARCA_FALLIDA + motivo, kg: 0, perdida: hoy(), operador: leer(LS.nombre, ""),
+        observaciones: `Era la G${s.generacion}, sembrada el ${s.fecha}.` } },
+    { tipo: "registro_borrar", datos: { hoja: "siembras", id: s.id } },
+  ];
+  if (cierre && !quedaOtra) lista.push({ tipo: "registro_borrar", datos: { hoja: "cierres", id: String(cierre.id) } });
+  return lista;
+}
+
+// Qué siembra se está marcando, y si la tarjeta de Siembras está abierta.
+let falloAbierto = "", tarjetaFalloAbierta = false;
+
+const puedeMarcarFallo = () => !!(CFG?.cierres && CFG?.corregir);
+const motivosDeFallo = (id) => `<div class="fallo-motivos">
+    <p class="nota">¿Qué le pasó?</p>
+    <div class="chips-nombres">${MOTIVOS_FALLO.map((m) => `<button type="button" class="chip-nombre"
+      data-fallo-motivo="${esc(m)}" data-fallo-id="${esc(id)}">${esc(m)}</button>`).join("")}</div>
+  </div>`;
+
+function tarjetaFallo() {
+  if (!puedeMarcarFallo()) return "";
+  if (!tarjetaFalloAbierta) {
+    return `<div><button type="button" class="ir-a-buscar" data-fallo-tarjeta>&#129344; ¿Falló una siembra?</button></div>`;
+  }
+  const lista = siembrasQuePuedenFallar();
+  return `<div class="tarjeta">
+    <h2>&#129344; ¿Qué siembra falló?</h2>
+    <p class="nota">Tocá la siembra y después el motivo. Esa generación vuelve a quedar por sembrar,
+      y la falla queda contada en «Siembras logradas». Lo que se perdió después de trasplantar se termina en Cosechas.</p>
+    ${lista.length ? `<div class="lista-scroll">${lista.map((s) => `<div class="registro elegible${
+      falloAbierto === s.id ? " elegida" : ""}" role="button" tabindex="0" data-fallo="${esc(s.id)}">
+        <div><div class="detalle">${esc(s.cultivo)} <span class="gen">G${s.generacion}</span></div>
+          <div class="cuando">sembrada ${fechaCorta(s.fecha)}${/directa/i.test(s.tipo) ? " · directa" : s.plantines ? ` · ${num(s.plantines)} plantines` : ""}</div></div>
+      </div>${falloAbierto === s.id ? motivosDeFallo(s.id) : ""}`).join("")}</div>`
+      : `<p class="nota">No hay siembras que todavía no hayan ido al campo.</p>`}
+    <button type="button" class="secundario" data-fallo-tarjeta>Cerrar</button>
+  </div>`;
+}
+
+function prepararFallos() {
+  document.querySelectorAll("[data-fallo-tarjeta]").forEach((b) => {
+    b.onclick = () => {
+      tarjetaFalloAbierta = !tarjetaFalloAbierta;
+      falloAbierto = "";
+      render(vistaActual, true);
+    };
+  });
+  document.querySelectorAll("[data-fallo]").forEach((b) => {
+    const abrir = () => {
+      falloAbierto = falloAbierto === b.dataset.fallo ? "" : b.dataset.fallo;
+      registroEditando = "";
+      render(vistaActual, true);
+    };
+    b.onclick = abrir;
+    if (b.tagName !== "BUTTON") {
+      b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(); } };
+    }
+  });
+  document.querySelectorAll("[data-fallo-motivo]").forEach((b) => {
+    b.onclick = () => {
+      const s = siembrasQuePuedenFallar().find((x) => x.id === b.dataset.falloId);
+      if (!s) return aviso("Esa siembra ya no está en la lista.", true);
+      const motivo = b.dataset.falloMotivo;
+      if (!confirm(`${s.cultivo} G${s.generacion}, sembrada el ${fechaCorta(s.fecha)}: ${motivo.toLowerCase()}.`
+        + "\n¿La marco como fallida?")) return;
+      const quedaOtra = filasDe("siembras").map(siembraDeFila)
+        .some((x) => x.id !== s.id && claveGen(x.cultivo, x.generacion) === claveGen(s.cultivo, s.generacion));
+      encolarVarios(registrosDeFallo(s, motivo, cierreDe(s), quedaOtra), "Siembra fallida registrada ✓");
+      tocarUltimos("siembras", s.id, null);
+      falloAbierto = "";
+      render(vistaActual, true);
+    };
+  });
+  document.querySelectorAll("[data-quitar-fallida]").forEach((b) => {
+    b.onclick = () => {
+      if (!confirm("¿Dejar de contarla como fallida? La siembra no vuelve sola: si estaba bien, hay que cargarla de nuevo.")) return;
+      const id = b.dataset.quitarFallida;
+      if (pendientes.some((r) => String(r.id) === id)) {
+        pendientes = pendientes.filter((r) => String(r.id) !== id);
+        guardarCola(); refrescarEstado(); aviso("Ya no se cuenta ✓");
+      } else guardarRegistro("registro_borrar", { hoja: "cierres", id }, "Ya no se cuenta ✓");
+      render(vistaActual, true);
+    };
+  });
 }
 
 // El cierre de una generación del plan (o de {cultivo, generacion}), o null.
@@ -177,8 +315,9 @@ function rindeLogrado(ventanas, cierres) {
    - Las que siguen en bandeja no cuentan todavía: no se sabe.
    Una generación partida en bancales separados es una sola siembra. Las
    resiembras se cuentan aparte: la generación se salvó, pero la siembra
-   pidió una segunda vuelta. */
-function siembrasLogradas(gens, cierres, resiembras = []) {
+   pidió una segunda vuelta. `aparte` son las que se marcaron como fallidas y
+   ya no están en el plan (siembrasFallidas). */
+function siembrasLogradas(gens, cierres, resiembras = [], aparte = []) {
   const juntas = new Map();
   gens.forEach((g) => {
     if (!esSembrada(g)) return;
@@ -197,6 +336,8 @@ function siembrasLogradas(gens, cierres, resiembras = []) {
     else if (x.enCampo) logradas.push(x);
     else enBandeja.push(x);
   });
+  fallidas.push(...aparte);
+  fallidas.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
   const vistas = new Set();
   const resembradas = resiembras.filter((r) => {
     const k = claveGen(r.cultivo, r.generacion);
@@ -206,7 +347,7 @@ function siembrasLogradas(gens, cierres, resiembras = []) {
   });
   const definidas = logradas.length + fallidas.length;
   return { logradas: logradas.length, fallidas, enBandeja: enBandeja.length, resembradas,
-           sembradas: juntas.size, pct: definidas ? (logradas.length / definidas) * 100 : null };
+           sembradas: juntas.size + aparte.length, pct: definidas ? (logradas.length / definidas) * 100 : null };
 }
 
 /* Las generaciones sembradas que siguen abiertas, una por número (las partes

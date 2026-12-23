@@ -295,7 +295,7 @@ function datosDelTablero() {
     primeraCosecha: ventanas.map((v) => v.desde).sort()[0] || "",
     revisar: datosParaRevisar({ etapas, vencidos, seg, ventanas, hoyISO }),
     rinde: rindeLogrado(ventanas, cierresVigentes()),
-    siembras: siembrasLogradas(gens, cierresVigentes(), (seg && seg.resiembras) || []),
+    siembras: siembrasLogradas(gens, cierresVigentes(), (seg && seg.resiembras) || [], siembrasFallidas()),
     hayCierres: !!CFG?.cierres,
     // Dónde se plantó contra dónde lo decía el plan (07/12). Solo con un
     // servicio que sabe dónde se plantó (cfg.lugar_real).
@@ -604,7 +604,10 @@ function detalleSiembras(d) {
     ${s.fallidas.length ? `<h3 class="subtitulo">No llegaron al campo</h3>
       ${s.fallidas.slice(0, TOPE).map((x) => `<div class="registro">
         <div><div class="detalle">${nombreEtapa(x)}</div>
-          <div class="cuando">${esc(String(x.motivo).toLowerCase())}${x.fecha ? ` · ${fechaCorta(x.fecha)}` : ""}</div></div>
+          <div class="cuando">${esc(String(x.motivo).toLowerCase())}${
+            x.aparte && x.sembrada ? ` · sembrada ${fechaCorta(x.sembrada)}` : x.fecha ? ` · ${fechaCorta(x.fecha)}` : ""}</div></div>
+        ${x.aparte && CFG?.corregir ? `<button type="button" class="quitar" data-quitar-fallida="${esc(x.id)}"
+          aria-label="Dejar de contarla" title="Dejar de contarla">✕</button>` : ""}
       </div>`).join("")}${tantosMas(s.fallidas, TOPE)}`
       : s.pct !== null ? `<p class="nota"><b>Todas las que se definieron llegaron al campo.</b></p>` : ""}
     ${s.resembradas.length ? `<h3 class="subtitulo">Necesitaron resiembra</h3>

@@ -1793,6 +1793,12 @@ button.peligro { color: var(--peligro); border-color: var(--peligro-borde); }
 .plan-gen.abierta .plan-pista { outline: 2px solid var(--amber); outline-offset: 1px; }
 .plan-gen { cursor: pointer; }
 
+/* ---- marcar una siembra como fallida ---- */
+.registro:has(> [data-fallo]) > div:first-child { flex: 1; }
+.fallo-motivos { padding: 4px 2px 12px; border-bottom: 1px solid var(--sage-light); }
+.fallo-motivos .nota { margin: 0 0 6px; }
+button.chip-nombre { font: inherit; font-size: .85rem; font-weight: 600; border: 1px solid var(--sage); cursor: pointer; }
+
 /* ---- editar lo planificado (Plan → Cultivos) ---- */
 .cultivo-acciones { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .cultivo-acciones .secundario { width: auto; margin: 0; padding: 5px 11px; font-size: .82rem; }

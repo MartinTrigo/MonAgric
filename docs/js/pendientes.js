@@ -51,8 +51,13 @@ function almacigosPendientes() {
      solo lo que la planilla todavía no tiene (lo recién cargado). Al revés
      (10/10), la copia que guardó al enviar —"Propio", de antes de marcarla
      "Encargado" en la planilla— le ganaba, y la berenjena salía atrasada. */
+  // Lo que este teléfono borró o marcó como fallido no espera nada (23/12):
+  // la copia de lo enviado lo seguía ofreciendo.
+  const borradas = new Set(pendientes.concat(enviados)
+    .filter((r) => r.tipo === "registro_borrar").map((r) => String(r.datos.id)));
   const vistos = new Set();
   const lista = [...deLaPlanilla, ...locales]
+    .filter((s) => !borradas.has(s.id))
     .filter((s) => /almácigo|almacigo/i.test(s.tipo || ""))
     .filter((s) => !yaHechos.has(s.id))
     .filter((s) => (vistos.has(s.id) ? false : vistos.add(s.id)))

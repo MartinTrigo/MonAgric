@@ -261,6 +261,20 @@ function guardarRegistros(tipo, lista, mensaje) {
   sincronizar();
 }
 
+// Registros de distinto tipo que van juntos: [{ tipo, datos }].
+function encolarVarios(lista, mensaje) {
+  lista.forEach(({ tipo, datos }) => pendientes.push({
+    id: uid(), tipo, datos, chacra: chacraCodigo(),
+    temporada: CFG?.temporada?.nombre || "",
+    creado_en: ahora(),
+    dispositivo: leer(LS.nombre, ""),
+  }));
+  guardarCola();
+  refrescarEstado();
+  aviso(mensaje);
+  sincronizar();
+}
+
 // Las fichas de referencia viven en su propio archivo y se bajan la primera
 // vez que se abre una, no al arrancar: son texto y nadie las mira todos los
 // días. El service worker las guarda, así que después funcionan sin señal.

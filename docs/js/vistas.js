@@ -84,6 +84,7 @@ const plantillas = {
     const yo = leer(LS.nombre, "");
     return `
     ${botonIrABuscar("siembras")}
+    ${parte("falla-siembra", tarjetaFallo())}
     ${parte("para-sembrar", tarjetaParaSembrar())}
     <div class="tarjeta" id="tarjeta-form-siembra">
       <h2>&#127793; Registrar siembra</h2>

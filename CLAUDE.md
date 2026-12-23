@@ -275,6 +275,12 @@ flor parecía un éxito en «Cosecha a hoy» y había rendido menos.
   llegar al campo o con «No germinó». Lo que sigue en bandeja no cuenta.
   Las resiembras se listan aparte. Mide el manejo de siembras, separado del
   rinde de los bancales.
+- **Siembra fallida** (23/12, v143, `registrosDeFallo` en cierres.js): el botón
+  «Falló» borra la siembra (copia en Cambios) y deja una fila en Cierres con el
+  motivo «Siembra fallida: …» y la generación en NEGATIVO (la G1 es -1). Cuenta
+  en Siembras logradas (`siembrasFallidas`) y en nada más: `cierresVigentes` las
+  aparta. No hizo falta tocar el servicio. **No borrar siembras que salieron mal
+  sin marcarlas**: el 23/12 se borraron cinco y el reloj daba 100 %.
 - **«Se perdió»** (20/11, columna 12 de Cierres, `cfg.cierre_perdida`): el día
   en que se dio por perdida, que suele ser antes del cierre (el bancal se
   limpia después). Optativa; vacía = la Fecha.

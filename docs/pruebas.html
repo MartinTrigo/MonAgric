@@ -1153,6 +1153,20 @@ almacenamiento del teléfono.</p>
       igual("siembras logradas: la partida es una; la que falló en bandeja no llegó; la que sigue en bandeja no cuenta",
         [sl.sembradas, sl.logradas, sl.fallidas.length, sl.enBandeja, sl.pct, sl.resembradas.length], [3, 1, 1, 1, 50, 1]);
 
+      // Las que se marcaron como fallidas ya no están en el plan, pero cuentan.
+      const fila = { id: "f1", cultivo: "Rucula", generacion: -1, motivo: MARCA_FALLIDA + "Malezas", fecha: "2026-12-23",
+                     perdida: "2026-10-27", observaciones: "Era la G1, sembrada el 2026-09-22." };
+      const sl2 = siembrasLogradas(sem, new Map(), [], [deFallida(fila)]);
+      igual("siembras fallidas: cuentan aunque ya no estén en el plan, con su generación y su motivo",
+        [sl2.logradas, sl2.fallidas.length, sl2.pct, deFallida(fila).generacion, deFallida(fila).motivo, deFallida(fila).sembrada],
+        [1, 1, 50, 1, "Malezas", "2026-09-22"]);
+      const sf = { id: "s1", cultivo: "Rucula", generacion: 1, fecha: "2026-09-22" };
+      const van = registrosDeFallo(sf, "Malezas", { id: "c1" }, false);
+      igual("siembra fallida: sale la siembra y su cierre viejo, entra la fallida; si queda otra siembra, el cierre no se toca",
+        [van.map((r) => r.tipo + ":" + (r.datos.hoja || "")), esSiembraFallida(van[0].datos), van[0].datos.generacion,
+         registrosDeFallo(sf, "Malezas", { id: "c1" }, true).length],
+        [["cierres:", "registro_borrar:siembras", "registro_borrar:cierres"], true, -1, 2]);
+
       const seg = { kg_sin_asignar: { "repollo bco": 200 }, kg_generacion: { "repollo bco|1": 30 } };
       igual("kilos sin asignar: un cierre de 180 kg con 30 a su nombre se lleva 150 de los 200",
         [kgSinAsignar("Repollo bco", seg, new Map()), kgSinAsignar("Repollo bco", seg, cierres),

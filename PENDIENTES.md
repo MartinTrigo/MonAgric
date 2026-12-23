@@ -26,7 +26,9 @@ trasplantar); la cosechada es ahora G1 y las de marzo, G2 y G3.
 Albahaca: la siembra del 5/9 no germinó y se borró; la que se trasplanta ahora
 quedó con fecha estimada (13/11), así que no sirve para medir sus días en bandeja.
 
-App: **v142** (23/12, lo que comparte bancal con un medio se dibuja angosto y en
+App: **v143** (23/12, botón «Falló» en cada siembra: sale del plan y cuenta en
+«Siembras logradas»; se recuperaron las cinco borradas ese día: 54 de 59; no toca
+el servicio). Antes, **v142** (23/12, lo que comparte bancal con un medio se dibuja angosto y en
 paralelo, y cada parte de una tanda partida toma su lugar al trasplantar; no toca
 el servicio). Antes, **v141** (23/12, el mapa dibuja los medios bancales a media columna, uno al
 lado del otro; no toca el servicio). Antes, **v140** (22/12, en la compu todas las pantallas de Plan y Configuración
