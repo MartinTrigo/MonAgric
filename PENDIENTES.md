@@ -14,12 +14,13 @@ en la misma planilla («Copia plan 22-12 (antes de v7)») y en `documentos\`
 fecha de la resiembra de albahaca, y decidir qué hacer con la coliflor G7, que
 quedó sin bancal a propósito.
 El 23/12 se hizo otra vuelta: nabo en 4 medios bancales, pak choi en 2, apio 1
-entero, albahaca mitad con el perejil G2 y mitad al pie del tomate. Salieron el
+entero, albahaca mitad con el perejil G1 y mitad al pie del tomate. Salieron el
 zapallito G3 y la tercera tanda de zucchini, porque no hay más goteo. En su
 lugar va rúcula, 2 bancales: G1 el 10/1 en Verano A 9 y G2 el 1/2 en Verano A 2,
 con falsa siembra antes. La rúcula de setiembre que falló se borró entera (siembra, cierre y
 plan; copia en Cambios) y se recalcularon los kilos del plan de 8 cultivos; la acelga G4 pasó a Verano A 5. El
-perejil G3 (1/1) está sin sembrar.
+perejil G2 (1/1) está sin sembrar. Con el perejil se hizo lo mismo que con la
+rúcula: se borró la siembra de setiembre y la G2 pasó a ser G1.
 
 App: **v141** (23/12, el mapa dibuja los medios bancales a media columna, uno al
 lado del otro; no toca el servicio). Antes, **v140** (22/12, en la compu todas las pantallas de Plan y Configuración
@@ -112,7 +113,7 @@ Rúcula G1 (borrada el 23/12), Pak choi G1, Albahaca G1, la tercera parte del To
 Corredor Biológico, la resiembra del Brócoli G4 y los cierres de Hakusai):
 - **Brócoli G4**: los registros lo ponen en Otoño B 12 y Primavera B 6, sin
   verificar. ¿Es la col de Verano A 8? Verificarlo en el mapa.
-- **Lechuga G2** (Primavera 14) y **Perejil G1** (Primavera 1): siguen en
+- **Lechuga G2** (Primavera 14) (el Perejil G1 que estaba acá se borró el 23/12): sigue en
   sectores que ya no existen. Ubicarlas o terminarlas si ya se cosecharon.
 - **Tomate G2**: trasplantado el 13/11, sin lugar.
 - **Mix de hojas, renumerado por orden de siembra (22/12, con Martín)**: G1
