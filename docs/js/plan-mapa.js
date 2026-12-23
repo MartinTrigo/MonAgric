@@ -251,9 +251,12 @@ function avisosDeLugar(cultivo, generacion, fecha, lugares, todas) {
     }
   }
   if (fecha) {
+    const media = (todas || []).some((g) => claveGen(g.cultivo, g.generacion) === k && esMedioBancal(g));
     elegidos.forEach((l) => {
       const otras = (todas || []).filter((g) => {
         if (claveGen(g.cultivo, g.generacion) === k) return false;
+        // Medio y medio: comparten el bancal a propósito.
+        if (media && esMedioBancal(g)) return false;
         const o = ocupacionDe(g);
         if (!o || !(o.desde <= fecha && fecha < o.hasta)) return false;
         return lugaresDe(g, todas).some((x) => clave(x) === clave(l));
@@ -274,9 +277,58 @@ function bancalesQueOcuparia(g, inicio, cuantosHay) {
   return Array.from({ length: n }, (_, i) => desde + i).filter((b) => b <= cuantosHay);
 }
 
-// Qué generaciones chocarían con esta si se la pusiera en esos bancales: mismo
-// sector, bancal compartido y fechas superpuestas.
+/* ---- Medios bancales (23/12) ----
+   Una tanda de medio bancal comparte el bancal con otra: en el campo entran
+   las dos. El mapa las dibujaba a bancal entero, una tapando a la otra, y
+   Primavera parecía un montón de cuadros encimados. */
+const esMedioBancal = (g) => Number(g.camas) > 0 && Number(g.camas) < 1;
+
+/* En qué mitad de la columna va cada tanda de medio bancal: 0 (izquierda) o
+   1 (derecha). Por orden de llegada, en la primera mitad que esté libre; si
+   las dos están ocupadas, en la izquierda, y se ve que no entra. La mitad es
+   solo para dibujar: no dice de qué lado se planta. */
+function mitadesDe(todas) {
+  const porBancal = new Map();
+  todas.filter(esMedioBancal).forEach((g) => {
+    const o = ocupacionDe(g);
+    if (!o) return;
+    const lugares = lugaresDe(g, todas);
+    if (lugares.length !== 1) return;
+    const k = `${claveArea(lugares[0].sector)}|${lugares[0].bancal}`;
+    if (!porBancal.has(k)) porBancal.set(k, []);
+    porBancal.get(k).push({ id: g.id, o });
+  });
+  const mitades = new Map();
+  porBancal.forEach((lista) => {
+    const hasta = ["", ""];
+    lista.sort((a, b) => a.o.desde.localeCompare(b.o.desde) || a.id.localeCompare(b.id))
+      .forEach(({ id, o }) => {
+        const m = hasta[0] <= o.desde ? 0 : hasta[1] <= o.desde ? 1 : 0;
+        if (o.hasta > hasta[m]) hasta[m] = o.hasta;
+        mitades.set(id, m);
+      });
+  });
+  return mitades;
+}
+
+// Qué generaciones chocarían con esta si se la pusiera en esos bancales: las
+// que coinciden, salvo que sean dos medios bancales, que entran juntos. Tres
+// medios a la vez ya no entran.
 function chocanCon(g, sector, bancales, todas) {
+  const juntas = coincidenCon(g, sector, bancales, todas);
+  if (!esMedioBancal(g)) return juntas;
+  const enBancal = (x, b) => lugaresDe(x, todas)
+    .some((l) => claveArea(l.sector) === claveArea(sector) && l.bancal === b);
+  const aLaVez = (x, y) => {
+    const ox = ocupacionDe(x), oy = ocupacionDe(y);
+    return ox.desde <= oy.hasta && oy.desde <= ox.hasta;
+  };
+  return juntas.filter((x) => !esMedioBancal(x) || bancales.some((b) => enBancal(x, b)
+    && juntas.some((y) => y.id !== x.id && esMedioBancal(y) && enBancal(y, b) && aLaVez(x, y))));
+}
+
+// Las que comparten algún bancal en las mismas fechas, entren juntas o no.
+function coincidenCon(g, sector, bancales, todas) {
   const o = ocupacionDe(g);
   if (!o) return [];
   const set = new Set(bancales);
@@ -619,6 +671,13 @@ function mapaDeCultivos() {
     cur.setMonth(cur.getMonth() + 1);
   }
   const hoyY = e.y(hoy());
+  const mitades = mitadesDe(todas);
+  // Dónde empieza y cuánto mide una tanda en su columna, en píxeles.
+  const columna = (g, desdeB, ancho) => {
+    const m = mitades.get(g.id), x = (desdeB - 1) * LZ.bancal;
+    return m === undefined ? `left:${x}px;width:${ancho - 1}px`
+      : `left:${x + (m * LZ.bancal) / 2}px;width:${LZ.bancal / 2 - 1}px`;
+  };
 
   // Lo plantado: un bloque lleno por cada tramo de bancales seguidos.
   const plantadaEn = (g, sector) => {
@@ -637,11 +696,11 @@ function mapaDeCultivos() {
     return tramos.map(([a, z]) => {
       const ancho = (z - a + 1) * LZ.bancal;
       const acostado = ancho >= 2 * LZ.bancal;
-      return `<div class="lz-puesta sembrada real${g.lugar_verificado ? "" : " sin-verificar"}${acostado ? " acostada" : ""}${
+      return `<div class="lz-puesta sembrada real${mitades.has(g.id) ? " media" : ""}${g.lugar_verificado ? "" : " sin-verificar"}${acostado ? " acostada" : ""}${
         g.id === genSeleccionada ? " elegida" : ""}" data-real="${esc(g.id)}"
-        style="left:${(a - 1) * LZ.bancal}px;width:${ancho - 1}px;top:${top}px;
+        style="${columna(g, a, ancho)};top:${top}px;
                height:${fin - top}px;background:${colorEtapa(g.cultivo, "cosecha")}"
-        title="${esc(g.cultivo)} ${nombreGen(g)} · plantada en bancal ${a === z ? a : `${a} a ${z}`} · ${
+        title="${esc(g.cultivo)} ${nombreGen(g)} · plantada en ${mitades.has(g.id) ? "medio " : ""}bancal ${a === z ? a : `${a} a ${z}`} · ${
           fechaCorta(o.desde)} a ${fechaCorta(o.hasta)} · ${g.lugar_verificado
             ? "verificado en el campo" : "según el registro, sin verificar"}">
         <span>${esc(g.cultivo)} ${nombreGen(g)}${acostado
@@ -690,11 +749,11 @@ function mapaDeCultivos() {
     }
     // Lo planificado que todavía no fue al campo va tenue (07/12): lleno
     // queda solo lo plantado, que es lo que pasó.
-    return `<div class="lz-puesta plan${sembrada ? " sembrada" : ""}${acostado ? " acostada" : ""}${
+    return `<div class="lz-puesta plan${mitades.has(g.id) ? " media" : ""}${sembrada ? " sembrada" : ""}${acostado ? " acostada" : ""}${
       g.id === genSeleccionada ? " elegida" : ""}" data-puesta="${esc(g.id)}"
-      style="left:${(desdeB - 1) * LZ.bancal}px;width:${ancho - 1}px;top:${top}px;
+      style="${columna(g, desdeB, ancho)};top:${top}px;
              height:${fin - top}px;background:${colorEtapa(g.cultivo, sembrada ? "cosecha" : "campo")}"
-      title="${esc(g.cultivo)} ${nombreGen(g)} · bancal ${bs.join(", ")} · ${
+      title="${esc(g.cultivo)} ${nombreGen(g)} · ${mitades.has(g.id) ? "medio " : ""}bancal ${bs.join(", ")} · ${
         fechaCorta(o.desde)} a ${fechaCorta(o.hasta)} · planificada${sembrada ? ", sembrada en bandeja" : ""}">
       <span>${esc(g.cultivo)} ${nombreGen(g)}${acostado
         ? `<small>${fechaCorta(o.desde)} – ${fechaCorta(o.hasta)}</small>` : ""}</span>

@@ -52,6 +52,8 @@ function mapaTelefono() {
   // Lo que se come el margen de la página, la tarjeta y la columna de meses.
   const entran = Math.max(8, Math.floor((window.innerWidth - 92) / MIN_BANCAL_TELEFONO));
 
+  const mitades = mitadesDe(todas);
+
   const bloques = (g, sector, desde, hasta, columnas, anchoBancal) => {
     const o = ocupacionDe(g);
     if (!o) return "";
@@ -63,11 +65,13 @@ function mapaTelefono() {
     const real = plantadas.has(g.id);
     // Acostado solo si la palabra más larga entra sin cortarse (unos 6 px por letra).
     const palabra = Math.max(...String(g.cultivo).split(/\s+/).map((p) => p.length));
-    const entra = (n) => n * anchoBancal >= palabra * 6 + 7;
+    // Medio bancal: media columna, al lado de la que lo comparte.
+    const mitad = mitades.get(g.id), media = mitad !== undefined;
+    const entra = (n) => (media ? 0.5 : n) * anchoBancal >= palabra * 6 + 7;
     return tramosSeguidos(bs).map(([a, z]) => `<div data-mapa-gen="${esc(g.id)}"
-      class="mt-puesta${real ? " real" : " plan"}${entra(z - a + 1) ? " acostada" : ""}${g.id === genMapaTelefono ? " elegida" : ""}"
-      style="--c:${colorEtapa(g.cultivo, "cosecha")};left:${((a - desde) * 100) / columnas}%;width:${
-        ((z - a + 1) * 100) / columnas}%;top:${top}%;height:${fin - top}%"><span>${
+      class="mt-puesta${media ? " media" : ""}${real ? " real" : " plan"}${entra(z - a + 1) ? " acostada" : ""}${g.id === genMapaTelefono ? " elegida" : ""}"
+      style="--c:${colorEtapa(g.cultivo, "cosecha")};left:${((a - desde + (media ? mitad / 2 : 0)) * 100) / columnas}%;width:${
+        ((media ? 0.5 : z - a + 1) * 100) / columnas}%;top:${top}%;height:${fin - top}%"><span>${
         esc(g.cultivo)} ${nombreGen(g)}</span></div>`).join("");
   };
 
@@ -118,12 +122,12 @@ function detalleMapaTelefono(g, todas) {
   const o = ocupacionDe(g);
   const plantada = plantadasDe(todas).has(g.id);
   const lugares = lugaresDe(g, todas);
-  // Dos cultivos en el mismo bancal se tapan en el dibujo: acá se nombran.
-  const juntas = [...new Set(lugares.flatMap((l) => chocanCon(g, l.sector, [l.bancal], todas)))];
+  // Con quién comparte el bancal, entren juntas o no.
+  const juntas = [...new Set(lugares.flatMap((l) => coincidenCon(g, l.sector, [l.bancal], todas)))];
   return `<aside class="mt-detalle" role="dialog" aria-label="${esc(g.cultivo)} ${nombreGen(g)}">
     <button type="button" class="cerrar-panel" id="cerrar-mapa-gen" aria-label="Cerrar">&times;</button>
     <b>${esc(g.cultivo)} ${nombreGen(g)}</b>
-    <span>${plantada ? "Plantada" : "Planificada"} en ${esc(textoDeLugares(lugares))}${
+    <span>${plantada ? "Plantada" : "Planificada"} en ${esMedioBancal(g) && lugares.length === 1 ? "medio bancal de " : ""}${esc(textoDeLugares(lugares))}${
       o ? ` · ${fechaCorta(o.desde)} a ${fechaCorta(o.hasta)}` : ""}</span>
     ${plantada && !g.lugar_verificado ? `<span class="lz-perdida">Lugar según el registro, sin verificar en el campo.</span>` : ""}
     ${comparacionDeLaElegida(g, todas)}

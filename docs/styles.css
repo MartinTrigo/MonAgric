@@ -875,6 +875,9 @@ a.tab { text-decoration: none; }
   text-orientation: mixed;
   text-shadow: 0 0 2px rgba(0,0,0,.35);
 }
+/* Medio bancal: media columna, así que la letra va más apretada (23/12). */
+.lz-puesta.media { padding: 2px 0; justify-content: center; }
+.lz-puesta.media span { font-size: 8px; line-height: 1; }
 .lz-puesta.acostada span { writing-mode: horizontal-tb; font-weight: 600; }
 .lz-puesta.acostada small { display: block; font-weight: 400; opacity: .9; }
 /* Mientras se arrastra: los bancales libres en esas fechas, y dónde caería. */
@@ -2527,6 +2530,8 @@ body.mapa-completo .aviso { z-index: 60; }
   position: relative; font-size: .66rem; font-weight: 600; line-height: 1.15;
   white-space: nowrap; writing-mode: vertical-rl;
 }
+.mt-puesta.media { padding: 2px 0; justify-content: center; }
+.mt-puesta.media span { font-size: .56rem; line-height: 1; }
 .mt-puesta.acostada span { writing-mode: horizontal-tb; white-space: normal; overflow-wrap: anywhere; }
 .mt-puesta.real { background: var(--c); color: #fff; z-index: 3; }
 .mt-puesta.real span { text-shadow: 0 0 2px rgba(0,0,0,.5); }

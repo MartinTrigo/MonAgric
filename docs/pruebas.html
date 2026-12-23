@@ -700,6 +700,22 @@ almacenamiento del teléfono.</p>
     chocanCon({ id: "b", cultivo: "Acelga", fecha_almacigo: "2026-08-20", fecha_campo: "2026-09-29" },
               "Primavera", [8, 9], puestas).length, 0);
 
+  // --- medios bancales (23/12): dos entran juntos, tres no ---
+  {
+    const m = (id, desde, camas) => ({ id, cultivo: "Acelga", generacion: id, fecha_almacigo: "2026-08-01",
+      fecha_campo: desde, camas, sector: "Verano", bancales: "3" });
+    const dos = [m(1, "2026-09-22", 0.5), m(2, "2026-10-01", 0.5)];
+    const van = (l) => l.map((g) => mitadesDe(l).get(g.id));
+    igual("medios bancales: cada uno en su mitad; el entero no tiene mitad",
+      van([...dos.map((g) => ({ ...g, id: `m${g.id}` })), m("e", "2026-10-01", 1)]), [0, 1, undefined]);
+    igual("medio y medio no chocan; con un entero sí; un tercer medio choca con los dos",
+      [chocanCon(dos[1], "Verano", [3], dos).length,
+       chocanCon(m(3, "2026-10-01", 1), "Verano", [3], dos).length,
+       chocanCon(m(3, "2026-10-01", 0.5), "Verano", [3], dos).length], [0, 2, 2]);
+    igual("medios bancales: igual figuran como que comparten",
+      coincidenCon(dos[1], "Verano", [3], dos).length, 1);
+  }
+
   // --- corregir un registro: se recalcula lo que depende del dato ---
   const form = document.createElement("div");
   form.innerHTML = formularioCorreccion("siembras", {

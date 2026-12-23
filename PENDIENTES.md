@@ -6,13 +6,16 @@ hecho, con su porqué y los pasos de cada instalación, está en
 `HISTORIAL.md` (el `PENDIENTES.md` viejo, entero). Al terminar una tarea,
 sacarla de acá y dejar el detalle en `CLAUDE.md` si es una decisión.
 
-**Plan de Tica**: cargado el 22/12 en la planilla. La hoja anterior quedó copiada
+**Plan de Tica**: cargado el 22/12 en la planilla y ajustado el 23/12 (bancales
+según las fechas de la app; las fechas del plan de lo ya sembrado volvieron a
+las originales). La hoja anterior quedó copiada
 en la misma planilla («Copia plan 22-12 (antes de v7)») y en `documentos\`
 (fuera del repo). Falta: confirmar con Tomi el lugar del brócoli G5, cargar la
 fecha de la resiembra de albahaca, y decidir qué hacer con la coliflor G7, que
 quedó sin bancal a propósito.
 
-App: **v140** (22/12, en la compu todas las pantallas de Plan y Configuración
+App: **v141** (23/12, el mapa dibuja los medios bancales a media columna, uno al
+lado del otro; no toca el servicio). Antes, **v140** (22/12, en la compu todas las pantallas de Plan y Configuración
 usan el mismo ancho y el menú no cambia de lugar; no toca el servicio). Antes,
 **v139** (22/12, Cultivos y Catálogo vuelven a usar todo el ancho en la
 compu, que la v138 los había achicado a 640 px; y Configuración conserva el

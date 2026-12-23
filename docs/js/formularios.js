@@ -341,8 +341,10 @@ function prepararTrasplantes() {
     const k = claveGen(f.cultivo.value, genElegida());
     const esta = (lista, sector, b) => lista.some((l) => claveArea(l.sector) === claveArea(sector) && Number(l.bancal) === b);
     // Qué otra generación ocupa cada bancal ese día (plantada o en el plan).
+    const media = todas.some((g) => claveGen(g.cultivo, g.generacion) === k && esMedioBancal(g));
     const ocupante = (sector, b) => todas.find((g) => {
       if (claveGen(g.cultivo, g.generacion) === k) return false;
+      if (media && esMedioBancal(g)) return false;     // medio y medio entran juntos
       const o = ocupacionDe(g);
       return o && fecha && o.desde <= fecha && fecha < o.hasta
         && lugaresDe(g, todas).some((l) => claveArea(l.sector) === claveArea(sector) && l.bancal === b);

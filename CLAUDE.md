@@ -579,6 +579,17 @@ Ideas tomadas de Heirloom, pedidas por Martín.
 - **Imprimir** (`imprimirMapa`) achica el lienzo para que entre todo el campo
   en una A4 apaisada; la hoja apaisada se pone solo mientras se imprime.
 
+**Medios bancales (23/12, v141).** Una tanda con `camas` menor que 1 se dibuja a
+media columna (`mitadesDe`), al lado de la que comparte el bancal. Dos medios no
+chocan (`chocanCon`); tres a la vez, o un medio con uno entero, sí. Con quién
+comparte, entren o no: `coincidenCon`. La mitad es solo dibujo: no dice de qué
+lado se plantó.
+
+**Al armar un plan desde afuera de la app**: los bancales se asignan con las
+fechas de `ocupacionDe` (lo que dibuja el mapa), no con estimaciones propias, y
+la fecha a campo de lo ya sembrado no se toca (22/12: se hicieron las dos cosas
+mal y Primavera quedó con los cuadros encimados).
+
 **En el teléfono (22/12, v135, `mapa-telefono.js`)** el mapa es otro dibujo,
 solo para mirar: sectores uno debajo del otro, sin zoom ni desplazamiento de
 costado. Un sector que no entra se parte en franjas de bancales
