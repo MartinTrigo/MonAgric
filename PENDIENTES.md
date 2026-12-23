@@ -13,6 +13,11 @@ en la misma planilla («Copia plan 22-12 (antes de v7)») y en `documentos\`
 (fuera del repo). Falta: confirmar con Tomi el lugar del brócoli G5, cargar la
 fecha de la resiembra de albahaca, y decidir qué hacer con la coliflor G7, que
 quedó sin bancal a propósito.
+El 23/12 se hizo otra vuelta: nabo en 4 medios bancales, pak choi en 2, apio 1
+entero, albahaca mitad con el perejil G2 y mitad al pie del tomate. Salieron el
+zapallito G3 y la tercera tanda de zucchini, porque no hay más goteo. **Verano A
+5 y 9 quedaron sin cultivo: falta elegir cuál** (riego por aspersión). El
+perejil G3 (1/1) está sin sembrar.
 
 App: **v141** (23/12, el mapa dibuja los medios bancales a media columna, uno al
 lado del otro; no toca el servicio). Antes, **v140** (22/12, en la compu todas las pantallas de Plan y Configuración
