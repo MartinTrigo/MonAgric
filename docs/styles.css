@@ -1336,7 +1336,8 @@ button.mas {
 }
 
 .chip-nombre .quitar,
-.registro .quitar {
+.registro .quitar,
+.tarea .quitar {
   border: none;
   background: none;
   color: var(--tenue);

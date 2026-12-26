@@ -1,6 +1,6 @@
 // js/tareas.js        — AMA Producción
 //
-// Tareas: lista, por área, marcar hecha y reabrir.
+// Tareas: lista, por área, marcar hecha, reabrir y corregir.
 //
 // Los archivos se cargan en orden (ver index.html) y comparten el espacio
 // global: no son módulos. Se partió app.js el 30/09/2026 sin cambiar código.
@@ -22,12 +22,15 @@ function tareasParaMostrar() {
   pendientes.forEach((r) => {
     if (r.tipo === "tareas_hecha") {
       estadoLocal[r.datos.tarea_id] = {
-        hecha: true,
+        ...estadoLocal[r.datos.tarea_id], hecha: true,
         hecha_el: r.datos.hecha_el || hoy(),
         hecha_por: r.datos.hecha_por || "",
       };
     } else if (r.tipo === "tareas_reabrir") {
-      estadoLocal[r.datos.tarea_id] = { hecha: false, hecha_el: "", hecha_por: "" };
+      estadoLocal[r.datos.tarea_id] = { ...estadoLocal[r.datos.tarea_id], hecha: false, hecha_el: "", hecha_por: "" };
+    } else if (r.tipo === "tareas_editar") {
+      const { tarea_id, ...cambios } = r.datos;
+      estadoLocal[tarea_id] = { ...estadoLocal[tarea_id], ...cambios, proyecto: cambios.area };
     }
   });
 
@@ -92,6 +95,80 @@ function horasPorArea() {
   return total;
 }
 
+/* ---- Corregir una tarea ya anotada (26/12, sugerencia de Martín) ----
+   Lo que todavía no salió del teléfono se arregla en la cola. Lo que ya está en
+   la planilla viaja como `tareas_editar`, y solo si el servicio lo sabe hacer
+   (cfg.tareas_editar): contra uno anterior quedaría en la cola para siempre. */
+let tareaEditando = "";
+const tareaEnCola = (id) => pendientes.some((r) => r.tipo === "tareas" && r.id === id);
+const sePuedeCorregirTarea = (t) => !!CFG?.tareas_editar || (tareaEnCola(t.id) && !sincronizando);
+
+function formularioTarea(t) {
+  const conVacia = (nombre, vacia) => `<option value="">${vacia}</option>${
+    [...new Set([...integrantes(), nombre].filter(Boolean))]
+      .map((n) => `<option${n === nombre ? " selected" : ""}>${esc(n)}</option>`).join("")}`;
+  const area = t.area || t.proyecto || "";
+  // Un área que ya no está en la lista (pausada, renombrada) no se pierde.
+  const areaSuelta = area && !areasActivas().some((a) => claveArea(a.nombre) === claveArea(area));
+  return `<form class="editar-gen" data-form-tarea="${esc(t.id)}">
+    <label>¿Qué hay que hacer?</label>
+    <input type="text" name="tarea" maxlength="140" autocomplete="off" value="${esc(t.tarea)}" required>
+    <div class="fila">
+      <div><label>Área</label><select name="area">${opcionesArea(area)}${
+        areaSuelta ? `<option selected>${esc(area)}</option>` : ""}</select></div>
+      <div><label>¿Para cuándo?</label>
+        <input type="date" name="fecha" value="${esc(String(t.fecha || "").slice(0, 10))}" required></div>
+    </div>
+    <div class="fila">
+      <div><label>Importancia</label><select name="importancia">${importancias().map((i) =>
+        `<option${i === (t.importancia || "Media") ? " selected" : ""}>${esc(i)}</option>`).join("")}</select></div>
+      <div><label>Personas</label>
+        <input type="number" name="personas" value="${Number(t.personas) || 1}" min="1" max="30" inputmode="numeric"></div>
+    </div>
+    <div class="fila">
+      <div><label>Quién la anotó</label><select name="creada_por">${conVacia(t.creada_por, "—")}</select></div>
+      <div><label>Quién la toma</label><select name="asignada">${conVacia(t.asignada, "Cualquiera")}</select></div>
+    </div>
+    ${t.hecha ? `<div class="fila">
+      <div><label>Hecha el</label>
+        <input type="date" name="hecha_el" value="${esc(String(t.hecha_el || "").slice(0, 10))}" required></div>
+      <div><label>Hecha por</label><select name="hecha_por">${conVacia(t.hecha_por, "—")}</select></div>
+    </div>` : ""}
+    <div class="editar-gen-botones">
+      <button class="principal">Guardar corrección</button>
+      <button type="button" class="secundario" data-cancelar-tarea>Cancelar</button>
+    </div>
+  </form>`;
+}
+
+function guardarTareaCorregida(id, cambios) {
+  // Sin salir todavía: se arregla en la cola y viaja ya bien. Si justo se está
+  // enviando, la copia en viaje es la de antes, así que va como corrección.
+  if (tareaEnCola(id) && !sincronizando) {
+    const { hecha_el, hecha_por, ...propios } = cambios;
+    pendientes = pendientes.map((r) => {
+      if (r.tipo === "tareas" && r.id === id) return { ...r, datos: { ...r.datos, ...propios } };
+      if (r.tipo === "tareas_hecha" && r.datos.tarea_id === id && hecha_el) {
+        return { ...r, datos: { ...r.datos, hecha_el, hecha_por } };
+      }
+      return r;
+    });
+    guardarCola();
+    refrescarEstado();
+    aviso("Corrección guardada ✓");
+    return true;
+  }
+  if (!CFG?.tareas_editar) {
+    aviso("Esa tarea se está enviando. Probá de nuevo en un momento.", true);
+    return false;
+  }
+  // En la copia del teléfono al instante; la planilla la confirma al volver.
+  escribir(LS.tareas, leer(LS.tareas, []).map((t) => (t.id === id
+    ? { ...t, ...cambios, proyecto: cambios.area } : t)));
+  guardarRegistro("tareas_editar", { tarea_id: id, ...cambios }, "Corrección guardada ✓");
+  return true;
+}
+
 function filaTarea(t) {
   const vencida = !t.hecha && t.fecha && t.fecha < hoy();
   const cuando = t.fecha === hoy() ? "hoy" : fechaCorta(t.fecha);
@@ -100,7 +177,7 @@ function filaTarea(t) {
     // En una tarea hecha, "para cuándo" ya no dice nada: lo que importa es
     // cuándo se hizo, que además es lo que la ordena en la lista de abajo.
     t.hecha ? "" : (vencida ? `atrasada desde el ${cuando}` : `para ${cuando}`),
-    (t.proyecto ? esc(t.proyecto) : ""),
+    esc(t.area || t.proyecto || ""),
     (t.estado === "En curso" ? "<b>en curso</b>" : ""),
     (t.asignada ? `la toma ${esc(t.asignada)}` : ""),
     (t.personas > 1 ? `${t.personas} personas` : ""),
@@ -122,7 +199,9 @@ function filaTarea(t) {
       <div class="titulo">${esc(t.tarea)}</div>
       <div class="tarea-meta">${meta}</div>
     </div>
-  </div>`;
+    ${sePuedeCorregirTarea(t) ? `<button type="button" class="quitar editar" data-corregir-tarea="${esc(t.id)}"
+      aria-label="Corregir" title="Corregir">&#9998;</button>` : ""}
+  </div>${tareaEditando === t.id ? formularioTarea(t) : ""}`;
 }
 
 function prepararTareas() {
@@ -148,6 +227,31 @@ function prepararTareas() {
     });
     render("tareas");
   };
+
+  document.querySelectorAll("[data-corregir-tarea]").forEach((b) => {
+    b.onclick = () => {
+      tareaEditando = tareaEditando === b.dataset.corregirTarea ? "" : b.dataset.corregirTarea;
+      render("tareas", true);
+    };
+  });
+  document.querySelectorAll("[data-cancelar-tarea]").forEach((b) => {
+    b.onclick = () => { tareaEditando = ""; render("tareas", true); };
+  });
+  document.querySelectorAll("[data-form-tarea]").forEach((form) => {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const v = (n) => (form.elements[n] ? form.elements[n].value.trim() : "");
+      if (!v("tarea")) return aviso("Escribí qué hay que hacer.", true);
+      const cambios = {
+        tarea: v("tarea"), area: v("area"), fecha: v("fecha"), importancia: v("importancia"),
+        personas: parseInt(v("personas"), 10) || 1, creada_por: v("creada_por"), asignada: v("asignada"),
+        ...(form.elements.hecha_el ? { hecha_el: v("hecha_el"), hecha_por: v("hecha_por") } : {}),
+      };
+      if (!guardarTareaCorregida(form.dataset.formTarea, cambios)) return;
+      tareaEditando = "";
+      render("tareas", true);
+    };
+  });
 
   document.querySelectorAll("[data-vista-tareas]").forEach((b) => {
     b.onclick = () => { vistaTareas = b.dataset.vistaTareas; render("tareas"); };

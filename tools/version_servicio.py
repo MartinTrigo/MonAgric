@@ -120,6 +120,11 @@ def main() -> None:
 
     # 30/09: la configuracion por partes, y las horas de Tica entrando por
     # este servicio con credencial (antes, por el script de horas abierto).
+    if cf.get("tareas_editar"):
+        print("  [al dia]   corregir una tarea ya anotada")
+    else:
+        print("  [ANTERIOR] corregir una tarea ya anotada (el lapiz no aparece en las enviadas)")
+        viejas.append("corregir tareas")
     if cf.get("parcial"):
         print("  [al dia]   la configuracion se guarda por partes")
     else:

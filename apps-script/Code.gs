@@ -1339,6 +1339,8 @@ function atender(p) {
       // botones solo si lo dice: contra una version anterior quedarian en la
       // cola, fallando para siempre.
       cfg.corregir = true;
+      // Y corregir una tarea ya anotada (26/12, tipo "tareas_editar").
+      cfg.tareas_editar = true;
       // Sabe guardar la configuracion de a una parte (config_plan,
       // config_sector). Contra una version anterior la app guarda entera.
       cfg.parcial = true;
@@ -1452,10 +1454,14 @@ function doPost(e) {
       // arreglara la causa. Los que fallan viajan de vuelta por id para que la
       // app los conserve y reintente, en lugar de perderlos en silencio.
       var noGuardados = [];
+      // Marcar, reabrir o corregir una tarea va DESPUES de escribir las tareas
+      // nuevas del lote (26/12): anotada y tildada sin señal, viajan juntas, y
+      // antes la marca llegaba cuando la fila todavia no existia y se perdia.
+      var SOBRE_UNA_TAREA = { tareas_hecha: marcarTareaHecha, tareas_reabrir: reabrirTarea,
+                              tareas_editar: editarTarea };
       registros.forEach(function (r) {
         try {
-          if (r.tipo === "tareas_hecha") { marcarTareaHecha(libro, r); guardados++; }
-          else if (r.tipo === "tareas_reabrir") { reabrirTarea(libro, r); guardados++; }
+          if (SOBRE_UNA_TAREA[r.tipo]) return;       // van al final, ver abajo
           else if (r.tipo === "config") { guardarConfig(libro, r.datos); guardados++; }
           else if (r.tipo === "puntaje") { guardarPuntaje(chacra, r); guardados++; }
           else if (r.tipo === "sugerencia") { guardarSugerencia(chacra, r); guardados++; }
@@ -1482,7 +1488,7 @@ function doPost(e) {
 
       // Los tipos que ya atendio el bucle de arriba no vuelven a pasar por la
       // escritura por hoja: o no tienen hoja propia, o se escriben distinto.
-      var SIN_HOJA = { tareas_hecha: 1, tareas_reabrir: 1, config: 1,
+      var SIN_HOJA = { tareas_hecha: 1, tareas_reabrir: 1, tareas_editar: 1, config: 1,
                        puntaje: 1, sugerencia: 1, cultivo: 1,
                        generaciones: 1, generacion_borrar: 1, lugar_verificado: 1,
                        registro_editar: 1, registro_borrar: 1,
@@ -1530,6 +1536,12 @@ function doPost(e) {
               .setValues(filas);
           guardados += filas.length;
         }
+      });
+      // En el orden de la cola: si la marco, la corrigio y la reabrio, vale lo ultimo.
+      registros.forEach(function (r) {
+        if (!SOBRE_UNA_TAREA[r.tipo]) return;
+        try { SOBRE_UNA_TAREA[r.tipo](libro, r); guardados++; }
+        catch (err) { noGuardados.push({ id: r.id, tipo: r.tipo, error: String(err) }); }
       });
       // Las hojas que este lote toco cambian de numero: los telefonos las
       // vuelven a bajar (ver temporadaDeHoja). Si alguno fallo, marcar de
@@ -1848,6 +1860,36 @@ function reabrirTarea(libro, r) {
     var fila = i + 2;
     hoja.getRange(fila, 8).setValue("Pendiente");
     hoja.getRange(fila, 11, 1, 2).setValues([["", ""]]);
+    return;
+  }
+}
+
+// Corregir una tarea ya anotada (26/12). Toca solo lo que se corrige: el
+// estado, la temporada y quien la cargo quedan. Como en los demas registros,
+// la fila como estaba queda copiada en la hoja Cambios.
+function editarTarea(libro, r) {
+  var d = r.datos || {};
+  if (!String(d.tarea || "").trim() || !d.fecha) throw new Error("A la corrección le falta la tarea o la fecha.");
+  var def = HOJAS.tareas;
+  var hoja = libro.getSheetByName(def.nombre);
+  if (!hoja || hoja.getLastRow() < 2) return;
+  var ids = hoja.getRange(2, 1, hoja.getLastRow() - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) !== String(d.tarea_id)) continue;
+    var fila = i + 2;
+    var antes = hoja.getRange(fila, 1, 1, def.encabezados.length).getValues()[0];
+    var obj = {};
+    def.encabezados.forEach(function (c, j) { obj[c] = antes[j]; });
+    anotarCambio(libro, def.nombre, d.tarea_id, "corregido", r.dispositivo, obj);
+    // 3 Área · 4 Para cuándo · 5 Tarea · 6 Importancia · 7 Personas
+    hoja.getRange(fila, 3, 1, 5).setValues([[d.area || "", d.fecha, d.tarea,
+      d.importancia || "Media", Number(d.personas) || 1]]);
+    // 9 Quién la toma · 10 Anotó
+    hoja.getRange(fila, 9, 1, 2).setValues([[d.asignada || "", d.creada_por || ""]]);
+    // 11 Hecha el · 12 Hecha por, solo si ya estaba hecha.
+    if (String(antes[7]) === "Hecha" && d.hecha_el) {
+      hoja.getRange(fila, 11, 1, 2).setValues([[d.hecha_el, d.hecha_por || ""]]);
+    }
     return;
   }
 }

@@ -446,6 +446,35 @@ function kgDePresentacion(pres) {
   return m[2] === "kg" ? n : Math.round(n) / 1000;
 }
 
+/* Cómo se anotó la última vez ese producto (26/12, sugerencia de Martín): si la
+   acelga se cargó en atados de 0,5 kg, la próxima viene así puesta. Sale de los
+   registros de stock de la chacra, así vale en todos los teléfonos. Lo del
+   campo y lo cosechado son la misma verdura y se recuerdan juntos. Si hay
+   registros de esa variedad, mandan. null = nunca se anotó. */
+function presentacionRecordada(cultivo, tipo, variedad = "") {
+  const k = claveArea(cultivo);
+  if (!k) return null;
+  const grupo = (t) => (!t || t === "Cosechado" ? "En campo" : t);
+  const filas = filasDe("stock");
+  const enPlanilla = new Set(filas.map((f) => String(f.Id)));
+  const locales = pendientes.concat(enviados)
+    .filter((r) => r.tipo === "stock" && !enPlanilla.has(String(r.id)))
+    .sort((a, b) => String(b.creado_en).localeCompare(String(a.creado_en)))
+    .map((r) => r.datos);
+  let regs = locales.concat(filas.map(deFilaStock))
+    .filter((d) => claveArea(d.cultivo) === k && grupo(d.tipo) === grupo(tipo) && Number(d.cantidad) > 0
+      && formatosDeTipo(tipo).includes(d.formato || "kg"))
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  const deEsa = variedad ? regs.filter((d) => textoPlano(d.variedad) === textoPlano(variedad)) : [];
+  if (deEsa.length) regs = deEsa;
+  if (!regs.length) return null;
+  const formato = regs[0].formato || "kg";
+  // Si la última vez no se escribió el peso, el de la vez anterior.
+  const peso = formato === "kg" ? ""
+    : regs.map((d) => (d.formato === formato ? Number(d.peso_unidad) || 0 : 0)).find((p) => p > 0) || "";
+  return { formato, peso, fecha: regs[0].fecha };
+}
+
 const rotuloProductoStock = (tipo) => (tipo === "En campo" ? "¿Qué cultivo?"
   : tipo === "Plantines" ? "¿Qué plantín?" : "¿Qué producto?");
 
@@ -1306,6 +1335,9 @@ function prepararStock() {
   const textoCultivo = () => f.querySelector('[data-buscador="cultivo"] .buscador-texto');
   let cultivoSugerido = "";
   let tipoDeLaLista = f.tipo.value;       // lo que puso la app sola: se puede cambiar solo
+  // El formato y el peso que puso la app (los de la última vez) cambian con el
+  // producto; lo que escribió la persona no se toca.
+  let recordado = null;                   // { clave, dato, puso: { formato, peso } }
 
   // Lo que se lee depende del tipo: lo que el tipo no pregunta no viaja.
   const va = (tipos) => tipos.split("|").includes(f.tipo.value);
@@ -1360,6 +1392,12 @@ function prepararStock() {
     } else if (cultivoSugerido && f.cultivo.value === cultivoSugerido) {
       // Lo que sugirió el plan para un bancal no es lo que hay en la cámara.
       ponerCultivo("");
+    }
+    completarPresentacion();
+    if (recordado?.dato && d.tipo !== "Plantines" && recordado.dato.formato === f.formato.value) {
+      const { formato, peso, fecha } = recordado.dato;
+      partes.push(`Como la última vez (${fechaCorta(fecha)}): <b>${esc(formato)}${
+        peso && d.tipo !== "Elaborado" ? ` de ${String(peso).replace(".", ",")} kg` : ""}</b>. Se puede cambiar.`);
     }
     if (d.tipo === "Elaborado") {
       const p = productoPorNombre(f.cultivo.value.trim() || textoCultivo().value.trim());
@@ -1422,6 +1460,7 @@ function prepararStock() {
     const nuevo = opciones.includes(previo) && previo !== formatoDeTipo(antes) && previo !== "kg"
       ? previo : formatoDeTipo(tipo);
     f.formato.innerHTML = opciones.map((o) => `<option${o === nuevo ? " selected" : ""}>${o}</option>`).join("");
+    f.formato.dataset.tocado = "";
   };
 
   // Al elegir un producto de la lista: cómo se vende y cuánto pesa, si la
@@ -1438,10 +1477,37 @@ function prepararStock() {
     if (kg && f.formato.value !== "kg" && !f.peso_unidad.value.trim()) f.peso_unidad.value = String(kg).replace(".", ",");
   };
 
+  // Al cambiar el producto (o la variedad): cómo se anotó la última vez y, si
+  // nunca se anotó, lo que diga la hoja de productos.
+  const completarPresentacion = () => {
+    const d = leerForm();
+    const clave = [d.tipo, claveArea(d.cultivo), textoPlano(d.variedad)].join("|");
+    if (recordado?.clave === clave) return;
+    const puso = recordado?.puso || {};
+    const dato = d.cultivo ? presentacionRecordada(d.cultivo, d.tipo, d.variedad) : null;
+    recordado = { clave, dato, puso: {} };
+    const libreFormato = !f.formato.dataset.tocado;
+    // El peso del producto anterior no vale para este.
+    if (puso.peso && f.peso_unidad.value === puso.peso) f.peso_unidad.value = "";
+    if (dato) {
+      if (libreFormato) { f.formato.value = dato.formato; recordado.puso.formato = dato.formato; }
+    } else {
+      if (libreFormato && puso.formato && f.formato.value === puso.formato) f.formato.value = formatoDeTipo(d.tipo);
+      const antes = f.peso_unidad.value;
+      if (d.cultivo) completarDeProducto();
+      if (f.peso_unidad.value !== antes) recordado.puso.peso = f.peso_unidad.value;
+      return;
+    }
+    if (dato.peso && f.formato.value === dato.formato && !f.peso_unidad.value.trim()) {
+      f.peso_unidad.value = String(dato.peso).replace(".", ",");
+      recordado.puso.peso = f.peso_unidad.value;
+    }
+  };
+
   f.addEventListener("change", (e) => {
     if (e.target.name === "tipo") cambiarLista();
-    if (e.target === f || e.target.name === "cultivo") completarDeProducto();
-    if (e.target === f || ["tipo", "sector", "bancal", "fecha", "lugar", "variedad", "marca", "tamano"].includes(e.target.name)) mirarLugar();
+    if (e.target.name === "formato") f.formato.dataset.tocado = "1";
+    if (e.target === f || ["cultivo", "tipo", "sector", "bancal", "fecha", "lugar", "variedad", "marca", "tamano"].includes(e.target.name)) mirarLugar();
     actualizar();
   });
   // Elegir un cultivo de la lista es elección de la persona: deja de ser sugerido.

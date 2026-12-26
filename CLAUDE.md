@@ -139,6 +139,11 @@ refactorización en pasos) está en `ARQUITECTURA.md`.
   (01/10: dos cosechas repetidas "volvían" porque se borraba solo la primera
   copia). Los botones aparecen solo si la configuración trae
   `corregir: true` (servicio nuevo); contra uno viejo quedarían en la cola.
+- **Corregir una tarea** (26/12, v144): lápiz en Tareas. La que no se envió se
+  arregla en la cola; la enviada viaja como `tareas_editar` y solo si el
+  servicio avisa `cfg.tareas_editar`. No pasa por `corregirRegistro`, que
+  rearma la fila entera y la volvería a «Pendiente». Marcar, reabrir y corregir
+  se aplican después de escribir las tareas nuevas del mismo envío.
 - La generación del plan tiene **Variedad** (columna al final de la hoja).
 - **Una generación sembrada no se saca del plan** (sus siembras quedarían
   sueltas). Su ✕ (y «Sacar del plan» en el panel) va tenue y, al tocarla,
@@ -685,6 +690,11 @@ No se edita, a pedido de Martín («por el momento»).
   **parte de la clave**: otra marca u otro tamaño es otro renglón
   (`claveStock` / `claveDeStock_`). En la lista van junto a la variedad
   (`detalleStock`).
+- **Recuerda cómo se anotó cada producto** (26/12, v144, `presentacionRecordada`):
+  al elegirlo vienen puestos el formato y el peso de la última vez, de a uno y
+  en masa. Sale de los registros de la chacra, no de una lista guardada en el
+  teléfono: vale para todo el equipo. Manda sobre la hoja de productos; lo que
+  la persona escribió no se toca.
 - **La tarjeta de carga** (20/12): «De a uno / En masa» es un desplegable chico
   en el título, y la explicación va detrás del botón «i» (`infoStockAbierta`).
   En masa, si la tarjeta tiene 420 px o más, cada renglón va en una línea

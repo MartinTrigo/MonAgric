@@ -1,4 +1,4 @@
-# Dónde quedamos — 22 de diciembre de 2026
+# Dónde quedamos — 26 de diciembre de 2026
 
 Lo que sigue en **AMA Producción** y en el sistema en general (lo de AMA
 Economía está en `economia\PLAN.md`). Este archivo es corto a propósito: lo
@@ -26,7 +26,11 @@ trasplantar); la cosechada es ahora G1 y las de marzo, G2 y G3.
 Albahaca: la siembra del 5/9 no germinó y se borró; la que se trasplanta ahora
 quedó con fecha estimada (13/11), así que no sirve para medir sus días en bandeja.
 
-App: **v143** (23/12, botón «Falló» en cada siembra: sale del plan y cuenta en
+App: **v144** (26/12, dos sugerencias de Martín: Stock recuerda el formato y el
+peso de cada producto, y se puede corregir una tarea ya anotada). **Falta la
+Nueva versión de `Code.gs`** para corregir tareas ya enviadas (`cfg.tareas_editar`;
+hasta entonces el lápiz sale solo en las que no se enviaron). La misma versión
+lleva lo pendiente de la v137. Antes, **v143** (23/12, botón «Falló» en cada siembra: sale del plan y cuenta en
 «Siembras logradas»; se recuperaron las cinco borradas ese día: 54 de 59; no toca
 el servicio). Antes, **v142** (23/12, lo que comparte bancal con un medio se dibuja angosto y en
 paralelo, y cada parte de una tanda partida toma su lugar al trasplantar; no toca

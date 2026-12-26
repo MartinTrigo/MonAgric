@@ -564,6 +564,37 @@ almacenamiento del teléfono.</p>
     } finally { VIGILAR_LECTURAS = false; Storage.prototype.getItem = getAntes; }
   }
 
+  // --- 26/12: el stock recuerda cómo se anotó cada producto, y corregir tareas ---
+  {
+    const getAntes = Storage.prototype.getItem, pendAntes = pendientes, envAntes = enviados;
+    const fila = (Id, Fecha, Cultivo, Formato, peso, Variedad = "") => ({ Id, Fecha, Cultivo, Variedad,
+      Tipo: "En campo", Formato, Cantidad: 10, "Peso unidad kg": peso });
+    const guardado = {
+      [LS.ultimos]: { stock: [fila("1", "2026-12-20", "Acelga", "atado", ""), fila("2", "2026-12-13", "Acelga", "atado", 0.5),
+        fila("3", "2026-12-10", "Lechuga", "kg", ""), fila("4", "2026-12-01", "Lechuga", "unidad", 0.3, "Crespa")] },
+      [LS.tareas]: [{ id: "t1", tarea: "Regar", proyecto: "Hortícola", fecha: "2026-12-26", importancia: "Media" }],
+    };
+    Storage.prototype.getItem = function (k) { return guardado[k] ? JSON.stringify(guardado[k]) : getAntes.call(this, k); };
+    pendientes = []; enviados = [];
+    const como = (...a) => { const r = presentacionRecordada(...a); return r && [r.formato, r.peso]; };
+    try {
+      igual("stock: recuerda el formato y, si la última vez faltó el peso, el de la anterior; cosechado y campo van juntos",
+        [como("Acelga", "Cosechado"), como("Lechuga", "En campo"), como("Lechuga", "En campo", "crespa"), como("Tomate", "En campo")],
+        [["atado", 0.5], ["kg", ""], ["unidad", 0.3], null]);
+      pendientes = [{ id: "x", tipo: "stock", creado_en: "2026-12-26T10:00", datos: { fecha: "2026-12-26", tipo: "En campo",
+        cultivo: "Acelga", formato: "unidad", cantidad: 5, peso_unidad: 0.4 } }];
+      igual("stock: lo recién cargado en este teléfono manda", como("Acelga", "En campo"), ["unidad", 0.4]);
+      pendientes = [
+        { id: "a", tipo: "tareas_hecha", datos: { tarea_id: "t1", hecha_el: "2026-12-26", hecha_por: "Ana" } },
+        { id: "b", tipo: "tareas_editar", datos: { tarea_id: "t1", tarea: "Regar bien", area: "Plantinera", fecha: "2026-12-27", importancia: "Alta" } }];
+      igual("tareas: marcada y corregida sin señal, se ven las dos cosas",
+        tareasParaMostrar().map((t) => [t.tarea, t.proyecto, t.fecha, t.importancia, t.hecha, t.hecha_por]),
+        [["Regar bien", "Plantinera", "2026-12-27", "Alta", true, "Ana"]]);
+    } finally {
+      Storage.prototype.getItem = getAntes; pendientes = pendAntes; enviados = envAntes;
+    }
+  }
+
   // --- la cola: lo que se guarda mientras otra sincronización viaja no se pierde ---
   {
     const fetchAntes = window.fetch, getAntes = Storage.prototype.getItem;

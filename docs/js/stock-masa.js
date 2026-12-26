@@ -64,9 +64,12 @@ function opcionesMasa(donde) {
   return { lista, destacadas: delPlan };
 }
 
-// El formato y el peso que vienen puestos para un producto: los de la hoja
-// de productos si los dice; si no, los del tipo.
+// El formato y el peso que vienen puestos para un producto: los de la última
+// vez que se anotó (26/12); si no, los de la hoja de productos; si no, los del
+// tipo.
 function formatoInicialMasa(nombre, tipo) {
+  const antes = presentacionRecordada(nombre, tipo);
+  if (antes) return { formato: antes.formato, peso: antes.peso };
   const p = productoPorNombre(nombre);
   let formato = formatoDeTipo(tipo), peso = "";
   if (p) {
@@ -82,9 +85,11 @@ function formatoInicialMasa(nombre, tipo) {
 function renglonMasa(i, donde, sector, r = {}) {
   const enCampo = donde === DONDE_CAMPO;
   const { lista, destacadas } = opcionesMasa(donde);
-  const formato = r.formato || (r.cultivo ? formatoInicialMasa(r.cultivo, tipoParaMasa(r.cultivo, enCampo)).formato : "kg");
+  const ini = r.cultivo && !r.formato ? formatoInicialMasa(r.cultivo, tipoParaMasa(r.cultivo, enCampo)) : null;
+  const formato = r.formato || ini?.formato || "kg";
+  const peso = ini ? ini.peso : r.peso;
   const numTxt = (n) => (n === "" || n == null ? "" : String(n).replace(".", ","));
-  return `<div class="renglon-masa${enCampo ? " con-bancal" : ""}" data-masa="${i}">
+  return `<div class="renglon-masa${enCampo ? " con-bancal" : ""}" data-masa="${i}" data-visto="${esc(r.cultivo || "")}">
     <div class="masa-cultivo">${buscador("cultivo_" + i, lista, {
       placeholder: enCampo ? "Cultivo…" : "Producto…", valor: r.cultivo || "", destacadas, libre: !enCampo })}</div>
     ${enCampo ? `<select name="bancal_${i}" class="masa-bancal" aria-label="Bancal">${
@@ -94,7 +99,7 @@ function renglonMasa(i, donde, sector, r = {}) {
     <select name="formato_${i}" class="masa-formato" aria-label="Se cuenta en">${FORMATOS_STOCK.map((f) =>
       `<option value="${f}"${f === formato ? " selected" : ""}>${f}</option>`).join("")}</select>
     <input type="text" name="peso_${i}" class="masa-peso" inputmode="decimal" autocomplete="off"
-           value="${esc(numTxt(r.peso))}" placeholder="kg c/u" aria-label="Kg de cada uno"${formato === "kg" ? " hidden" : ""}>
+           value="${esc(numTxt(peso))}"${ini?.peso ? ` data-puso="${esc(numTxt(peso))}"` : ""} placeholder="kg c/u" aria-label="Kg de cada uno"${formato === "kg" ? " hidden" : ""}>
     <span class="masa-total" data-total="${i}"></span>
     <button type="button" class="quitar" data-quitar-masa="${i}" aria-label="Quitar este renglón">&times;</button>
   </div>`;
@@ -277,9 +282,13 @@ function prepararStockMasa() {
     if (!r.cultivo) return;
     const ini = formatoInicialMasa(r.cultivo, tipoParaMasa(r.cultivo, enCampo()));
     const fmt = f[`formato_${r.i}`], peso = f[`peso_${r.i}`];
-    if (fmt.dataset.tocado) return;
-    fmt.value = ini.formato;
-    if (ini.peso && !peso.value.trim()) peso.value = String(ini.peso).replace(".", ",");
+    // El peso que puso la app para el producto anterior no vale para este.
+    if (peso.dataset.puso && peso.value === peso.dataset.puso) peso.value = "";
+    peso.dataset.puso = "";
+    if (!fmt.dataset.tocado) fmt.value = ini.formato;
+    if (ini.peso && fmt.value === ini.formato && !peso.value.trim()) {
+      peso.value = peso.dataset.puso = String(ini.peso).replace(".", ",");
+    }
   };
 
   f.addEventListener("change", (e) => {
