@@ -562,6 +562,7 @@ const plantillas = {
     }
     if (vistaPlan === "planificar") return pantallaPlanificar();
     if (vistaPlan === "catalogo") return pantallaCatalogo();
+    if (vistaPlan === "fertilidad") return pantallaFertilidad();
 
     return `
     <div class="tarjeta">

@@ -639,6 +639,22 @@ grande (`lugaresDe`, `ocupacionDe`, `comparacionDeLaElegida`); no dibuja los
 contornos de lo que se plantó en otro lado: lo dice el detalle al tocar.
 No se edita, a pedido de Martín («por el momento»).
 
+## Plan → Fertilidad (30/12, v146)
+
+Todo en `js/plan-fertilidad.js`. Dosis en **gramos por metro lineal** de bancal.
+
+- **El N se dosifica; P y K se comparan.** N que hace falta = rinde × extracción ×
+  (1 + margen) − suelo; lo cubre la parte del N que cada producto libera en el
+  ciclo. De P y K se compara el total aplicado con lo que se lleva la cosecha.
+- Los productos los carga cada chacra; la etiqueta puede decir P y K como óxido
+  o como elemento (`oxido`) y se pasan a óxido para comparar.
+- **La extracción de tabla tiene fuente o no está** (`EXTRACCION`). Sin tabla
+  propia usa la de uno parecido y lo dice; sin nada, no calcula. Es lo que sale
+  en la cosecha: en brócoli, tomate y otros (`PLANTA_GRANDE`) la planta toma
+  mucho más N, y la pantalla avisa que la dosis puede quedar corta.
+- Las próximas generaciones usan `haciaAdelante`, igual que «¿Qué se viene?».
+- **Se guarda solo en el dispositivo** hasta que `Code.gs` la reciba.
+
 ## Stock: una foto, no una cuenta (23/10)
 
 - Cada registro dice "esto había acá, este día". **Lo vigente de un lugar es

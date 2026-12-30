@@ -60,6 +60,7 @@ espacio global. El orden importa solo para lo que se evalúa al cargar
 | `plan-catalogo.js` | Plan → Catálogo con filtros y las semillas para lo que falta sembrar (21/12) | ~230 |
 | `pendientes.js` | "Para sembrar" / "Para trasplantar", bandejas del plan | ~270 |
 | `plan-grafico.js` | plan estratégico (`tramosDe`), panel, arrastrar fechas, barra de Plan | ~530 |
+| `plan-fertilidad.js` | Plan → Fertilidad (30/12): abonos, dosis por metro de bancal y cuánto preparar antes de cada generación | ~480 |
 | `que-viene.js` | «¿Qué se viene?» del Inicio (30/12): huecos de bancales, trabajo y oferta de las próximas semanas | ~230 |
 | `tablero.js` | el tablero de Inicio (11/11): las cuentas de plan contra real y sus gráficos | ~440 |
 | `cierres.js` | terminar una generación (12/11): cierres vigentes, rinde logrado y su tarjeta en Cosechas | ~290 |

@@ -634,6 +634,7 @@ function correrGeneracion(id, dias) {
 const SECCIONES_PLAN = [
   { id: "lista", nombre: "Resumen", icono: "☰", siempre: true },
   { id: "planificar", nombre: "Cultivos", icono: "🌱", siempre: true },
+  { id: "fertilidad", nombre: "Fertilidad", icono: "🧪", siempre: true },
   { id: "catalogo", nombre: "Catálogo", icono: "📚", siempre: true },
   { id: "grafico", nombre: "Plan estratégico", icono: "▤", soloAncha: true },
   { id: "mapa", nombre: "Mapa", icono: "▦", siempre: true },
@@ -679,6 +680,7 @@ function prepararPlan() {
   prepararInicio();
   prepararGeneraciones();
   prepararCatalogo();
+  prepararFertilidad();
   prepararMapa();
   prepararMapaTelefono();
   prepararEdicionCultivos();

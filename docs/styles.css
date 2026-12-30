@@ -2574,3 +2574,27 @@ body.mapa-completo .aviso { z-index: 60; }
 .mt-detalle .lz-comparacion::first-letter { text-transform: uppercase; }
 .mt-detalle > b { font-size: 1.02rem; color: var(--sage-dark); }
 .mt-detalle .cerrar-panel { position: absolute; top: 6px; right: 8px; }
+
+/* Plan → Fertilidad (30/12). La marca del medio de la barra es lo necesario. */
+.fert-dosis { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--linea); }
+.fert-dosis > span { flex: 1; min-width: 0; font-size: .92rem; }
+.fert-dosis input { width: 74px; flex: none; padding: 7px 8px; text-align: right; }
+.fert-dosis small { color: var(--tenue); }
+.fert-dosis + select { margin-top: 10px; }
+.fert-fila { padding: 8px 0; font-size: .9rem; }
+.fert-fila > div:first-child { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.fert-fila span, .fert-fila small { color: var(--tenue); }
+.fert-fila strong { margin-left: auto; color: var(--sage-dark); }
+.fert-fila.falta strong { color: var(--peligro); }
+.fert-fila.sobra strong { color: var(--amber-tx); }
+.fert-barra { position: relative; height: 8px; margin: 5px 0; border-radius: 4px; background: var(--linea); }
+.fert-barra i { display: block; height: 100%; border-radius: 4px; background: var(--sage); }
+.fert-fila.falta .fert-barra i { background: var(--peligro); }
+.fert-fila.sobra .fert-barra i { background: var(--amber); }
+.fert-barra u { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--texto); }
+.fert-calculo { margin-top: 10px; }
+input.mal { border-color: var(--alerta); }
+.fert-ojo { padding: 8px 10px; border-radius: 8px; background: var(--amber-suave); color: var(--amber-tx); }
+.fert-dosis .quitar { flex: none; border: 0; background: none; color: var(--tenue); font-size: 1.2rem; padding: 4px 6px; }
+#fert-resultado .secundario { margin-bottom: 10px; }
+details[data-recordar="fert-datos"] { margin-top: 12px; }

@@ -33,7 +33,7 @@
 // chacrasConocidas).
 // Se muestra en Ajustes: sirve para saber por telefono si alguien quedo con
 // una copia vieja, que es dificil de adivinar de otro modo.
-const VERSION_APP = "versión 145 · 30/12/2026";
+const VERSION_APP = "versión 146 · 30/12/2026";
 
 // Las seis de antes, de respaldo: los teléfonos ya activados las encuentran
 // acá hasta que el servicio les mande el nombre. Una chacra nueva NO se agrega
@@ -97,6 +97,7 @@ const LS = {
   seguimiento: "monagric_seguimiento",       // los hechos de la temporada, para el tablero (tablero.js)
   pesosCosecha: "monagric_pesos_cosecha",
   chacras: "monagric_chacras",               // las chacras que conoce este teléfono, con su nombre (v128)
+  fertilidad: "monagric_fertilidad",         // abonos y dosis por cultivo, por chacra (plan-fertilidad.js)
   pronostico: "monagric_pronostico",          // los 7 días de Open-Meteo, con su ubicación (clima.js)    // último formato y peso de atado por cultivo (componentes.js)
 };
 
@@ -236,7 +237,7 @@ let cultivoAbierto = "";
 let siembraSugerida = null;
 
 // El plan estratégico: el calendario de barras de toda la temporada.
-let vistaPlan = "lista";       // "lista", "grafico" o "planificar"
+let vistaPlan = "lista";       // el id de una de SECCIONES_PLAN (plan-grafico.js)
 let ordenPlan = "cultivo";      // "cultivo" o "fecha"
 let filtroPlan = "todas";       // "todas", "planificadas" o "sembradas"
 let vistaTareas = "hoy";        // "hoy" o "areas"

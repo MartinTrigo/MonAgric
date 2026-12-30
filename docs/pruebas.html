@@ -36,6 +36,7 @@ almacenamiento del teléfono.</p>
 <script src="js/plan-grafico.js"></script>
 <script src="js/tablero.js"></script>
 <script src="js/que-viene.js"></script>
+<script src="js/plan-fertilidad.js"></script>
 <script src="js/cierres.js"></script>
 <script src="js/plan-mapa.js"></script>
 <script src="js/mapa-telefono.js"></script>
@@ -1385,6 +1386,31 @@ almacenamiento del teléfono.</p>
           queSeViene(temprana, HOY, new Set(ya)).semanas[0].cultivos.length)), [0, 1]);
       igual("qué se viene: la cosecha pasada sin terminar cuenta como ocupada hasta hoy",
         viene([enCampo("h", 1, 4, seVacia(-5))]).libres.map((x) => [x.bancal, x.desde]), [[4, HOY]]);
+    }
+
+    {
+      // Fertilidad: bancal de 0,8 m, 3 kg/m² que se llevan 2 g de N por kg.
+      const abonos = [{ id: "a", n: 10, p: 5, k: 5, oxido: false, libera: 50 }, { id: "c", n: 1, p: 1, k: 1, oxido: true, libera: 10 }];
+      const datos = { rinde: 3, n: 2, p: 1, k: 4, dosis: [{ producto: "a", g_m: 80 }, { producto: "c", g_m: 800 }] };
+      const r2 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 100) / 100]));
+      const q = cuentaFertil(datos, abonos, 0.8, 20);
+      igual("fertilidad: lo que se lleva la cosecha y lo que dan las dosis por m², con P y K pasados a óxido",
+        [r2(q.saca), r2(q.da)], [{ n: 6, p: 3, k: 12 }, { n: 20, nDisp: 6, p: 21.46, k: 16.02 }]);
+      igual("fertilidad: el N que falta suma el margen y descuenta el suelo",
+        [q, cuentaFertil({ ...datos, suelo: 0.7 }, abonos, 0.8, 20)].map((x) => Math.round(x.falta * 100) / 100), [1.2, 0.5]);
+      const nueva = dosisPorN(datos, abonos, "a", 0.8, 20);
+      igual("fertilidad: la dosis cubre el N justo, contando el compost",
+        [Math.round(nueva * 10) / 10, Math.round(cuentaFertil({ ...datos, dosis: [{ producto: "a", g_m: nueva }, datos.dosis[1]] }, abonos, 0.8, 20).falta * 100)], [99.2, 0]);
+      igual("fertilidad: sin tabla o sin rinde no inventa una dosis",
+        [dosisPorN({ ...datos, n: null }, abonos, "a", 0.8), dosisPorN({ ...datos, rinde: 0 }, abonos, "a", 0.8)], [null, null]);
+      igual("fertilidad: N que se libera (compost, 3 %, 9 % y mineral)",
+        [liberaPropuesto("compost", 2), liberaPropuesto("organico", 3), liberaPropuesto("organico", 9), liberaPropuesto("mineral", 15)], [10, 30, 75, 100]);
+      const plan = [g("fa", 1, "2026-11-20", "2026-12-20", 2), g("fb", 2, "2026-08-01", "2026-09-01", 1,
+        { sembrada: true, siembra_id: "fb", sembrada_el: "2026-08-01", trasplantada_el: "2026-09-01" })];
+      const vienen = conGeneraciones(plan, () => abonadasQueVienen(plan,
+        { productos: abonos, cultivos: { [claveArea(plan[0].cultivo)]: { dosis: [{ producto: "a", g_m: 100 }] } } }, HOY));
+      igual("fertilidad: solo lo que no fue al bancal, con los kilos según sus metros",
+        vienen.map((x) => [x.generacion, x.campo, x.productos[0].kg / x.metros * 1000]), [[1, "2026-12-20", 100]]);
     }
 
     igual("tablero: sin generaciones en el plan no se dibuja",
