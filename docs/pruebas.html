@@ -35,6 +35,7 @@ almacenamiento del teléfono.</p>
 <script src="js/pendientes.js"></script>
 <script src="js/plan-grafico.js"></script>
 <script src="js/tablero.js"></script>
+<script src="js/que-viene.js"></script>
 <script src="js/cierres.js"></script>
 <script src="js/plan-mapa.js"></script>
 <script src="js/mapa-telefono.js"></script>
@@ -1337,10 +1338,59 @@ almacenamiento del teléfono.</p>
         avisosDeLugar("Repollo bco", 8, "2026-10-01", [{ sector: "Verano", bancal: "5" }], conE).map((a) => a.tipo), ["ocupado"]);
     }
 
+    // ---- Las cuatro preguntas (30/12) ----
+    {
+      const c = (cultivo, generacion, kg, motivo = "Cosecha completa", observaciones = "") =>
+        [claveGen(cultivo, generacion), { id: cultivo + generacion, fecha: "2026-12-01", cultivo, generacion, motivo, kg, observaciones }];
+      const nabo = new Map([c("Nabo Hakurei", 1, 129), c("Nabo Hakurei", 2, 127.5), c("Rabanito", 1, 99)]);
+      const seg = { kg_sin_asignar: { [claveArea("Nabo Hakurei")]: 124, [claveArea("Rabanito")]: 98.5 },
+                    kg_generacion: { [claveGen("Nabo Hakurei", 1)]: 1.5, [claveGen("Nabo Hakurei", 2)]: 3.5 } };
+      igual("cierres de más: el nabo cierra con 256,5 kg y se cosecharon 129; el rabanito está dentro del margen",
+        cierresExcedidos(nabo, kgCosechados(seg)).map((x) => [x.cultivo, x.cerrados, x.cosechados, x.generaciones]),
+        [["Nabo Hakurei", 256.5, 129, [1, 2]]]);
+      igual("cierres de más: sin datos del servicio no se compara", cierresExcedidos(nabo, kgCosechados(null)), []);
+      pendientes = [{ id: "q", tipo: "cosechas", datos: { cultivo: "Nabo Hakurei", kg: 127.5 } }];
+      igual("cierres de más: la cosecha que espera en la cola también cuenta",
+        cierresExcedidos(nabo, kgCosechados(seg)), []);
+      pendientes = [];
+      const vr = ["Nabo Hakurei|1", "Rabanito|1", "Mix|1", "Mix|2"].map((k) => ({ cultivo: k.split("|")[0], generacion: Number(k.split("|")[1]),
+        camas: 1, kg: 100, dias: 14, ciclo: 60, enCampo: "2026-10-01", hasta: "2026-12-01" }));
+      const rr = rindeLogrado(vr, new Map([c("Nabo Hakurei", 1, 129), c("Rabanito", 1, 70),
+        c("Mix", 1, 10, "Cosecha completa", "Rindió poco: Malezas · mucho yuyo"), c("Mix", 2, 50)]));
+      igual("rinde por cultivo: el que menos rindió va primero, con sus generaciones sumadas",
+        rr.porCultivo.map((x) => [x.cultivo, x.pct]), [["Mix", 30], ["Rabanito", 70], ["Nabo Hakurei", 129]]);
+      igual("rindió poco: menos del 70 % pide la causa; la que no la tiene figura sin anotar",
+        rr.rindieronPoco, [{ causa: "Malezas", generaciones: 1, faltaron: 90 }, { causa: "Sin anotar", generaciones: 1, faltaron: 50 }]);
+
+      // Qué se viene, un miércoles 11/11/2026.
+      const enCampo = (id, n, bancal, campo) => g(id, n, "2026-08-01", campo, 1,
+        { bancales: String(bancal), sembrada: true, siembra_id: id, sembrada_el: "2026-08-01", trasplantada_el: campo,
+          lugar_real: [{ sector: "Verano", bancales: [bancal] }] });
+      const ciclo = diasEntre("2026-09-01", tramosDe(enCampo("x", 1, 1, "2026-09-01")).fin);
+      const seVacia = (dias) => sumarDias(HOY, dias - ciclo);
+      const viene = (l) => conGeneraciones(l, () => queSeViene(l, HOY));
+      const v1 = viene([enCampo("a", 1, 1, seVacia(10)), enCampo("b", 2, 2, seVacia(10)), enCampo("c", 3, 3, seVacia(60)),
+        g("d", 4, "2026-11-12", sumarDias(HOY, 20), 1, { bancales: "2" }),
+        g("e", 5, "2026-12-01", sumarDias(HOY, 90), 1, { bancales: "1" })]);
+      igual("qué se viene: el bancal 1 queda libre 80 días, el 2 tiene quien lo siga y el 3 no se vacía todavía",
+        v1.libres, [{ sector: "Verano", bancal: 1, desde: sumarDias(HOY, 10), sigue: sumarDias(HOY, 90) }]);
+      igual("qué se viene: una siembra esta semana y otra a los 20 días; un bancal a plantar en la semana del 30/11",
+        v1.semanas.map((s) => [s.sembrar, s.bancales]), [[1, 0], [0, 0], [0, 0], [1, 1], [0, 0], [0, 0]]);
+      const v2 = viene([g("f", 6, "2026-10-12", "2026-11-16", 3)]);
+      igual("qué se viene: la siembra atrasada 30 días va aparte y corre 30 días su ida al bancal (al 16/12)",
+        [v2.atrasado, v2.semanas.map((s) => s.bancales)], [{ sembrar: 1, bancales: 0 }, [0, 0, 0, 0, 0, 3]]);
+      const temprana = [enCampo("t", 1, 5, "2026-11-01")];
+      igual("qué se viene: lo que ya se cosecha cuenta desde hoy, aunque el catálogo lo espere más tarde",
+        [[], [claveArea("Repollo bco")]].map((ya) => conGeneraciones(temprana, () =>
+          queSeViene(temprana, HOY, new Set(ya)).semanas[0].cultivos.length)), [0, 1]);
+      igual("qué se viene: la cosecha pasada sin terminar cuenta como ocupada hasta hoy",
+        viene([enCampo("h", 1, 4, seVacia(-5))]).libres.map((x) => [x.bancal, x.desde]), [[4, HOY]]);
+    }
+
     igual("tablero: sin generaciones en el plan no se dibuja",
       conGeneraciones([], () => tarjetaTablero()), "");
     const html = conGeneraciones(gens, () => tarjetaTablero());
-    igual("tablero: con plan dibuja los cuatro relojes y la curva",
+    igual("tablero: con plan, y sin cierres, dibuja tres preguntas, el aviso para revisar y la curva",
       [(html.match(/data-reloj=/g) || []).length, html.includes('class="curva"')], [4, true]);
   }
 

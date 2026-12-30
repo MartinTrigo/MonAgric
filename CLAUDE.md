@@ -229,6 +229,32 @@ etapa 1 de `PROMPT-TABLERO.md`.
 - **Falta decidir** qué es «la temporada vigente» cuando la configuración no
   se actualizó: por eso `calcularResumen` sigue sumando las hojas enteras.
 
+**Desde el 30/12 (v145) el Inicio contesta cuatro preguntas** y no muestra siete
+relojes. Sale de comparar los relojes con la bibliografía de indicadores en
+agroecología (Sarandón 2002 y otros): casi todos medían cumplimiento del plan,
+varios se pisaban y ninguno miraba para adelante.
+
+- **¿Vamos al día?** (era Ritmo + Puntualidad), con **siembras y trasplantes
+  por separado**: en Tica el atraso estaba en los trasplantes y un número solo
+  lo tapaba.
+- **¿Cosechamos lo esperado?** (Cosecha a hoy) y **¿Rinden los bancales?**
+  (Rinde logrado, ahora también por cultivo, el más bajo primero).
+- **¿Qué se viene?** (`js/que-viene.js`, `queSeViene`): bancales que se vacían
+  sin nada detrás, lo que hay para sembrar y plantar por semana y cuántos
+  cultivos van a estar en cosecha. Los cortes están en `VIENE`. No es un
+  porcentaje. Lo atrasado va aparte y corre lo que sigue los mismos días.
+- **Confianza del dato** ya no es un reloj: es un aviso que aparece si hay algo
+  para revisar. **Siembras logradas** y **Lugar del plan** van plegados en
+  «Para el balance de la temporada».
+- **Cierres con kilos de más** (`cierresExcedidos`): si lo terminado de un
+  cultivo suma más de lo cosechado, avisa al cerrar (no prohíbe) y en los datos
+  para revisar. El nabo de Tica tenía los mismos kilos en dos generaciones.
+- **Cosecha completa con menos del 70 %** (`RINDE_BAJO`): pide por qué. Se
+  guarda en Observaciones con la marca «Rindió poco: », sin tocar el servicio;
+  el motivo sigue siendo «Cosecha completa» para que pese entera en el rinde.
+- **Los cortes de color (85 y 60) siguen siendo arbitrarios**: cambiarlos cuando
+  haya una temporada entera contra la cual comparar.
+
 ## Una generación, una siembra (11/11)
 
 - **La app no deja cargar dos veces la misma generación por error.** Al

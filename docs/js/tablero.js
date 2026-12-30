@@ -1,8 +1,10 @@
 // js/tablero.js       — AMA Producción
 //
 // El tablero de Inicio (10/11): cómo viene la temporada contra lo planificado.
-// Cuatro relojes —ritmo del plan, cosecha a hoy, puntualidad y datos para
-// revisar— y la curva de cosecha acumulada.
+// Desde el 30/12, cuatro preguntas que se pueden contestar esta semana —¿vamos
+// al día?, ¿cosechamos lo esperado?, ¿rinden los bancales?, ¿qué se viene?
+// (que-viene.js)—, un aviso con los datos para revisar y la curva de cosecha.
+// Lo que sirve para cerrar la temporada va plegado al final.
 //
 // Dos reglas:
 //  - Los HECHOS de toda la temporada los cuenta el servicio (?seguimiento=1,
@@ -206,7 +208,7 @@ function cosechaPorCultivo(ventanas, cosechas, hoyISO, finISO) {
 
    `vencidos`: almácigos pasados de su fecha de trasplante
    ({cultivo, generacion, dias, objetivo}). `seg`: lo del servicio. */
-function datosParaRevisar({ etapas, vencidos = [], seg = null, ventanas = [], hoyISO }) {
+function datosParaRevisar({ etapas, vencidos = [], seg = null, ventanas = [], excedidos = [], hoyISO }) {
   const senales = [];
   const marcadas = new Set();
   const enJuego = new Set(etapas.filter((e) => e.tipo === "siembra" && e.plan <= hoyISO)
@@ -235,6 +237,12 @@ function datosParaRevisar({ etapas, vencidos = [], seg = null, ventanas = [], ho
   ((seg && seg.futuras) || []).forEach((x) => {
     senales.push({ ir: x.hoja, texto: `${x.cultivo}: hay un registro en ${x.hoja
       } con fecha ${fechaCorta(x.fecha)}, que todavía no llegó.` });
+  });
+  // Los mismos kilos repartidos dos veces, o cosechas sin cargar (30/12).
+  excedidos.forEach((x) => {
+    senales.push({ ir: "cosechas", texto: `${x.cultivo}: las generaciones terminadas suman ${num(x.cerrados, 1)
+      } kg y se cosecharon ${num(x.cosechados, 1)}. O hay kilos contados dos veces o falta cargar cosechas. Reabrí la que esté mal y poné los suyos.` });
+    x.generaciones.forEach((n) => marcar(x.cultivo, n));
   });
   // El plan dice que estas dos semanas hubo cosecha y no se cargó ninguna.
   if (seg) {
@@ -281,6 +289,10 @@ function datosDelTablero() {
   const cosechas = seg ? seg.cosechas.concat(cosechasEnLaCola())
     : Object.entries(resumen?.kg_por_cultivo || kgLocalesPorCultivo())
         .map(([cultivo, kg]) => [desde, cultivo, kg]);
+  const porTipo = (tipo) => {
+    const suyas = etapas.filter((e) => e.tipo === tipo);
+    return { ritmo: ritmoDelPlan(suyas, hoyISO), puntualidad: puntualidadDe(suyas) };
+  };
   const vencidos = almacigosPendientes()
     .map((s) => ({ cultivo: s.cultivo, generacion: s.generacion, objetivo: s.objetivo,
                    dias: s.objetivo ? diasEntre(s.objetivo, hoyISO) : null }))
@@ -289,11 +301,15 @@ function datosDelTablero() {
   return {
     hoyISO, desde, hasta, conSemanas: !!seg,
     ritmo: ritmoDelPlan(etapas, hoyISO),
-    puntualidad: puntualidadDe(etapas),
+    siembra: porTipo("siembra"),
+    trasplante: porTipo("trasplante"),
+    viene: queSeViene(gens, hoyISO, new Set(!seg ? [] : cosechas
+      .filter((c) => c[0] >= masDias(lunesDe(hoyISO), -14) && Number(c[2]) > 0).map((c) => claveArea(c[1])))),
     serie: serieDeCosecha(ventanas, cosechas, desde, hasta, hoyISO),
     porCultivo: cosechaPorCultivo(ventanas, cosechas, hoyISO, masDias(hasta, -1)),
     primeraCosecha: ventanas.map((v) => v.desde).sort()[0] || "",
-    revisar: datosParaRevisar({ etapas, vencidos, seg, ventanas, hoyISO }),
+    revisar: datosParaRevisar({ etapas, vencidos, seg, ventanas, hoyISO,
+      excedidos: cierresExcedidos(cierresVigentes(), kgCosechados(seg)) }),
     rinde: rindeLogrado(ventanas, cierresVigentes()),
     siembras: siembrasLogradas(gens, cierresVigentes(), (seg && seg.resiembras) || [], siembrasFallidas()),
     hayCierres: !!CFG?.cierres,
@@ -330,60 +346,65 @@ function reloj(id, { pct, valor, titulo, detalle }) {
 }
 
 const pctTexto = (p) => `${num(p)}<small>%</small>`;
+const diasConSigno = (n) => (n === 0 ? "en fecha" : `${n > 0 ? "+" : "−"}${Math.abs(n)} d`);
 const plural = (n, uno, muchos) => `${num(n)} ${n === 1 ? uno : muchos}`;
 
 function relojesDelTablero(d) {
-  const { ritmo, puntualidad: p, serie, revisar, rinde } = d;
+  const { ritmo, serie, revisar, rinde } = d;
   const h = serie.hoy;
   const tocaCosecha = h && h.plan >= 1;
   const pctCosecha = tocaCosecha ? (h.real / h.plan) * 100 : null;
-  const s = d.siembras;
-  const l = d.lugar;
-  const cuantos = 4 + (d.hayCierres ? 2 : 0) + (l ? 1 : 0);
-  return `<div class="relojes${{ 5: " cinco", 6: " seis", 7: " siete" }[cuantos] || ""}">
-    ${reloj("ritmo", {
-      pct: ritmo.pct, titulo: "Ritmo del plan",
+  // Siembra y trasplante por separado: en Tica las siembras iban al día y el
+  // atraso estaba entero en los trasplantes. Un número solo lo tapaba.
+  const renglon = (nombre, x) => (x.ritmo.tocaban
+    ? `${nombre} ${num(x.ritmo.hechas)} de ${num(x.ritmo.tocaban)}${
+        x.puntualidad.mediana === null ? "" : ` · ${diasConSigno(x.puntualidad.mediana)}`}` : "");
+  const alDia = [renglon("Siembras", d.siembra), renglon("Trasplantes", d.trasplante)].filter(Boolean).join("<br>");
+  return `<div class="relojes${d.hayCierres ? "" : " tres"}">
+    ${reloj("dia", {
+      pct: ritmo.pct, titulo: "¿Vamos al día?",
       valor: ritmo.pct === null ? "—" : pctTexto(ritmo.pct),
-      detalle: ritmo.tocaban ? `${num(ritmo.hechas)} de ${plural(ritmo.tocaban, "etapa que tocaba", "etapas que tocaban")}`
-        : "todavía no tocaba nada",
+      detalle: alDia || "todavía no tocaba nada",
     })}
     ${reloj("cosecha", {
-      pct: pctCosecha, titulo: "Cosecha a hoy",
+      pct: pctCosecha, titulo: "¿Cosechamos lo esperado?",
       valor: tocaCosecha ? pctTexto(pctCosecha) : (h && h.real > 0 ? `${num(h.real)}<small> kg</small>` : "—"),
       detalle: tocaCosecha ? `${num(h.real)} de ${num(h.plan)} kg esperados a hoy`
         : (d.primeraCosecha ? `el plan empieza a cosechar el ${diaMes(d.primeraCosecha)}` : "el plan no tiene kilos cargados"),
     })}
-    ${reloj("puntualidad", {
-      pct: p.pct, titulo: "Puntualidad",
-      valor: p.mediana === null ? "—"
-        : p.mediana === 0 ? "0<small> d</small>" : `${p.mediana > 0 ? "+" : "−"}${Math.abs(p.mediana)}<small> d</small>`,
-      detalle: p.mediana === null ? "todavía no hay etapas hechas"
-        : `${p.mediana > 0 ? "de atraso típico" : p.mediana < 0 ? "de adelanto típico" : "justo a tiempo"} · ${num(p.pct)}% en fecha`,
-    })}
-    ${reloj("revisar", {
-      pct: revisar.pct, titulo: "Confianza del dato",
-      valor: revisar.pct === null ? "—" : pctTexto(revisar.pct),
-      detalle: revisar.senales.length ? `${plural(revisar.senales.length, "cosa", "cosas")} para revisar` : "nada para revisar",
-    })}
     ${d.hayCierres ? reloj("rinde", {
-      pct: rinde.pct, titulo: "Rinde logrado",
+      pct: rinde.pct, titulo: "¿Rinden los bancales?",
       valor: rinde.pct === null ? "—" : pctTexto(rinde.pct),
       detalle: rinde.pct === null ? (rinde.filas.length ? "lo terminado no llegó a ocupar bancal" : "todavía no se terminó ninguna generación")
-        : `${num(rinde.kg)} de ${num(rinde.esperado)} kg, por los días de bancal usados`,
+        : `${num(rinde.kg)} de ${num(rinde.esperado)} kg de lo terminado${
+            rinde.porCultivo.length > 1 && rinde.porCultivo[0].pct < RINDE_BAJO
+              ? ` · el más bajo: ${esc(rinde.porCultivo[0].cultivo)}, ${num(rinde.porCultivo[0].pct)}%` : ""}`,
     }) : ""}
-    ${d.hayCierres ? reloj("siembras", {
+    ${relojQueViene(d.viene)}
+  </div>
+  ${revisar.senales.length ? `<button type="button" class="aviso-revisar${relojAbierto === "revisar" ? " abierto" : ""}"
+      data-reloj="revisar" aria-expanded="${relojAbierto === "revisar"}">
+    <b>${plural(revisar.senales.length, "dato", "datos")} para revisar</b>
+    <span>${revisar.senales.length === 1 ? "Puede" : "Pueden"} estar haciendo mentir a los relojes.</span></button>` : ""}`;
+}
+
+/* Lo que no se decide en la semana pero cuenta al cerrar la temporada
+   (30/12): estaba arriba, mezclado con lo de todos los días. */
+const DEL_BALANCE = ["siembras", "lugar"];
+function relojesDelBalance(d) {
+  const s = d.siembras, l = d.lugar;
+  return [d.hayCierres ? reloj("siembras", {
       pct: s.pct, titulo: "Siembras logradas",
       valor: s.pct === null ? "—" : pctTexto(s.pct),
       detalle: s.pct === null ? "todavía ninguna llegó al campo"
         : `${num(s.logradas)} de ${plural(s.logradas + s.fallidas.length, "llegó al campo", "llegaron al campo")}`,
-    }) : ""}
-    ${l ? reloj("lugar", {
+    }) : "",
+    l ? reloj("lugar", {
       pct: l.pct, titulo: "Lugar del plan",
       valor: l.pct === null ? "—" : pctTexto(l.pct),
       detalle: l.pct === null ? "todavía no hay nada plantado con lugar en el plan"
         : `${num(l.dentro)} de ${plural(l.filas.length, "generación plantada", "generaciones plantadas")} donde decía el plan`,
-    }) : ""}
-  </div>`;
+    }) : ""].join("");
 }
 
 // Un tope "redondo" para el eje: 1, 2 o 5 por la potencia de diez que toque.
@@ -458,6 +479,12 @@ const nombreEtapa = (e) => `${esc(e.cultivo)} <span class="gen">G${e.generacion}
 const tantosMas = (lista, tope) => (lista.length > tope
   ? `<p class="nota">y ${num(lista.length - tope)} más.</p>` : "");
 
+// ¿Vamos al día?: lo que falta y, por separado, cómo vienen de fecha las
+// siembras y los trasplantes.
+const detalleDia = (d) => detalleRitmo(d)
+  + detallePuntualidad(d.siembra.puntualidad, "Siembras")
+  + detallePuntualidad(d.trasplante.puntualidad, "Trasplantes");
+
 // Lo que tocaba y falta, lo más viejo primero.
 function detalleRitmo(d) {
   const { faltan, adelantadas } = d.ritmo;
@@ -501,11 +528,9 @@ function detalleCosecha(d) {
 
 /* Cada punto es una etapa hecha, puesta en los días que se apartó de su fecha
    planificada. La franja es "en fecha". Los que caen el mismo día se apilan. */
-function detallePuntualidad(d) {
-  const { medidas } = d.puntualidad;
-  if (!medidas.length) {
-    return `<div class="reloj-panel"><p class="nota">Todavía no hay siembras ni trasplantes registrados contra el plan.</p></div>`;
-  }
+function detallePuntualidad(p, titulo) {
+  const { medidas } = p;
+  if (!medidas.length) return "";
   const MIN = -21, MAX = 42, W = 340, x0 = 12, x1 = 328, base = 78;
   const X = (dias) => x0 + (x1 - x0) * (Math.max(MIN, Math.min(MAX, dias)) - MIN) / (MAX - MIN);
   const pila = new Map();
@@ -522,10 +547,12 @@ function detallePuntualidad(d) {
     .sort((a, b) => b.diferencia - a.diferencia);
   const TOPE = 5;
   return `<div class="reloj-panel">
-    <p class="nota">Cada punto es una siembra o un trasplante hecho: a la derecha, los días de atraso
-      contra el plan; a la izquierda, de adelanto. La franja es «en fecha» (hasta ${EN_FECHA_DIAS} días).
-      Los plantines encargados o comprados no cuentan en la siembra.</p>
-    <svg class="tira" viewBox="0 0 ${W} 98" role="img" aria-label="${medidas.length} etapas hechas: ${d.puntualidad.enFecha} en fecha.">
+    <h3 class="subtitulo">${titulo}: ${p.mediana === 0 ? "en fecha" : `${plural(Math.abs(p.mediana), "día", "días")} de ${p.mediana > 0 ? "atraso" : "adelanto"} típico`}
+      <small>${num(p.pct)}% en fecha</small></h3>
+    <p class="nota">Cada punto es una etapa hecha: a la derecha, los días de atraso contra el plan; a la
+      izquierda, de adelanto. La franja es «en fecha» (hasta ${EN_FECHA_DIAS} días).${
+      titulo === "Siembras" ? " Los plantines encargados o comprados no cuentan." : ""}</p>
+    <svg class="tira" viewBox="0 0 ${W} 98" role="img" aria-label="${medidas.length} etapas hechas: ${p.enFecha} en fecha.">
       <rect class="tira-franja" x="${X(-EN_FECHA_DIAS).toFixed(1)}" y="8" width="${(X(EN_FECHA_DIAS) - X(-EN_FECHA_DIAS)).toFixed(1)}" height="${base - 8}" rx="4"/>
       <line class="tira-eje" x1="${x0}" x2="${x1}" y1="${base}" y2="${base}"/>
       <line class="tira-cero" x1="${X(0).toFixed(1)}" x2="${X(0).toFixed(1)}" y1="8" y2="${base}"/>
@@ -533,9 +560,9 @@ function detallePuntualidad(d) {
       <g class="tira-marcas">${marcas}</g>
     </svg>
     <div class="leyenda">
-      <span><i class="ley-punto pt-en-fecha"></i>En fecha (${num(d.puntualidad.enFecha)})</span>
+      <span><i class="ley-punto pt-en-fecha"></i>En fecha (${num(p.enFecha)})</span>
       <span><i class="ley-punto pt-tarde"></i>Tarde (${num(peores.length)})</span>
-      <span><i class="ley-punto pt-antes"></i>Antes (${num(medidas.length - d.puntualidad.enFecha - peores.length)})</span>
+      <span><i class="ley-punto pt-antes"></i>Antes (${num(medidas.length - p.enFecha - peores.length)})</span>
     </div>
     ${peores.slice(0, TOPE).map((e) => `<div class="registro">
       <div><div class="detalle">${nombreEtapa(e)}</div>
@@ -558,7 +585,8 @@ function detalleRinde(d) {
     </div>`;
   }
   const TOPE = 10;
-  const { pctPlan, sinBancal } = d.rinde;
+  const { pctPlan, sinBancal, porCultivo, rindieronPoco } = d.rinde;
+  const topePct = Math.max(100, ...porCultivo.map((x) => x.pct));
   const maximo = Math.max(...filas.map((f) => Math.max(f.esperado, f.kg)), 1);
   /* Lo que cuenta en el reloj de cada generación: entera si se cosechó, una
      parte si se perdió a mitad de ciclo, nada si no llegó al bancal. */
@@ -571,6 +599,13 @@ function detalleRinde(d) {
       cuesta más que perderlo recién plantado. Lo que se perdió en la bandeja va a «Siembras logradas».${
       pctPlan !== null && Math.round(pctPlan) !== Math.round(d.rinde.pct ?? -1)
         ? ` Contra todo lo esperado, sin ponderar, da <b>${num(pctPlan)}%</b>${sinBancal ? ` (incluye ${plural(sinBancal, "generación que no llegó", "generaciones que no llegaron")} al bancal)` : ""}.` : ""}</p>
+    ${porCultivo.length > 1 ? `<h3 class="subtitulo">Por cultivo, el que menos rindió primero</h3>
+      ${porCultivo.map((x) => `<div class="bala">
+        <div class="bala-cab"><b>${esc(x.cultivo)}</b><span>${num(x.kg)} de ${num(x.esperado)} kg · ${num(x.pct)}%</span></div>
+        <div class="bala-pista${x.pct < RINDE_BAJO ? " perdida" : ""}"><i style="width:${Math.min(100, x.pct / topePct * 100).toFixed(1)}%"></i>
+          <u style="left:${(100 / topePct * 100).toFixed(1)}%"></u></div>
+      </div>`).join("")}
+      <h3 class="subtitulo">Cada generación</h3>` : ""}
     ${filas.slice(0, TOPE).map((f) => `<div class="bala">
       <div class="bala-cab"><b>${esc(f.cultivo)} <span class="gen">G${f.generacion}</span></b>
         <span>${num(f.kg)}${f.esperado ? ` de ${num(f.esperado)} kg · ${num(f.pct)}%` : " kg"}</span></div>
@@ -578,7 +613,7 @@ function detalleRinde(d) {
         <i style="width:${((f.kg / maximo) * 100).toFixed(1)}%"></i>
         ${f.esperado ? `<u style="left:${((f.esperado / maximo) * 100).toFixed(1)}%"></u>` : ""}
       </div>
-      <div class="cuando">${esc(f.motivo.toLowerCase())}${f.etapa !== "completa" ? ` · ${ETAPAS_PERDIDA[f.etapa]}` : ""}${
+      <div class="cuando">${esc(f.motivo.toLowerCase())}${f.causa ? ` · rindió poco: ${esc(f.causa.toLowerCase())}` : ""}${f.etapa !== "completa" ? ` · ${ETAPAS_PERDIDA[f.etapa]}` : ""}${
         f.esperado ? cuenta(f) : ""}${
         f.bancales && f.etapa === "completa" ? ` · ${num(f.kg / f.bancales)} kg por bancal${f.esperado ? ` (esperaba ${num(f.esperado / f.bancales)})` : ""}` : ""}${
         f.faltaban ? ` · ${f.faltaban} días antes de lo previsto` : ""}</div>
@@ -587,6 +622,10 @@ function detalleRinde(d) {
       ${motivos.map((m) => `<div class="registro"><div class="detalle senal">${esc(m.motivo)}</div>
         <span class="etiqueta espera">${plural(m.generaciones, "generación", "generaciones")}${
           m.faltaron >= 1 ? ` · faltaron ${num(m.faltaron)} kg` : ""}</span></div>`).join("")}` : ""}
+    ${rindieronPoco.length ? `<h3 class="subtitulo">Cosechas completas que rindieron poco</h3>
+      <p class="nota">Menos del ${RINDE_BAJO}% de lo esperado. Si dice «sin anotar», reabrila y volvé a terminarla para dejar el motivo.</p>
+      ${rindieronPoco.map((m) => `<div class="registro"><div class="detalle senal">${esc(m.causa)}</div>
+        <span class="etiqueta espera">${plural(m.generaciones, "generación", "generaciones")} · faltaron ${num(m.faltaron)} kg</span></div>`).join("")}` : ""}
     <button type="button" class="secundario chico" data-ir-seccion="cosechas" style="margin:8px 0">Terminar otra generación</button>
   </div>`;
 }
@@ -629,7 +668,7 @@ function detalleLugar(d) {
   return `<div class="reloj-panel">
     <p class="nota">De las generaciones que fueron al campo y tenían lugar en el mapa, cuántas quedaron
       en los bancales que les dio el plan. Lo plantado es lo verificado en el campo o, si nadie lo
-      verificó, lo que dice el registro del trasplante. Las fechas se miran aparte, en Puntualidad.</p>
+      verificó, lo que dice el registro del trasplante. Las fechas se miran aparte, en «¿Vamos al día?».</p>
     ${l.fuera.length ? `<h3 class="subtitulo">En otro lugar que el plan</h3>
       ${l.fuera.slice(0, TOPE).map((x) => `<div class="registro">
         <div><div class="detalle">${nombreEtapa(x)}</div>
@@ -663,14 +702,21 @@ function detalleRevisar(d) {
 function tarjetaTablero() {
   const d = datosDelTablero();
   if (!d) return "";
-  const detalle = { ritmo: detalleRitmo, cosecha: detalleCosecha, puntualidad: detallePuntualidad,
+  const detalle = { dia: detalleDia, cosecha: detalleCosecha, viene: detalleViene,
                     revisar: detalleRevisar, rinde: detalleRinde, siembras: detalleSiembras,
                     lugar: detalleLugar }[relojAbierto];
+  const delBalance = DEL_BALANCE.includes(relojAbierto);
+  const balance = relojesDelBalance(d);
   return `<div class="tarjeta tablero">
     <h2>Cómo viene la temporada <small>plan contra real</small></h2>
     ${relojesDelTablero(d)}
-    ${detalle ? detalle(d) : `<p class="nota tablero-pista">Tocá un reloj para ver de qué está hecho.</p>`}
+    ${detalle && !delBalance ? detalle(d) : `<p class="nota tablero-pista">Tocá un reloj para ver de qué está hecho.</p>`}
     ${curvaDeCosecha(d)}
+    ${balance ? `<details class="del-balance" data-recordar="del-balance"${estaDesplegado("del-balance") || delBalance ? " open" : ""}>
+      <summary>Para el balance de la temporada</summary>
+      <div class="relojes dos">${balance}</div>
+      ${delBalance && detalle ? detalle(d) : ""}
+    </details>` : ""}
   </div>`;
 }
 

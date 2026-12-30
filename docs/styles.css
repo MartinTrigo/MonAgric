@@ -2145,15 +2145,33 @@ button.secundario.chico { width: auto; margin: 0; padding: 5px 11px; font-size: 
 /* Un aviso dentro de un texto (una generación que ya está sembrada). */
 .texto-alerta { color: var(--peligro); }
 
-/* Con el quinto y sexto reloj (rinde logrado, 12/11; siembras logradas,
-   20/11): en el teléfono, dos por fila; con más lugar, tres y tres. */
-@media (min-width: 560px) {
-  .relojes.seis, .relojes.cinco { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Sin cierres son tres preguntas; los del balance, dos (30/12). */
+@media (min-width: 560px) { .relojes.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.relojes.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
+
+/* «¿Qué se viene?»: barritas por semana en lugar del medio círculo. */
+.reloj.viene b { margin-top: 5px; }
+.viene-barra { fill: var(--sage); }
+.viene-barra.pico { fill: var(--amber); }
+.viene-tabla { overflow-x: auto; }
+.viene-tabla table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.viene-tabla th { text-align: left; font-size: .74rem; color: var(--tenue); font-weight: 600; }
+.viene-tabla th, .viene-tabla td { padding: 6px 6px 6px 0; border-bottom: 1px solid var(--sage-light); }
+.viene-tabla .atrasado td { color: var(--peligro); font-weight: 600; }
+
+/* Los datos para revisar: un aviso, no un reloj. */
+.aviso-revisar {
+  width: 100%; margin: 10px 0 0; padding: 9px 12px;
+  display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline;
+  background: var(--amber-suave); color: var(--amber-tx);
+  border: 1.5px solid transparent; border-radius: 11px;
+  font-family: inherit; font-size: .84rem; text-align: left; cursor: pointer;
 }
-/* Con el séptimo (lugar del plan, 07/12): cuatro y tres. */
-@media (min-width: 560px) {
-  .relojes.siete { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
+.aviso-revisar.abierto { border-color: var(--amber); }
+.aviso-revisar:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+.reloj-panel .subtitulo small { font-weight: 400; color: var(--tenue); }
+.del-balance { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linea); }
+.del-balance summary { cursor: pointer; font-weight: 700; font-size: .88rem; color: var(--sage-dark); }
 .bala .cuando { font-size: .74rem; color: var(--tenue); margin-top: 5px; }
 .bala-cab .gen { font-weight: 400; color: var(--tenue); }
 /* Lo que no fue cosecha completa, en el color de aviso. */
