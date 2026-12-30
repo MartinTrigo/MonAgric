@@ -2177,6 +2177,8 @@ button.secundario.chico { width: auto; margin: 0; padding: 5px 11px; font-size: 
 /* Lo que no fue cosecha completa, en el color de aviso. */
 .bala-pista.perdida i { background: var(--amber); }
 h3.subtitulo { font-size: .86rem; color: var(--sage-dark); margin: 14px 0 4px; }
+.cierre-botones { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.cierre-botones button { margin: 0; }
 .abre-cierre { cursor: pointer; border-radius: 8px; }
 .abre-cierre:hover { background: var(--sage-suave); }
 

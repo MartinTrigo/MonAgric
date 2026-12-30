@@ -246,9 +246,16 @@ varios se pisaban y ninguno miraba para adelante.
 - **Confianza del dato** ya no es un reloj: es un aviso que aparece si hay algo
   para revisar. **Siembras logradas** y **Lugar del plan** van plegados en
   «Para el balance de la temporada».
-- **Cosecha completa con menos del 70 %** (`RINDE_BAJO`): pide por qué. Se
-  guarda en Observaciones con la marca «Rindió poco: », sin tocar el servicio;
-  el motivo sigue siendo «Cosecha completa» para que pese entera en el rinde.
+- **Dos preguntas al terminar cualquier generación** (30/12, v148, pedido de
+  Martín): **¿quedó algo bueno sin cosechar?** (a ojo, en partes, nunca en kilos:
+  no se suma a nada) y **¿qué lo explica?** (`CAUSAS_CIERRE`: no se vendió / el
+  cultivo no dio / la cuenta estaba mal; cada grupo lleva a otra decisión).
+  Separan lo que el bancal dio de lo que se llevó: el Mix rindió y no se vendió,
+  el Pak choi floreció. Con menos del 70 % (`RINDE_BAJO`) la causa es
+  obligatoria. Van en Observaciones con marcas (`leerCausas`, `escribirCausas`;
+  la vieja «Rindió poco: » se sigue leyendo), sin tocar el servicio ni «¿Cómo
+  terminó?». Las ya terminadas se completan con «Anotar», sin reabrirlas
+  (`registro_editar` sobre Cierres: va la fila entera, el servicio la rearma).
 - **Los cortes de color (85 y 60) siguen siendo arbitrarios**: cambiarlos cuando
   haya una temporada entera contra la cual comparar.
 
@@ -291,8 +298,9 @@ flor parecía un éxito en «Cosecha a hoy» y había rendido menos.
   pedido de Martín). De memoria no coincidían: el nabo cerró con 256,5 kg y se
   habían cosechado 129. No volver a poner ese casillero. `repartirCosechas`: la
   cosecha con generación va entera a esa; la que no, a las que podían estar
-  dándola ese día (en el campo, sin terminar, en ese bancal, con la mitad de sus
-  días a cosecha o la más vieja). Si queda más de una, por superficie, y se
+  dándola ese día (en el campo, sin terminar, en ese bancal, con el 80 % de sus
+  días a cosecha; si ninguna, la mitad; si no, la más vieja; en una
+  terminada con cosecha completa los días los da el cierre, no el catálogo). Si queda más de una, por superficie, y se
   marca «≈» / «unos». El total por cultivo es siempre exacto. La columna Kg de
   Cierres es una foto y el rinde no la lee. Una cosecha completa sin cosechas
   a su nombre no cuenta como 0 %: va a los datos para revisar (`sinCosechas`).

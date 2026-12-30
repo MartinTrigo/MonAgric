@@ -18,22 +18,55 @@ const COSECHA_COMPLETA = "Cosecha completa";
 const MOTIVOS_CIERRE = [COSECHA_COMPLETA, "Se fue en flor", "Plaga o enfermedad", "Malezas",
   "No germinó o falló el almácigo", "Helada o clima", "Otro motivo"];
 
-/* Una cosecha completa que dio menos de este % de lo esperado pide el motivo
-   (30/12). Las diez primeras de Tica decían «Cosecha completa», también una
-   que dio 10 kg de 120: la causa se perdía. Se guarda en las observaciones
-   del cierre, con esta marca, y no cambiando «¿Cómo terminó?»: el bancal se
-   usó el ciclo entero y tiene que pesar entero en el rinde. */
+/* Por qué dio lo que dio (30/12, v148, pedido de Martín). Pocos kilos pueden
+   querer decir cosas opuestas: el Mix rindió y no se vendió; el Pak choi
+   floreció. Dos preguntas al terminar cualquier generación:
+   - ¿Quedó algo bueno sin cosechar? A ojo, en partes y NUNCA en kilos: no se
+     suma a nada. Separa lo que el bancal dio de lo que se llevó.
+   - ¿Qué lo explica? Una causa y otra optativa, en grupos que llevan a
+     decisiones distintas (vender o plantar menos, cambiar el manejo, corregir
+     la cuenta). Se anota lo que se ve; la app pone al lado los días en bandeja
+     y las heladas. Con menos de RINDE_BAJO % la causa es obligatoria.
+   Va en las observaciones del cierre, con marcas, sin tocar el servicio ni
+   «¿Cómo terminó?»: el bancal se usó el ciclo entero y pesa entero. */
 const RINDE_BAJO = 70;
-const MARCA_POCO = "Rindió poco: ";
-const CAUSAS_POCO = ["Pocas plantas o fallas", "Plaga o enfermedad", "Malezas", "Falta de fertilidad", "Falta de riego",
-  "Helada o clima", "Quedó sin cosechar o sin vender", "Se esperaba demasiado", "No sé"];
-const causaDePoco = (c) => {
-  const t = String((c && c.observaciones) || "");
-  return t.startsWith(MARCA_POCO) ? t.slice(MARCA_POCO.length).split(" · ")[0] : "";
-};
+const MARCA_POCO = "Rindió poco: ";          // la de la v145: se sigue leyendo
+const MARCAS_CIERRE = [["quedo", "Quedó sin cosechar: "], ["causa", "Causa: "], ["tambien", "También: "], ["causa", MARCA_POCO]];
+const QUEDO = ["Nada", "Un poco", "La mitad", "Más de la mitad", "No sé"];
+const CAUSAS_CIERRE = [
+  { grupo: "No se vendió o no se llegó a cosechar", causas: ["Faltó venta", "Faltó tiempo para cosechar", "Se plantó de más"] },
+  { grupo: "El cultivo no dio", causas: ["Floreció", "Tamaño chico", "Pocas plantas o fallas", "Plaga o enfermedad", "Malezas",
+    "Falta de riego", "Falta de fertilidad", "Helada o clima"] },
+  { grupo: "La cuenta estaba mal", causas: ["Se esperaba demasiado", "Faltan cosechas por cargar"] },
+];
+const NO_SE = "No sé";
+const CAUSA_DEL_MOTIVO = { "Se fue en flor": "Floreció", "Plaga o enfermedad": "Plaga o enfermedad",
+  "Malezas": "Malezas", "Helada o clima": "Helada o clima" };
+function grupoDeCausa(causa) {
+  if (causa === "Quedó sin cosechar o sin vender") return CAUSAS_CIERRE[0].grupo;   // de la v145
+  return (CAUSAS_CIERRE.find((g) => g.causas.includes(causa)) || { grupo: "Sin causa conocida" }).grupo;
+}
+// Observaciones → { quedo, causa, tambien, notas }, y al revés. Las marcas van
+// adelante; lo primero que no es una marca ya son las notas de la persona.
+function leerCausas(observaciones) {
+  const res = { quedo: "", causa: "", tambien: "", notas: "" };
+  const partes = String(observaciones || "").split(" · ");
+  while (partes.length) {
+    const m = MARCAS_CIERRE.find(([k, marca]) => !res[k] && partes[0].startsWith(marca));
+    if (!m) break;
+    res[m[0]] = partes.shift().slice(m[1].length);
+  }
+  res.notas = partes.join(" · ");
+  return res;
+}
+const escribirCausas = (v) => MARCAS_CIERRE.slice(0, 3).map(([k, marca]) => (v[k] ? marca + v[k] : ""))
+  .concat(v.notas || "").filter(Boolean).join(" · ");
+const quedoEnElCampo = (q) => !!q && q !== "Nada" && q !== NO_SE;
 
 // Qué generación se está terminando en la pantalla ("cultivo|generación").
 let cierreAbierto = "";
+// De qué cierre ya hecho se está anotando la causa (su id).
+let anotandoCierre = "";
 
 /* Los cierres que valen ahora: los del servicio y, encima, lo de este
    teléfono que el servicio todavía no puede tener —lo que espera en la cola
@@ -60,8 +93,14 @@ function cierresVigentes() {
                    generacion: Number(r.datos.generacion) || 1, motivo: r.datos.motivo || "",
                    kg: Number(r.datos.kg) || 0, observaciones: r.datos.observaciones || "",
                    perdida: r.datos.perdida || "" }));
+  // Las causas anotadas después (registro_editar): la última de cada cierre.
+  const corregidos = new Map(recientes
+    .filter((r) => r.tipo === "registro_editar" && r.datos && r.datos.hoja === "cierres")
+    .sort((a, b) => String(a.enviado_en || "9").localeCompare(String(b.enviado_en || "9")))
+    .map((r) => [String(r.datos.id), r.datos.datos]));
   const mapa = new Map(), fallidas = [];
-  delServicio.concat(locales).forEach((c) => {
+  delServicio.concat(locales).map((c) => (corregidos.has(String(c.id))
+    ? { ...c, observaciones: corregidos.get(String(c.id)).observaciones } : c)).forEach((c) => {
     if (borrados.has(String(c.id))) return;
     if (esSiembraFallida(c)) fallidas.push(c);
     else mapa.set(claveGen(c.cultivo, c.generacion), c);
@@ -220,8 +259,8 @@ const cierreDe = (g) => cierresVigentes().get(claveGen(g.cultivo, g.generacion))
 
    La cosecha que dice de qué generación es va entera a esa. La que no, se
    reparte entre las del mismo cultivo que podían estar dándola ese día:
-   en el campo, sin terminar, en el bancal anotado si lo hay y con al menos la
-   mitad de sus días a cosecha (si ninguna llega, la más vieja). Si queda más
+   en el campo, sin terminar, en el bancal anotado si lo hay y con al menos el
+   80 % de sus días a cosecha (si ninguna llega, la mitad; si no, la más vieja). Si queda más
    de una, según su superficie, y se marca como repartido: es una estimación.
    El total del cultivo es siempre exacto: ningún kilo cuenta dos veces.
 
@@ -241,6 +280,13 @@ function repartirCosechas(filas, gens, cierres) {
     x.m2 += (Number(g.camas) || 0) * (bancalM2(g.sector) || 1);
     lugaresDe(g, gens).forEach((l) => x.lugares.add(`${claveArea(l.sector)}|${Number(l.bancal)}`));
     infos.set(clave, x);
+  });
+  // Terminada con cosecha completa: maduró antes de su cierre, diga lo que diga
+  // el catálogo (105 días para un Hakusai que se cosechó a los 43).
+  infos.forEach((x, clave) => {
+    if (x.cerrada && cierres.get(clave).motivo === COSECHA_COMPLETA) {
+      x.dias = Math.min(x.dias, Math.max(0, diasEntre(x.enCampo, x.cerrada)));
+    }
   });
   const porGen = new Map();
   let sueltos = 0;
@@ -269,7 +315,10 @@ function repartirCosechas(filas, gens, cierres) {
     if (f.sector && f.bancales && f.bancales.length) {
       quien = siHay(quien, (x) => f.bancales.some((b) => x.lugares.has(`${claveArea(f.sector)}|${Number(b)}`)));
     }
-    const maduras = quien.filter((x) => diasEntre(x.enCampo, f.fecha) >= x.dias / 2);
+    // Primero las que ya estaban cerca de su fecha: el brócoli del 17/12 era de
+    // la G1 (78 de 80 días), no también de la G2 y la G3 (58 y 51).
+    const con = (parte) => quien.filter((x) => diasEntre(x.enCampo, f.fecha) >= x.dias * parte);
+    const maduras = con(0.8).length ? con(0.8) : con(0.5);
     if (maduras.length) quien = maduras;
     else {
       const vieja = quien.map((x) => x.enCampo).sort()[0];
@@ -369,7 +418,8 @@ function rindeLogrado(ventanas, cierres) {
                  seFue, kg, repartido: Number(c.repartido) || 0, esperado, bancales, pct: esperado ? (kg / esperado) * 100 : null,
                  faltaban: faltaban > 0 ? faltaban : 0, perdida: kg === 0,
                  etapa, usados, ciclo, peso, ponderado: esperado * peso,
-                 causa: completa ? causaDePoco(c) : "",
+                 ...leerCausas(c.observaciones),
+                 causa: leerCausas(c.observaciones).causa || CAUSA_DEL_MOTIVO[c.motivo] || "",
                  // Dice que se cosechó entera y no hay cosechas: falta un dato, no rindió 0 %.
                  sinCosechas: completa && !kg });
   });
@@ -388,7 +438,8 @@ function rindeLogrado(ventanas, cierres) {
   const cultivos = new Map();
   conPlan.filter((f) => f.ponderado > 0).forEach((f) => {
     const k = claveArea(f.cultivo);
-    const x = cultivos.get(k) || { cultivo: f.cultivo, kg: 0, esperado: 0 };
+    const x = cultivos.get(k) || { cultivo: f.cultivo, kg: 0, esperado: 0, quedo: [] };
+    if (quedoEnElCampo(f.quedo)) x.quedo.push([f.generacion, f.quedo]);
     x.kg += f.kg; x.esperado += f.ponderado;
     cultivos.set(k, x);
   });
@@ -572,6 +623,70 @@ function abiertasPorLugar(abiertas, gens) {
 // LA PANTALLA: en Cosechas, «Terminar una generación»
 // ==========================================================
 
+/* Lo que la app sabe y ayuda a encontrar la causa: cuánto estuvo en bandeja,
+   cuándo salió al campo y si todavía podía helar. Hechos, no un diagnóstico. */
+function hechosDeLaGeneracion(cultivo, generacion) {
+  const seg = seguimiento();
+  const ajenas = new Set((seg && seg.no_propias) || []);
+  const g = (leer(LS.generaciones, []) || []).filter((y) => claveGen(y.cultivo, y.generacion) === claveGen(cultivo, generacion))
+    .sort((a, b) => String(a.trasplantada_el || "9").localeCompare(String(b.trasplantada_el || "9")))[0];
+  const t = g && esSembrada(g) ? tramosDe(g) : null;
+  if (!t || !t.real.campo) return "";
+  const res = [];
+  if (!t.directa && t.real.siembra && !ajenas.has(String(g.siembra_id))) {
+    const teoricos = diasBandejaPrevistos(cultivo, g, t.real.siembra);
+    res.push(`estuvo ${plural(diasEntre(t.real.siembra, t.real.campo), "día", "días")} en bandeja${teoricos ? ` (el catálogo dice ${teoricos})` : ""}`);
+  }
+  const helada = heladaEn(t.real.campo);
+  res.push(`${t.directa ? "se sembró" : "salió"} al campo el ${diaMes(t.real.campo)}${helada ? `, cuando todavía podía helar (hasta el ${diaMes(helada.termina)})` : ""}`);
+  return `Lo que se sabe: ${res.join(" y ")}.`;
+}
+
+// Las dos preguntas, iguales al terminar y al completar un cierre ya hecho.
+function preguntasDeCausa(v, x, visibles) {
+  const opciones = (elegida) => {
+    const grupos = CAUSAS_CIERRE.map((g) => `<optgroup label="${esc(g.grupo)}">${g.causas.map((c) =>
+      `<option${c === elegida ? " selected" : ""}>${esc(c)}</option>`).join("")}</optgroup>`).join("");
+    // Una causa de antes que ya no está en la lista no se pierde al editar.
+    const vieja = elegida && elegida !== NO_SE && !CAUSAS_CIERRE.some((g) => g.causas.includes(elegida));
+    return `${vieja ? `<option selected>${esc(elegida)}</option>` : ""}${grupos}<option${elegida === NO_SE ? " selected" : ""}>${NO_SE}</option>`;
+  };
+  const hechos = hechosDeLaGeneracion(x.cultivo, x.generacion);
+  return `<div data-causas${visibles ? "" : " hidden"}>
+      <label>¿Quedó algo bueno sin cosechar?</label>
+      <select name="quedo"><option value="">Elegí…</option>${QUEDO.map((q) =>
+        `<option${q === v.quedo ? " selected" : ""}>${esc(q)}</option>`).join("")}</select>
+      <p class="nota">De todo lo bueno que dio el bancal, a ojo. No se suma a los kilos.</p>
+      <label>¿Qué explica lo que dio? <small data-causa-optativa>opcional</small></label>
+      <select name="causa"><option value="">Elegí…</option>${opciones(v.causa)}</select>
+      <label>¿Algo más? <small>opcional</small></label>
+      <select name="tambien"><option value="">Nada más</option>${opciones(v.tambien)}</select>
+      ${hechos ? `<p class="nota">${esc(hechos)}</p>` : ""}
+    </div>`;
+}
+// Lo elegido, o un texto con lo que falta. `bajo`: dio menos de RINDE_BAJO %.
+function causasElegidas(form, bajo) {
+  const notas = form.observaciones.value.trim();
+  if (form.querySelector("[data-causas]").hidden) return { valor: { notas } };
+  if (!form.quedo.value) return { falta: "Decí si quedó algo bueno sin cosechar. Si no te acordás, «No sé»." };
+  if (bajo && !form.causa.value) return { falta: "Dio bastante menos de lo esperado: elegí qué lo explica. Si no se sabe, «No sé»." };
+  const causa = form.causa.value || form.tambien.value;
+  return { valor: { quedo: form.quedo.value, causa, tambien: form.tambien.value === causa ? "" : form.tambien.value, notas } };
+}
+
+// Completar o corregir las causas de una generación ya terminada, sin reabrirla.
+function formularioAnotar(f) {
+  return `<form class="editar-gen" data-form-anotar="${esc(f.id)}" data-bajo="${f.esperado > 0 && !f.sinCosechas && f.pct < RINDE_BAJO ? "1" : ""}">
+    ${preguntasDeCausa(f, f, true)}
+    <label>Observaciones</label>
+    <input type="text" name="observaciones" value="${esc(f.notas)}" placeholder="Opcional">
+    <div class="editar-gen-botones">
+      <button class="principal">Guardar</button>
+      <button type="button" class="secundario" data-cancelar-anotar>Cancelar</button>
+    </div>
+  </form>`;
+}
+
 function formularioCierre(x, d) {
   return `<form class="editar-gen" data-form-cierre="${esc(x.clave)}">
     <p class="nota">${d.esperado ? `De ${plural(x.camas, "bancal", "bancales")} se esperaban <b>${num(d.esperado)} kg</b>. ` : ""}${
@@ -589,10 +704,7 @@ function formularioCierre(x, d) {
       <p class="nota">Si se perdió antes de hoy. El bancal se suele limpiar después: con este día se sabe
         cuántos días de bancal alcanzó a usar. Vacío = la fecha de arriba.</p>
     </div>` : ""}
-    <div data-rindio-poco hidden>
-      <label>¿Por qué dio menos de lo esperado?</label>
-      <select name="causa"><option value="">Elegí…</option>${CAUSAS_POCO.map((m) => `<option>${esc(m)}</option>`).join("")}</select>
-    </div>
+    ${preguntasDeCausa({}, x, !!x.enCampo)}
     <label>Observaciones</label>
     <input type="text" name="observaciones" placeholder="Opcional">
     <div class="calculo" data-nota-cierre data-kg="${d.kg}" data-esperado="${d.esperado || 0}" data-hasta="${esc(x.hasta)}"></div>
@@ -602,6 +714,10 @@ function formularioCierre(x, d) {
     </div>
   </form>`;
 }
+
+// « · quedó la mitad sin cosechar · floreció, tamaño chico»
+const textoDeCausas = (f) => (quedoEnElCampo(f.quedo) ? ` · quedó ${esc(f.quedo.toLowerCase())} sin cosechar` : "")
+  + (f.causa && f.causa !== CAUSA_DEL_MOTIVO[f.motivo] ? ` · ${esc([f.causa, f.tambien].filter(Boolean).join(", ").toLowerCase())}` : "");
 
 function tarjetaCierres() {
   if (!CFG?.cierres) return "";
@@ -614,7 +730,6 @@ function tarjetaCierres() {
     .reduce((a, v) => a + v.kg, 0);
   const abiertas = generacionesAbiertas(gens, cierres);
   const rinde = rindeLogrado(ventanas, conKilosDeCosechas(cierres, reparto));
-  const TOPE = 8;
 
   // Una fila: el bancal primero, que es lo que se ve en el campo.
   const fila = (f) => {
@@ -656,13 +771,16 @@ function tarjetaCierres() {
     ${abiertas.length ? grupos.map(grupo).join("")
       : `<p class="nota">No hay generaciones sembradas en marcha.</p>`}
     ${rinde.filas.length ? `<h3 class="subtitulo">Terminadas</h3>
-      ${rinde.filas.slice(0, TOPE).map((f) => `<div class="registro">
+      ${rinde.filas.some((f) => f.etapa !== "siembra" && !f.quedo) ? `<p class="nota">Con «Anotar» se completa qué pasó en las que ya
+        estaban terminadas, sin reabrirlas.</p>` : ""}
+      <div class="lista-scroll">${rinde.filas.map((f) => `<div class="registro">
         <div><div class="detalle">${esc(f.cultivo)} <span class="gen">G${f.generacion}</span></div>
           <div class="cuando">${fechaCorta(f.fecha)} · ${esc(f.motivo.toLowerCase())}${
             f.seFue !== f.fecha ? ` (se perdió el ${fechaCorta(f.seFue)})` : ""} · ${f.sinCosechas ? "sin cosechas a su nombre" : `${f.repartido ? "unos " : ""}${num(f.kg, 1)} kg`}${
-            f.esperado && !f.sinCosechas ? ` de ${num(f.esperado)} esperados (${num(f.pct)}%)` : ""}</div></div>
-        <button type="button" class="secundario chico" data-reabrir="${esc(f.id)}">Reabrir</button>
-      </div>`).join("")}${tantosMas(rinde.filas, TOPE)}` : ""}
+            f.esperado && !f.sinCosechas ? ` de ${num(f.esperado)} esperados (${num(f.pct)}%)` : ""}${textoDeCausas(f)}</div></div>
+        <div class="cierre-botones">${CFG?.corregir && f.etapa !== "siembra" ? `<button type="button" class="secundario chico" data-anotar="${esc(f.id)}">${f.quedo ? "Corregir" : "Anotar"}</button>` : ""}
+        <button type="button" class="secundario chico" data-reabrir="${esc(f.id)}">Reabrir</button></div>
+      </div>${anotandoCierre === String(f.id) ? formularioAnotar(f) : ""}`).join("")}</div>` : ""}
   </details>`;
 }
 
@@ -705,11 +823,18 @@ function prepararCierres() {
     const esperado = Number(nota.dataset.esperado) || 0;
     const hasta = nota.dataset.hasta || "";
     const sePerdio = form.querySelector("[data-se-perdio]");
-    const poco = form.querySelector("[data-rindio-poco]");
+    const causas = form.querySelector("[data-causas]");
+    const optativa = form.querySelector("[data-causa-optativa]");
+    // Al campo llegó, así que las preguntas tienen sentido; si no germinó, no.
+    const llego = !causas.hidden;
+    let causaPuesta = "";
     const kg = Number(nota.dataset.kg) || 0;
-    const rindioPoco = () => !!esperado && kg < esperado * (RINDE_BAJO / 100) && form.motivo.value === COSECHA_COMPLETA;
+    const rindioPoco = () => !!esperado && kg < esperado * (RINDE_BAJO / 100);
     const avisar = () => {
-      poco.hidden = !rindioPoco();
+      causas.hidden = !llego || form.motivo.value === NO_GERMINO;
+      optativa.hidden = rindioPoco();
+      // «Se fue en flor» ya dice la causa: viene puesta, si no se eligió otra.
+      if (form.causa.value === causaPuesta) form.causa.value = causaPuesta = CAUSA_DEL_MOTIVO[form.motivo.value] || "";
       // «¿Cuándo se dio por perdida?» solo si no fue una cosecha completa.
       if (sePerdio) sePerdio.hidden = form.motivo.value === COSECHA_COMPLETA;
       const partes = [];
@@ -739,20 +864,57 @@ function prepararCierres() {
       if (perdida && perdida > form.fecha.value) {
         return aviso("El día en que se perdió no puede ser después de la fecha del cierre.", true);
       }
-      if (rindioPoco() && !form.causa.value) {
-        return aviso("Dio bastante menos de lo esperado: elegí por qué. Si no se sabe, «No sé».", true);
-      }
+      const { valor, falta } = causasElegidas(form, rindioPoco());
+      if (falta) return aviso(falta, true);
       if (!kg && form.motivo.value === COSECHA_COMPLETA
         && !confirm(`No hay ninguna cosecha cargada de ${x.cultivo} G${x.generacion}. ¿Terminarla igual como cosecha completa?`)) return;
-      const notas = form.observaciones.value.trim();
       guardarRegistro("cierres", {
         fecha: form.fecha.value, cultivo: x.cultivo, generacion: Number(generacion) || 1,
         motivo: form.motivo.value,
         // Una foto para quien mire la planilla: el rinde no la lee.
         kg, perdida,
-        observaciones: rindioPoco() ? [MARCA_POCO + form.causa.value, notas].filter(Boolean).join(" · ") : notas, operador: leer(LS.nombre, ""),
+        observaciones: escribirCausas(valor), operador: leer(LS.nombre, ""),
       }, `${x.cultivo} G${x.generacion} terminada ✓`);
       cierreAbierto = "";
+      redibujarCierres();
+    };
+  });
+
+  document.querySelectorAll("[data-anotar]").forEach((b) => {
+    b.onclick = () => {
+      anotandoCierre = anotandoCierre === b.dataset.anotar ? "" : b.dataset.anotar;
+      desplegablesAbiertos.add("cierres");
+      redibujarCierres();
+    };
+  });
+  document.querySelectorAll("[data-cancelar-anotar]").forEach((b) => {
+    b.onclick = () => { anotandoCierre = ""; redibujarCierres(); };
+  });
+  document.querySelectorAll("[data-form-anotar]").forEach((form) => {
+    form.querySelector("[data-causa-optativa]").hidden = !!form.dataset.bajo;
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const id = form.dataset.formAnotar;
+      const c = [...cierresVigentes().values()].find((x) => String(x.id) === id);
+      if (!c) return aviso("Ese cierre ya no está: puede que se haya reabierto.", true);
+      const { valor, falta } = causasElegidas(form, !!form.dataset.bajo);
+      if (falta) return aviso(falta, true);
+      const observaciones = escribirCausas(valor);
+      const enCola = pendientes.find((r) => r.tipo === "cierres" && String(r.id) === id);
+      if (enCola) {
+        // Todavía no viajó: se arregla en la cola.
+        enCola.datos.observaciones = observaciones;
+        guardarCola();
+        cierresMemo.cola = -1;
+        aviso("Causa guardada ✓");
+      } else {
+        // El servicio rearma la fila entera: va todo lo que ya tenía.
+        const fila = filasDe("cierres").find((x) => String(x.Id) === id);
+        guardarRegistro("registro_editar", { hoja: "cierres", id, datos: { fecha: c.fecha, cultivo: c.cultivo,
+          generacion: c.generacion, motivo: c.motivo, kg: c.kg, perdida: c.perdida || "", observaciones,
+          operador: (fila && fila["Cerró"]) || leer(LS.nombre, "") } }, "Causa guardada ✓");
+      }
+      anotandoCierre = "";
       redibujarCierres();
     };
   });

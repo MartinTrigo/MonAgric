@@ -610,6 +610,7 @@ function detalleRinde(d) {
         <div class="bala-cab"><b>${esc(x.cultivo)}</b><span>${num(x.kg)} de ${num(x.esperado)} kg · ${num(x.pct)}%</span></div>
         <div class="bala-pista${x.pct < RINDE_BAJO ? " perdida" : ""}"><i style="width:${Math.min(100, x.pct / topePct * 100).toFixed(1)}%"></i>
           <u style="left:${(100 / topePct * 100).toFixed(1)}%"></u></div>
+        ${x.quedo.length ? `<div class="cuando">quedó sin cosechar: ${x.quedo.map(([n, q]) => `${esc(q.toLowerCase())} en la G${n}`).join(", ")}</div>` : ""}
       </div>`).join("")}
       <h3 class="subtitulo">Cada generación</h3>` : ""}
     ${filas.slice(0, TOPE).map((f) => `<div class="bala">
@@ -619,7 +620,7 @@ function detalleRinde(d) {
         <i style="width:${((f.kg / maximo) * 100).toFixed(1)}%"></i>
         ${f.esperado ? `<u style="left:${((f.esperado / maximo) * 100).toFixed(1)}%"></u>` : ""}
       </div>
-      <div class="cuando">${esc(f.motivo.toLowerCase())}${f.causa ? ` · rindió poco: ${esc(f.causa.toLowerCase())}` : ""}${f.etapa !== "completa" ? ` · ${ETAPAS_PERDIDA[f.etapa]}` : ""}${
+      <div class="cuando">${esc(f.motivo.toLowerCase())}${textoDeCausas(f)}${f.etapa !== "completa" ? ` · ${ETAPAS_PERDIDA[f.etapa]}` : ""}${
         f.esperado ? cuenta(f) : ""}${
         f.bancales && f.etapa === "completa" && !f.sinCosechas ? ` · ${num(f.kg / f.bancales)} kg por bancal${f.esperado ? ` (esperaba ${num(f.esperado / f.bancales)})` : ""}` : ""}${
         f.faltaban ? ` · ${f.faltaban} días antes de lo previsto` : ""}</div>
@@ -629,9 +630,11 @@ function detalleRinde(d) {
         <span class="etiqueta espera">${plural(m.generaciones, "generación", "generaciones")}${
           m.faltaron >= 1 ? ` · faltaron ${num(m.faltaron)} kg` : ""}</span></div>`).join("")}` : ""}
     ${rindieronPoco.length ? `<h3 class="subtitulo">Cosechas completas que rindieron poco</h3>
-      <p class="nota">Menos del ${RINDE_BAJO}% de lo esperado. Si dice «sin anotar», reabrila y volvé a terminarla para dejar el motivo.</p>
-      ${rindieronPoco.map((m) => `<div class="registro"><div class="detalle senal">${esc(m.causa)}</div>
-        <span class="etiqueta espera">${plural(m.generaciones, "generación", "generaciones")} · faltaron ${num(m.faltaron)} kg</span></div>`).join("")}` : ""}
+      <p class="nota">Menos del ${RINDE_BAJO}% de lo esperado.${rindieronPoco.some((m) => m.causa === "Sin anotar")
+        ? " Las «sin anotar» se completan con «Anotar», en Cosechas → Terminar una generación." : ""}</p>
+      ${[...new Set(rindieronPoco.map((m) => grupoDeCausa(m.causa)))].map((gr) => `<p class="nota"><b>${esc(gr)}</b></p>
+      ${rindieronPoco.filter((m) => grupoDeCausa(m.causa) === gr).map((m) => `<div class="registro"><div class="detalle senal">${esc(m.causa)}</div>
+        <span class="etiqueta espera">${plural(m.generaciones, "generación", "generaciones")} · faltaron ${num(m.faltaron)} kg</span></div>`).join("")}`).join("")}` : ""}
     <button type="button" class="secundario chico" data-ir-seccion="cosechas" style="margin:8px 0">Terminar otra generación</button>
   </div>`;
 }
