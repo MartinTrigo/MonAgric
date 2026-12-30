@@ -2,8 +2,8 @@
 //
 // Terminar una generación (12/11): se cosechó entera, o se perdió o se
 // levantó antes (se fue en flor, plaga, malezas, no germinó…). El cierre
-// guarda el motivo y LOS KILOS QUE DIO EN TOTAL, y de ahí sale el rinde
-// logrado: kilos contra lo que se esperaba de esos bancales. Esa medida no
+// guarda cómo terminó; LOS KILOS SALEN DE COSECHAS (repartirCosechas, 30/12), y
+// con ellos el rinde logrado: kilos contra lo que se esperaba de esos bancales. Esa medida no
 // depende de fechas: el Hakusai que se cosechó antes porque se fue en flor
 // parecía un éxito en «Cosecha a hoy» (135 kg contra 0 esperados a esa fecha)
 // y en realidad había dado menos de lo que tenía que dar.
@@ -213,80 +213,109 @@ const cierreDe = (g) => cierresVigentes().get(claveGen(g.cultivo, g.generacion))
 // LAS CUENTAS (sin pantalla; probadas en pruebas.html)
 // ==========================================================
 
-/* Los kilos de un cultivo que no dicen de qué generación son y que ningún
-   cierre reclamó todavía. Un cierre dice cuánto dio su generación en total:
-   lo que supere a lo que esa generación ya tenía asignado salió de acá. */
-function kgSinAsignar(cultivo, seg, cierres) {
-  const k = claveArea(cultivo);
-  const total = Number(((seg && seg.kg_sin_asignar) || {})[k]) || 0;
-  let usados = 0;
-  cierres.forEach((c) => {
-    if (claveArea(c.cultivo) !== k) return;
-    const suyos = Number(((seg && seg.kg_generacion) || {})[`${k}|${c.generacion}`]) || 0;
-    usados += Math.max(0, (Number(c.kg) || 0) - suyos);
+/* Los kilos de cada generación salen de COSECHAS (30/12, pedido de Martín).
+   Antes se escribían al terminarla, de memoria, y no coincidían: el nabo de
+   Tica cerró con 256,5 kg cuando se habían cosechado 129. Lo escrito en
+   cierres viejos queda en la planilla y no se lee.
+
+   La cosecha que dice de qué generación es va entera a esa. La que no, se
+   reparte entre las del mismo cultivo que podían estar dándola ese día:
+   en el campo, sin terminar, en el bancal anotado si lo hay y con al menos la
+   mitad de sus días a cosecha (si ninguna llega, la más vieja). Si queda más
+   de una, según su superficie, y se marca como repartido: es una estimación.
+   El total del cultivo es siempre exacto: ningún kilo cuenta dos veces.
+
+   filas: [{ cultivo, fecha, kg, generacion, sector, bancales: [..] }].
+   Devuelve { porGen: Map(clave → { kg, repartido }), sueltos }: sueltos son los
+   kilos de cultivos sin ninguna generación en el campo. */
+function repartirCosechas(filas, gens, cierres) {
+  const infos = new Map();
+  gens.forEach((g) => {
+    const t = esSembrada(g) ? tramosDe(g) : null;
+    if (!t || !t.real.campo) return;
+    const clave = claveGen(g.cultivo, g.generacion), previsto = t.sinCierre || t;
+    const x = infos.get(clave) || { clave, k: claveArea(g.cultivo), enCampo: "", dias: 0, m2: 0, lugares: new Set(),
+                                    cerrada: (cierres.get(clave) || {}).fecha || "" };
+    if (!x.enCampo || t.real.campo < x.enCampo) x.enCampo = t.real.campo;
+    x.dias = Math.max(x.dias, diasEntre(previsto.campo, previsto.inicioCosecha) || 0);
+    x.m2 += (Number(g.camas) || 0) * (bancalM2(g.sector) || 1);
+    lugaresDe(g, gens).forEach((l) => x.lugares.add(`${claveArea(l.sector)}|${Number(l.bancal)}`));
+    infos.set(clave, x);
   });
-  return Math.max(0, Math.round((total - usados) * 100) / 100);
-}
-
-/* Lo cosechado de cada cultivo en la temporada, con generación o sin ella:
-   { clave: kg }. Suma la cola de este teléfono y lo enviado hace menos de
-   diez minutos, que el servicio puede no tener todavía. null si el servicio
-   no mandó nada: sin eso no se puede comparar. */
-function kgCosechados(seg) {
-  if (!seg || !seg.kg_sin_asignar) return null;
-  const total = {};
-  const sumar = (k, kg) => { total[k] = (total[k] || 0) + (Number(kg) || 0); };
-  Object.entries(seg.kg_sin_asignar).forEach(([k, kg]) => sumar(k, kg));
-  Object.entries(seg.kg_generacion || {}).forEach(([k, kg]) => sumar(k.split("|")[0], kg));
-  const hace10 = Date.now() - 10 * 60000;
-  pendientes.concat(enviados.filter((r) => Date.parse(r.enviado_en || "") > hace10))
-    .filter((r) => r.tipo === "cosechas" && r.datos)
-    .forEach((r) => sumar(claveArea(r.datos.cultivo), r.datos.kg));
-  return total;
-}
-
-/* Cultivos cuyos cierres suman más kilos que los cosechados (30/12): los
-   mismos kilos puestos en dos generaciones, o cosechas sin cargar. El nabo de
-   Tica cerró con 129 y 127,5 kg cuando en toda la temporada se cosecharon
-   129, y el rinde daba 71 % en vez de 60. Se perdona 1 kg o el 2 %: son
-   redondeos de balanza. */
-const margenKg = (kg) => Math.max(1, kg * 0.02);
-function cierresExcedidos(cierres, cosechados) {
-  if (!cosechados) return [];
-  const porCultivo = new Map();
-  cierres.forEach((c) => {
-    const kg = Number(c.kg) || 0;
+  const porGen = new Map();
+  let sueltos = 0;
+  const sumar = (clave, kg, repartido) => {
+    const x = porGen.get(clave) || { kg: 0, repartido: 0 };
+    x.kg += kg;
+    if (repartido) x.repartido += kg;
+    porGen.set(clave, x);
+  };
+  // Se queda con los que cumplen, si alguno cumple.
+  const siHay = (lista, cumple) => { const l = lista.filter(cumple); return l.length ? l : lista; };
+  filas.forEach((f) => {
+    const kg = Number(f.kg) || 0;
     if (!kg) return;
-    const k = claveArea(c.cultivo);
-    const x = porCultivo.get(k) || { cultivo: c.cultivo, cerrados: 0, cosechados: cosechados[k] || 0, generaciones: [] };
-    x.cerrados = Math.round((x.cerrados + kg) * 100) / 100;
-    x.generaciones.push(Number(c.generacion) || 1);
-    porCultivo.set(k, x);
+    if (Number(f.generacion) > 0) { sumar(claveGen(f.cultivo, f.generacion), kg, false); return; }
+    const k = claveArea(f.cultivo);
+    let quien = [...infos.values()].filter((x) => x.k === k && x.enCampo <= f.fecha);
+    if (!quien.length) { sueltos += kg; return; }
+    const abiertas = quien.filter((x) => !x.cerrada || f.fecha <= x.cerrada);
+    if (abiertas.length) quien = abiertas;
+    else {
+      // Cargada después de terminar todas: es de la última que se cerró.
+      const ultima = quien.map((x) => x.cerrada).sort().pop();
+      quien = quien.filter((x) => x.cerrada === ultima);
+    }
+    if (f.sector && f.bancales && f.bancales.length) {
+      quien = siHay(quien, (x) => f.bancales.some((b) => x.lugares.has(`${claveArea(f.sector)}|${Number(b)}`)));
+    }
+    const maduras = quien.filter((x) => diasEntre(x.enCampo, f.fecha) >= x.dias / 2);
+    if (maduras.length) quien = maduras;
+    else {
+      const vieja = quien.map((x) => x.enCampo).sort()[0];
+      quien = quien.filter((x) => x.enCampo === vieja);
+    }
+    const total = quien.reduce((a, x) => a + x.m2, 0);
+    quien.forEach((x) => sumar(x.clave, kg * (total ? x.m2 / total : 1 / quien.length), quien.length > 1));
   });
-  return [...porCultivo.values()].filter((x) => x.cerrados > x.cosechados + margenKg(x.cosechados));
+  porGen.forEach((x) => { x.kg = Math.round(x.kg * 100) / 100; x.repartido = Math.round(x.repartido * 100) / 100; });
+  return { porGen, sueltos };
 }
 
-// Los kilos que ya dicen ser de esa generación.
-const kgAsignados = (cultivo, generacion, seg) =>
-  Number(((seg && seg.kg_generacion) || {})[`${claveArea(cultivo)}|${Number(generacion) || 1}`]) || 0;
-
-/* Las otras generaciones del cultivo de las que también pueden ser los kilos
-   sin asignar (22/12): las abiertas que ya están en el campo y las terminadas
-   que dieron algo. Devuelve sus números, en orden. */
-function otrasQueCosecharon(x, abiertas, cierres) {
-  const k = claveArea(x.cultivo);
-  const otras = new Set();
-  abiertas.forEach((o) => { if (claveArea(o.cultivo) === k && o.enCampo) otras.add(Number(o.generacion) || 1); });
-  cierres.forEach((c) => { if (claveArea(c.cultivo) === k && Number(c.kg) > 0) otras.add(Number(c.generacion) || 1); });
-  otras.delete(Number(x.generacion) || 1);
-  return [...otras].sort((a, b) => a - b);
+/* Las cosechas de la temporada para repartir: la copia entera del teléfono con
+   lo que falta enviar. Sin copia (servicio viejo, primera vez), lo que mandó
+   el servicio: los kilos con generación, y los sin asignar por semana. */
+function cosechasDeLaTemporada(seg) {
+  const desde = (seg && seg.desde) || CFG?.temporada?.inicio || "", hasta = (seg && seg.hasta) || "9";
+  const deFila = (f) => ({ cultivo: f.Cultivo, fecha: fechaDeFila(f), kg: aNumero(f.Kg) || 0,
+    generacion: Number(f["Generación"]) || 0, sector: f.Sector || "",
+    bancales: String(f.Bancales || "").split(/[^0-9]+/).filter(Boolean).map(Number) });
+  const locales = filasLocales("cosechas").map(deFila);
+  const sirve = (f) => f.fecha && f.fecha >= desde && f.fecha < hasta && f.fecha <= hoy();
+  if (hayCopia("cosechas") || !seg) return locales.concat(filasDe("cosechas").map(deFila)).filter(sirve);
+  const total = {}, filas = [];
+  (seg.cosechas || []).forEach(([, c, kg]) => { total[claveArea(c)] = (total[claveArea(c)] || 0) + Number(kg); });
+  Object.entries(seg.kg_generacion || {}).forEach(([clave, kg]) => {
+    const [cultivo, generacion] = clave.split("|");
+    filas.push({ cultivo, fecha: hoy(), kg, generacion: Number(generacion) });
+  });
+  (seg.cosechas || []).forEach(([lunes, cultivo, kg]) => {
+    const k = claveArea(cultivo), sin = Number((seg.kg_sin_asignar || {})[k]) || 0;
+    const fin = sumarDias(lunes, 6);
+    if (sin && total[k]) filas.push({ cultivo, fecha: fin < hoy() ? fin : hoy(), kg: Number(kg) * sin / total[k], generacion: 0 });
+  });
+  return filas.concat(locales.filter(sirve));
 }
 
-/* Los kilos que el formulario trae puestos (22/12). Si los sin asignar pueden
-   ser de varias generaciones, ninguno: proponer el total hizo que Mix de hojas
-   cerrara con los mismos 95 kg más de una vez. Los pone quien cosechó. */
-const kgPropuestos = (d) => (d.sinAsignar && d.otras.length ? 0
-  : Math.round((d.asignados + d.sinAsignar) * 10) / 10);
+const repartoDeHoy = (gens, cierres) => repartirCosechas(cosechasDeLaTemporada(seguimiento()), gens, cierres);
+
+// Los cierres con los kilos que dicen las cosechas, no los que se escribieron.
+function conKilosDeCosechas(cierres, reparto) {
+  return new Map([...cierres].map(([clave, c]) => {
+    const x = reparto.porGen.get(clave) || { kg: 0, repartido: 0 };
+    return [clave, { ...c, kg: x.kg, repartido: x.repartido }];
+  }));
+}
 
 const NO_GERMINO = "No germinó o falló el almácigo";
 
@@ -337,13 +366,15 @@ function rindeLogrado(ventanas, cierres) {
       : (!enCampo || c.motivo === NO_GERMINO) ? "siembra"
       : usados < aCosecha ? "campo" : "cosecha";
     filas.push({ id: c.id, cultivo: c.cultivo, generacion: c.generacion, motivo: c.motivo, fecha: c.fecha,
-                 seFue, kg, esperado, bancales, pct: esperado ? (kg / esperado) * 100 : null,
+                 seFue, kg, repartido: Number(c.repartido) || 0, esperado, bancales, pct: esperado ? (kg / esperado) * 100 : null,
                  faltaban: faltaban > 0 ? faltaban : 0, perdida: kg === 0,
                  etapa, usados, ciclo, peso, ponderado: esperado * peso,
-                 causa: completa ? causaDePoco(c) : "" });
+                 causa: completa ? causaDePoco(c) : "",
+                 // Dice que se cosechó entera y no hay cosechas: falta un dato, no rindió 0 %.
+                 sinCosechas: completa && !kg });
   });
   filas.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  const conPlan = filas.filter((f) => f.esperado > 0);
+  const conPlan = filas.filter((f) => f.esperado > 0 && !f.sinCosechas);
   const esperadoPlan = conPlan.reduce((a, f) => a + f.esperado, 0);
   const esperado = conPlan.reduce((a, f) => a + f.ponderado, 0);
   const kg = conPlan.reduce((a, f) => a + f.kg, 0);
@@ -542,21 +573,16 @@ function abiertasPorLugar(abiertas, gens) {
 // ==========================================================
 
 function formularioCierre(x, d) {
-  const sugerido = kgPropuestos(d);
   return `<form class="editar-gen" data-form-cierre="${esc(x.clave)}">
     <p class="nota">${d.esperado ? `De ${plural(x.camas, "bancal", "bancales")} se esperaban <b>${num(d.esperado)} kg</b>. ` : ""}${
-      d.asignados ? `Ya tiene ${num(d.asignados, 1)} kg cosechados a su nombre. ` : ""}${
-      d.sinAsignar ? `Hay <b>${num(d.sinAsignar, 1)} kg</b> de ${esc(x.cultivo)} cosechados sin decir de qué generación${
-        d.otras.length ? `, y también pueden ser de la G${d.otras.join(", G")}` : ""}: poné cuántos fueron de esta${
-        d.asignados ? `, sumando los ${num(d.asignados, 1)} kg que ya tiene` : ""}.` : ""}</p>
+      d.kg ? `En Cosechas hay <b>${num(d.kg, 1)} kg</b> de esta generación${d.repartido
+        ? `; de esos, ${num(d.repartido, 1)} son de cosechas que no dicen de cuál son y se repartieron entre las que estaban en el campo` : ""}.`
+        : "<b>No hay cosechas cargadas de esta generación.</b>"}
+      Los kilos salen de ahí: si falta alguna, cargala en Cosechas y se suma sola, también después de terminar.</p>
     <label>¿Cómo terminó?</label>
     <select name="motivo">${MOTIVOS_CIERRE.map((m) => `<option>${esc(m)}</option>`).join("")}</select>
-    <div class="fila">
-      <div><label>Kilos que dio en total</label>
-        <input type="text" name="kg" inputmode="decimal" autocomplete="off"
-               value="${sugerido ? esc(String(sugerido).replace(".", ",")) : ""}" placeholder="0 si nada"></div>
-      <div><label>Fecha</label><input type="date" name="fecha" value="${hoy()}" max="${hoy()}"></div>
-    </div>
+    <label>Fecha</label>
+    <input type="date" name="fecha" value="${hoy()}" max="${hoy()}">
     ${CFG?.cierre_perdida ? `<div data-se-perdio hidden>
       <label>¿Cuándo se dio por perdida? <small>aproximado</small></label>
       <input type="date" name="perdida" max="${hoy()}"${x.enCampo || x.sembrada ? ` min="${esc(x.enCampo || x.sembrada)}"` : ""}>
@@ -569,7 +595,7 @@ function formularioCierre(x, d) {
     </div>
     <label>Observaciones</label>
     <input type="text" name="observaciones" placeholder="Opcional">
-    <div class="calculo" data-nota-cierre data-esperado="${d.esperado || 0}" data-hasta="${esc(x.hasta)}"></div>
+    <div class="calculo" data-nota-cierre data-kg="${d.kg}" data-esperado="${d.esperado || 0}" data-hasta="${esc(x.hasta)}"></div>
     <div class="editar-gen-botones">
       <button class="principal">Terminar la generación</button>
       <button type="button" class="secundario" data-cancelar-cierre>Cancelar</button>
@@ -581,22 +607,20 @@ function tarjetaCierres() {
   if (!CFG?.cierres) return "";
   const gens = leer(LS.generaciones, []) || [];
   if (!gens.length) return "";
-  const seg = seguimiento();
   const cierres = cierresVigentes();
+  const reparto = repartoDeHoy(gens, cierres);
   const ventanas = ventanasDeCosecha(gens, CFG?.plan || []);
   const esperadoDe = (clave) => ventanas.filter((v) => claveGen(v.cultivo, v.generacion) === clave)
     .reduce((a, v) => a + v.kg, 0);
   const abiertas = generacionesAbiertas(gens, cierres);
-  const rinde = rindeLogrado(ventanas, cierres);
+  const rinde = rindeLogrado(ventanas, conKilosDeCosechas(cierres, reparto));
   const TOPE = 8;
 
   // Una fila: el bancal primero, que es lo que se ve en el campo.
   const fila = (f) => {
     const x = f.x;
     const abierta = cierreAbierto === f.clave;
-    const d = { esperado: esperadoDe(x.clave), asignados: kgAsignados(x.cultivo, x.generacion, seg),
-                sinAsignar: kgSinAsignar(x.cultivo, seg, cierres),
-                otras: otrasQueCosecharon(x, abiertas, cierres) };
+    const d = { esperado: esperadoDe(x.clave), kg: 0, repartido: 0, ...reparto.porGen.get(x.clave) };
     const pasada = x.hasta && x.hasta < hoy();
     const donde = f.bancales.length
       ? `<b>${f.bancales.length > 1 ? "Bancales" : "Bancal"} ${esc(tramosDeBancales(f.bancales))}</b> · ` : "";
@@ -604,7 +628,7 @@ function tarjetaCierres() {
       <div><div class="detalle">${donde}${esc(x.cultivo)} <span class="gen">G${x.generacion}</span></div>
         <div class="cuando">${x.enCampo ? `en el campo desde el ${fechaCorta(x.enCampo)}` : `en bandeja desde el ${fechaCorta(x.sembrada)}`}${
           f.plan ? ` · va a ${esc(f.plan)}` : ""}${
-          d.asignados ? ` · ${num(d.asignados, 1)} kg cosechados` : ""}</div></div>
+          d.kg ? ` · ${d.repartido ? "unos " : ""}${num(d.kg, 1)} kg cosechados` : ""}</div></div>
       ${x.hasta ? `<span class="etiqueta ${pasada ? "espera" : "ok"}">${pasada ? "ya pasó su cosecha" : `cosecha hasta ${diaMes(x.hasta)}`}</span>` : ""}
     </div>
     ${abierta ? formularioCierre(x, d) : ""}`;
@@ -627,16 +651,16 @@ function tarjetaCierres() {
         ? `<span class="etiqueta ok">${plural(rinde.filas.length, "terminada", "terminadas")}</span>` : ""}</span>
     </summary>
     <p class="nota">Cuando un bancal se terminó de cosechar, o se perdió, o hubo que levantarlo antes.
-      Abrí el sector, tocá el bancal y decí cómo terminó y cuántos kilos dio: con eso se sabe cuánto
-      rindió contra lo esperado, y deja de aparecer como pendiente.</p>
+      Abrí el sector, tocá el bancal y decí cómo terminó. Los kilos salen de lo que se cargó
+      en Cosechas: con eso se sabe cuánto rindió contra lo esperado.</p>
     ${abiertas.length ? grupos.map(grupo).join("")
       : `<p class="nota">No hay generaciones sembradas en marcha.</p>`}
     ${rinde.filas.length ? `<h3 class="subtitulo">Terminadas</h3>
       ${rinde.filas.slice(0, TOPE).map((f) => `<div class="registro">
         <div><div class="detalle">${esc(f.cultivo)} <span class="gen">G${f.generacion}</span></div>
           <div class="cuando">${fechaCorta(f.fecha)} · ${esc(f.motivo.toLowerCase())}${
-            f.seFue !== f.fecha ? ` (se perdió el ${fechaCorta(f.seFue)})` : ""} · ${num(f.kg, 1)} kg${
-            f.esperado ? ` de ${num(f.esperado)} esperados (${num(f.pct)}%)` : ""}</div></div>
+            f.seFue !== f.fecha ? ` (se perdió el ${fechaCorta(f.seFue)})` : ""} · ${f.sinCosechas ? "sin cosechas a su nombre" : `${f.repartido ? "unos " : ""}${num(f.kg, 1)} kg`}${
+            f.esperado && !f.sinCosechas ? ` de ${num(f.esperado)} esperados (${num(f.pct)}%)` : ""}</div></div>
         <button type="button" class="secundario chico" data-reabrir="${esc(f.id)}">Reabrir</button>
       </div>`).join("")}${tantosMas(rinde.filas, TOPE)}` : ""}
   </details>`;
@@ -682,25 +706,14 @@ function prepararCierres() {
     const hasta = nota.dataset.hasta || "";
     const sePerdio = form.querySelector("[data-se-perdio]");
     const poco = form.querySelector("[data-rindio-poco]");
-    const rindioPoco = () => {
-      const kg = form.kg.value.trim() === "" ? NaN : aNumero(form.kg.value);
-      return !!esperado && kg >= 0 && kg < esperado * (RINDE_BAJO / 100) && form.motivo.value === COSECHA_COMPLETA;
-    };
-    // ¿Con estos kilos los cierres suman más de lo cosechado del cultivo?
-    const seExcede = () => {
-      const kg = aNumero(form.kg.value);
-      if (!(kg > 0)) return null;
-      const [k, n] = form.dataset.formCierre.split("|");
-      const con = new Map(cierresVigentes()).set(form.dataset.formCierre, { cultivo: k, generacion: Number(n), kg });
-      return cierresExcedidos(con, kgCosechados(seguimiento())).find((x) => claveArea(x.cultivo) === k) || null;
-    };
+    const kg = Number(nota.dataset.kg) || 0;
+    const rindioPoco = () => !!esperado && kg < esperado * (RINDE_BAJO / 100) && form.motivo.value === COSECHA_COMPLETA;
     const avisar = () => {
       poco.hidden = !rindioPoco();
       // «¿Cuándo se dio por perdida?» solo si no fue una cosecha completa.
       if (sePerdio) sePerdio.hidden = form.motivo.value === COSECHA_COMPLETA;
-      const kg = aNumero(form.kg.value);
       const partes = [];
-      if (esperado && kg >= 0) partes.push(`rindió el <b>${num((kg / esperado) * 100)}%</b> de lo esperado`);
+      if (esperado) partes.push(`rindió el <b>${num((kg / esperado) * 100)}%</b> de lo esperado`);
       const dia = (sePerdio && !sePerdio.hidden && form.perdida.value) || form.fecha.value;
       const faltaban = hasta && dia ? diasEntre(dia, hasta) : 0;
       if (faltaban > 7) {
@@ -708,11 +721,8 @@ function prepararCierres() {
           ? `<b class="texto-alerta">el plan esperaba cosecharla hasta el ${fechaCorta(hasta)}: faltaban ${faltaban} días.</b> Si hubo que levantarla antes, elegí por qué en «¿Cómo terminó?»`
           : `se terminó ${faltaban} días antes de lo previsto`);
       }
-      const deMas = seExcede();
-      if (deMas) {
-        partes.push(`<b class="texto-alerta">con esto las generaciones terminadas suman ${num(deMas.cerrados, 1)} kg y se cosecharon ${num(deMas.cosechados, 1)}</b>`);
-      }
-      nota.innerHTML = partes.length ? partes.join(" · ") : "Poné los kilos que dio en total, 0 si no se cosechó nada.";
+      nota.innerHTML = partes.join(" · ");
+      nota.hidden = !partes.length;
     };
     form.addEventListener("input", avisar);
     form.addEventListener("change", avisar);
@@ -724,8 +734,6 @@ function prepararCierres() {
       const x = generacionesAbiertas(leer(LS.generaciones, []) || [], cierresVigentes())
         .find((g) => g.clave === form.dataset.formCierre);
       if (!x) return;
-      const kg = form.kg.value.trim() === "" ? NaN : aNumero(form.kg.value);
-      if (!(kg >= 0)) return aviso("Poné los kilos que dio en total; 0 si no se cosechó nada.", true);
       if (!form.fecha.value || form.fecha.value > hoy()) return aviso("Revisá la fecha.", true);
       const perdida = sePerdio && !sePerdio.hidden ? form.perdida.value : "";
       if (perdida && perdida > form.fecha.value) {
@@ -734,13 +742,14 @@ function prepararCierres() {
       if (rindioPoco() && !form.causa.value) {
         return aviso("Dio bastante menos de lo esperado: elegí por qué. Si no se sabe, «No sé».", true);
       }
-      const deMas = seExcede();
-      if (deMas && !confirm(`Con estos kilos, lo terminado de ${x.cultivo} suma ${num(deMas.cerrados, 1)} kg y en la temporada se cosecharon ${
-        num(deMas.cosechados, 1)}.\nPuede que estén contados en otra generación, o que falte cargar cosechas.\n¿Guardar igual?`)) return;
+      if (!kg && form.motivo.value === COSECHA_COMPLETA
+        && !confirm(`No hay ninguna cosecha cargada de ${x.cultivo} G${x.generacion}. ¿Terminarla igual como cosecha completa?`)) return;
       const notas = form.observaciones.value.trim();
       guardarRegistro("cierres", {
         fecha: form.fecha.value, cultivo: x.cultivo, generacion: Number(generacion) || 1,
-        motivo: form.motivo.value, kg: Math.round(kg * 100) / 100, perdida,
+        motivo: form.motivo.value,
+        // Una foto para quien mire la planilla: el rinde no la lee.
+        kg, perdida,
         observaciones: rindioPoco() ? [MARCA_POCO + form.causa.value, notas].filter(Boolean).join(" · ") : notas, operador: leer(LS.nombre, ""),
       }, `${x.cultivo} G${x.generacion} terminada ✓`);
       cierreAbierto = "";

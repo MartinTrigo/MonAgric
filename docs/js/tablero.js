@@ -208,7 +208,7 @@ function cosechaPorCultivo(ventanas, cosechas, hoyISO, finISO) {
 
    `vencidos`: almácigos pasados de su fecha de trasplante
    ({cultivo, generacion, dias, objetivo}). `seg`: lo del servicio. */
-function datosParaRevisar({ etapas, vencidos = [], seg = null, ventanas = [], excedidos = [], hoyISO }) {
+function datosParaRevisar({ etapas, vencidos = [], seg = null, ventanas = [], sinCosechas = [], hoyISO }) {
   const senales = [];
   const marcadas = new Set();
   const enJuego = new Set(etapas.filter((e) => e.tipo === "siembra" && e.plan <= hoyISO)
@@ -238,11 +238,11 @@ function datosParaRevisar({ etapas, vencidos = [], seg = null, ventanas = [], ex
     senales.push({ ir: x.hoja, texto: `${x.cultivo}: hay un registro en ${x.hoja
       } con fecha ${fechaCorta(x.fecha)}, que todavía no llegó.` });
   });
-  // Los mismos kilos repartidos dos veces, o cosechas sin cargar (30/12).
-  excedidos.forEach((x) => {
-    senales.push({ ir: "cosechas", texto: `${x.cultivo}: las generaciones terminadas suman ${num(x.cerrados, 1)
-      } kg y se cosecharon ${num(x.cosechados, 1)}. O hay kilos contados dos veces o falta cargar cosechas. Reabrí la que esté mal y poné los suyos.` });
-    x.generaciones.forEach((n) => marcar(x.cultivo, n));
+  // Terminada como cosecha completa y sin un kilo en Cosechas (30/12).
+  sinCosechas.forEach((f) => {
+    senales.push({ ir: "cosechas", texto: `${f.cultivo} G${f.generacion}: figura con cosecha completa, terminada el ${
+      diaMes(f.fecha)}, y no hay cosechas hasta ese día que sean suyas. Si la fecha está mal, reabrila y volvé a terminarla; si no, falta cargar la cosecha. Mientras tanto no cuenta en el rinde.` });
+    marcar(f.cultivo, f.generacion);
   });
   // El plan dice que estas dos semanas hubo cosecha y no se cargó ninguna.
   if (seg) {
@@ -298,6 +298,9 @@ function datosDelTablero() {
                    dias: s.objetivo ? diasEntre(s.objetivo, hoyISO) : null }))
     .filter((s) => s.dias !== null && s.dias > REVISAR_DESDE.bandeja);
 
+  // Los kilos de cada generación terminada son los de Cosechas (30/12).
+  const rinde = rindeLogrado(ventanas, conKilosDeCosechas(cierresVigentes(), repartoDeHoy(gens, cierresVigentes())));
+
   return {
     hoyISO, desde, hasta, conSemanas: !!seg,
     ritmo: ritmoDelPlan(etapas, hoyISO),
@@ -309,8 +312,8 @@ function datosDelTablero() {
     porCultivo: cosechaPorCultivo(ventanas, cosechas, hoyISO, masDias(hasta, -1)),
     primeraCosecha: ventanas.map((v) => v.desde).sort()[0] || "",
     revisar: datosParaRevisar({ etapas, vencidos, seg, ventanas, hoyISO,
-      excedidos: cierresExcedidos(cierresVigentes(), kgCosechados(seg)) }),
-    rinde: rindeLogrado(ventanas, cierresVigentes()),
+      sinCosechas: rinde.filas.filter((f) => f.sinCosechas) }),
+    rinde,
     siembras: siembrasLogradas(gens, cierresVigentes(), (seg && seg.resiembras) || [], siembrasFallidas()),
     hayCierres: !!CFG?.cierres,
     // Dónde se plantó contra dónde lo decía el plan (07/12). Solo con un
@@ -580,7 +583,7 @@ function detalleRinde(d) {
   if (!filas.length) {
     return `<div class="reloj-panel">
       <p class="nota">Todavía no se terminó ninguna generación. Cuando un bancal se termina de cosechar,
-        se pierde o se levanta antes, se cierra en Cosechas diciendo cómo terminó y cuántos kilos dio.</p>
+        se pierde o se levanta antes, se cierra en Cosechas diciendo cómo terminó. Los kilos salen de las cosechas cargadas.</p>
       <button type="button" class="secundario chico" data-ir-seccion="cosechas" style="margin-bottom:8px">Terminar una generación</button>
     </div>`;
   }
@@ -596,7 +599,10 @@ function detalleRinde(d) {
   return `<div class="reloj-panel">
     <p class="nota">De cada generación terminada: la barra es lo que dio y la marca, lo que se esperaba de sus bancales.
       Una pérdida pesa según los días de bancal que alcanzó a usar: perder un bancal a punto de cosechar
-      cuesta más que perderlo recién plantado. Lo que se perdió en la bandeja va a «Siembras logradas».${
+      cuesta más que perderlo recién plantado. Lo que se perdió en la bandeja va a «Siembras logradas».
+      Los kilos son los de Cosechas.${filas.some((f) => f.repartido) ? ` Con «≈», una parte sale de cosechas que no dicen de qué
+      generación son: se repartió entre las que estaban en el campo. El total por cultivo no cambia; para afinarlo, corregí esas cosechas
+      y poneles el bancal o la generación.` : ""}${
       pctPlan !== null && Math.round(pctPlan) !== Math.round(d.rinde.pct ?? -1)
         ? ` Contra todo lo esperado, sin ponderar, da <b>${num(pctPlan)}%</b>${sinBancal ? ` (incluye ${plural(sinBancal, "generación que no llegó", "generaciones que no llegaron")} al bancal)` : ""}.` : ""}</p>
     ${porCultivo.length > 1 ? `<h3 class="subtitulo">Por cultivo, el que menos rindió primero</h3>
@@ -608,14 +614,14 @@ function detalleRinde(d) {
       <h3 class="subtitulo">Cada generación</h3>` : ""}
     ${filas.slice(0, TOPE).map((f) => `<div class="bala">
       <div class="bala-cab"><b>${esc(f.cultivo)} <span class="gen">G${f.generacion}</span></b>
-        <span>${num(f.kg)}${f.esperado ? ` de ${num(f.esperado)} kg · ${num(f.pct)}%` : " kg"}</span></div>
+        <span>${f.repartido ? "≈ " : ""}${f.sinCosechas ? "sin cosechas a su nombre" : `${num(f.kg)}${f.esperado ? ` de ${num(f.esperado)} kg · ${num(f.pct)}%` : " kg"}`}</span></div>
       <div class="bala-pista${f.motivo === COSECHA_COMPLETA ? "" : " perdida"}">
         <i style="width:${((f.kg / maximo) * 100).toFixed(1)}%"></i>
         ${f.esperado ? `<u style="left:${((f.esperado / maximo) * 100).toFixed(1)}%"></u>` : ""}
       </div>
       <div class="cuando">${esc(f.motivo.toLowerCase())}${f.causa ? ` · rindió poco: ${esc(f.causa.toLowerCase())}` : ""}${f.etapa !== "completa" ? ` · ${ETAPAS_PERDIDA[f.etapa]}` : ""}${
         f.esperado ? cuenta(f) : ""}${
-        f.bancales && f.etapa === "completa" ? ` · ${num(f.kg / f.bancales)} kg por bancal${f.esperado ? ` (esperaba ${num(f.esperado / f.bancales)})` : ""}` : ""}${
+        f.bancales && f.etapa === "completa" && !f.sinCosechas ? ` · ${num(f.kg / f.bancales)} kg por bancal${f.esperado ? ` (esperaba ${num(f.esperado / f.bancales)})` : ""}` : ""}${
         f.faltaban ? ` · ${f.faltaban} días antes de lo previsto` : ""}</div>
     </div>`).join("")}${tantosMas(filas, TOPE)}
     ${motivos.length ? `<h3 class="subtitulo">Lo que no fue cosecha completa</h3>

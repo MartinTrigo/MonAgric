@@ -246,9 +246,6 @@ varios se pisaban y ninguno miraba para adelante.
 - **Confianza del dato** ya no es un reloj: es un aviso que aparece si hay algo
   para revisar. **Siembras logradas** y **Lugar del plan** van plegados en
   «Para el balance de la temporada».
-- **Cierres con kilos de más** (`cierresExcedidos`): si lo terminado de un
-  cultivo suma más de lo cosechado, avisa al cerrar (no prohíbe) y en los datos
-  para revisar. El nabo de Tica tenía los mismos kilos en dos generaciones.
 - **Cosecha completa con menos del 70 %** (`RINDE_BAJO`): pide por qué. Se
   guarda en Observaciones con la marca «Rindió poco: », sin tocar el servicio;
   el motivo sigue siendo «Cosecha completa» para que pese entera en el rinde.
@@ -287,13 +284,19 @@ flor parecía un éxito en «Cosecha a hoy» y había rendido menos.
 
 - **Una generación se termina** en Cosechas → «Terminar una generación»
   (`js/cierres.js`): cómo terminó (cosecha completa, se fue en flor, plaga o
-  enfermedad, malezas, no germinó, clima, otro) y **los kilos que dio en
-  total**. Va a la hoja **Cierres**, una fila por generación (cultivo +
+  enfermedad, malezas, no germinó, clima, otro). Va a la hoja **Cierres**, una fila por generación (cultivo +
   número: las partes de una generación partida se cierran juntas). Reabrir
-  es borrar esa fila. **Los kilos vienen puestos solo si no hay duda**
-  (22/12, `kgPropuestos`): si los sin asignar pueden ser de varias
-  generaciones, el casillero va vacío y la nota dice cuáles.
-- **Rinde logrado** = kilos de los cierres ÷ kilos esperados de esos bancales
+  es borrar esa fila.
+- **Los kilos salen de Cosechas, nunca se escriben al terminar** (30/12, v147,
+  pedido de Martín). De memoria no coincidían: el nabo cerró con 256,5 kg y se
+  habían cosechado 129. No volver a poner ese casillero. `repartirCosechas`: la
+  cosecha con generación va entera a esa; la que no, a las que podían estar
+  dándola ese día (en el campo, sin terminar, en ese bancal, con la mitad de sus
+  días a cosecha o la más vieja). Si queda más de una, por superficie, y se
+  marca «≈» / «unos». El total por cultivo es siempre exacto. La columna Kg de
+  Cierres es una foto y el rinde no la lee. Una cosecha completa sin cosechas
+  a su nombre no cuenta como 0 %: va a los datos para revisar (`sinCosechas`).
+- **Rinde logrado** = esos kilos ÷ kilos esperados de esos bancales
   (`rindeLogrado`, sobre `ventanasDeCosecha`). **Desde el 20/11 el reloj es
   ponderado**: cada pérdida pesa los días de bancal que alcanzó a usar
   (desde que llegó al campo hasta «Se perdió», sobre el `ciclo` previsto).
@@ -318,8 +321,7 @@ flor parecía un éxito en «Cosecha a hoy» y había rendido menos.
 - **La cosecha puede decir de qué generación es** (columna «Generación» de
   Cosechas, optativa). La app la pone sola únicamente cuando ese cultivo
   tiene una sola generación abierta en el campo (`generacionEnCosecha`); si
-  no, queda sin asignar y se reparte al cerrar: el formulario de cierre
-  propone lo asignado más lo que queda sin asignar (`kgSinAsignar`).
+  no, queda sin asignar y la app la reparte (`repartirCosechas`).
 - **Lo que cambia al terminar**: sale de «Para trasplantar», su etapa sin
   hacer deja de contar en el Ritmo, `tramosDe` la corta en la fecha de cierre
   (libera el bancal en el mapa y en Stock por semana; lo previsto queda en

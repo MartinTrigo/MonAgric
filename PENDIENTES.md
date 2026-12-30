@@ -26,14 +26,17 @@ trasplantar); la cosechada es ahora G1 y las de marzo, G2 y G3.
 Albahaca: la siembra del 5/9 no germinó y se borró; la que se trasplanta ahora
 quedó con fecha estimada (13/11), así que no sirve para medir sus días en bandeja.
 
-App: **v146** (30/12, Plan → Fertilidad, en prueba). Se guarda solo
+App: **v147** (30/12, los kilos de una generación terminada salen de Cosechas y ya
+no se escriben; no toca el servicio). Falta en Tica: Lechuga G2 figura terminada el
+22/11 y la primera lechuga se cosechó el 27/11 (reabrirla y terminarla con la fecha
+buena), y ponerle bancal o generación a las cosechas viejas de Mix de hojas, que se
+reparten por estimación. Antes, **v146** (30/12, Plan → Fertilidad, en prueba). Se guarda solo
 en cada dispositivo (`monagric_fertilidad`). Falta: (1) guardarla en la planilla
 (`Code.gs` y Nueva versión, con Martín en la compu desde el 6/1); (2) anotar lo
 aplicado de verdad; (3) abrir MSU E-2934, MAPA y OSU EM 9235 y verificar las tablas, leídas en
 extractos; (4) extracción de albahaca y habas, que no tienen; (5) la composición real
 del compost y de los productos de Bioma. Antes, **v145** (30/12, el Inicio pasa de siete relojes a cuatro preguntas, y dos
-controles al terminar una generación; no toca el servicio). Falta corregir en Tica los cierres del nabo (G1 y G2 suman 256,5 kg y se cosecharon
-129) y del pak choi (30 contra 22,4). Lo que sigue de esa charla: el **Balance de
+controles al terminar una generación; no toca el servicio). Lo que sigue de esa charla: el **Balance de
 temporada** (diversidad por familia, suelo descubierto, trabajo). La guía de Ayuda
 todavía no muestra el Inicio nuevo. Antes, **v144** (26/12, dos sugerencias de Martín: Stock recuerda el formato y el
 peso de cada producto, y se puede corregir una tarea ya anotada). **Falta la
@@ -190,8 +193,7 @@ Primavera A 3). Copia en Cambios. El trasplante del Morrón G1 decía Verano B 9
    cosecha, cierre, plaga, malezas). Escribe el mismo `lugar_verificado`.
    Incluye **cerrar por bancal** (no solo la generación entera).
 3. **Rinde por bancal**: la cosecha guarda el bancal desde el 15/11.
-   Mostrar kg ÷ m² contra lo esperado, y que el cierre proponga los kilos
-   ya sumados (Martín no quiere escribirlos a mano).
+   Mostrar kg ÷ m² contra lo esperado.
 4. **Tira de días en Inicio**: una semana atrás y una adelante, hecho / viene
    / atrasado. Lo hecho sale del servicio, no de las últimas 15 filas.
    Pasarle un boceto a Martín antes de programar.

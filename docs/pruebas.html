@@ -1200,21 +1200,6 @@ almacenamiento del teléfono.</p>
          registrosDeFallo(sf, "Malezas", { id: "c1" }, true).length],
         [["cierres:", "registro_borrar:siembras", "registro_borrar:cierres"], true, -1, 2]);
 
-      const seg = { kg_sin_asignar: { "repollo bco": 200 }, kg_generacion: { "repollo bco|1": 30 } };
-      igual("kilos sin asignar: un cierre de 180 kg con 30 a su nombre se lleva 150 de los 200",
-        [kgSinAsignar("Repollo bco", seg, new Map()), kgSinAsignar("Repollo bco", seg, cierres),
-         kgAsignados("Repollo bco", 1, seg)], [200, 50, 30]);
-      const mixG = (n, enCampo) => ({ cultivo: "Mix de hojas", generacion: n, enCampo });
-      const mixAb = [mixG(1, "2026-10-07"), mixG(4, "2026-12-08"), mixG(5, "")];
-      const mixCi = new Map([["a", { cultivo: "Mix de hojas", generacion: 3, kg: 20 }],
-                             ["b", { cultivo: "Mix de hojas", generacion: 2, kg: 0 }],
-                             ["c", { cultivo: "Kale", generacion: 6, kg: 9 }]]);
-      igual("kilos de quién: cuentan las que están en el campo y las terminadas con kilos; no la bandeja, la de 0 kg ni otro cultivo",
-        otrasQueCosecharon(mixAb[0], mixAb, mixCi), [3, 4]);
-      igual("kilos propuestos: con varias generaciones, vacío; con una sola, todo; si no queda nada sin asignar, los suyos",
-        [kgPropuestos({ asignados: 1.5, sinAsignar: 95, otras: [3, 4] }), kgPropuestos({ asignados: 1.5, sinAsignar: 95, otras: [] }),
-         kgPropuestos({ asignados: 30, sinAsignar: 0, otras: [2] })], [0, 96.5, 30]);
-
       const dos = [g("a", 1, "2026-08-01", "2026-09-05", 1, hecha),
                    g("b", 2, "2026-09-01", "2026-10-06", 1, { sembrada: true, sembrada_el: "2026-09-01", trasplantada_el: "2026-10-10" })];
       igual("en marcha: las sembradas sin terminar, con desde cuándo están en el campo",
@@ -1343,23 +1328,39 @@ almacenamiento del teléfono.</p>
     {
       const c = (cultivo, generacion, kg, motivo = "Cosecha completa", observaciones = "") =>
         [claveGen(cultivo, generacion), { id: cultivo + generacion, fecha: "2026-12-01", cultivo, generacion, motivo, kg, observaciones }];
-      const nabo = new Map([c("Nabo Hakurei", 1, 129), c("Nabo Hakurei", 2, 127.5), c("Rabanito", 1, 99)]);
-      const seg = { kg_sin_asignar: { [claveArea("Nabo Hakurei")]: 124, [claveArea("Rabanito")]: 98.5 },
-                    kg_generacion: { [claveGen("Nabo Hakurei", 1)]: 1.5, [claveGen("Nabo Hakurei", 2)]: 3.5 } };
-      igual("cierres de más: el nabo cierra con 256,5 kg y se cosecharon 129; el rabanito está dentro del margen",
-        cierresExcedidos(nabo, kgCosechados(seg)).map((x) => [x.cultivo, x.cerrados, x.cosechados, x.generaciones]),
-        [["Nabo Hakurei", 256.5, 129, [1, 2]]]);
-      igual("cierres de más: sin datos del servicio no se compara", cierresExcedidos(nabo, kgCosechados(null)), []);
-      pendientes = [{ id: "q", tipo: "cosechas", datos: { cultivo: "Nabo Hakurei", kg: 127.5 } }];
-      igual("cierres de más: la cosecha que espera en la cola también cuenta",
-        cierresExcedidos(nabo, kgCosechados(seg)), []);
-      pendientes = [];
+      // Repollo bco: la G1 y la G2 en el campo; la G3 recién plantada.
+      const enTierra = (n, bancal, campo, camas = 1) => g("k" + n, n, "2026-07-01", campo, camas,
+        { bancales: String(bancal), sembrada: true, siembra_id: "k" + n, sembrada_el: "2026-07-01", trasplantada_el: campo,
+          lugar_real: [{ sector: "Verano", bancales: [bancal] }] });
+      const tr = tramosDe(enTierra(1, 1, "2026-07-20")), aCos = diasEntre(tr.campo, tr.inicioCosecha);
+      const dia = (n) => (n ? sumarDias("2026-07-20", n) : "2026-07-20");
+      const lista = [enTierra(1, 1, dia(0)), enTierra(2, 2, dia(5), 3), enTierra(3, 3, dia(aCos))];
+      const cos = (n, kg, mas = {}) => ({ cultivo: "Repollo bco", fecha: dia(n), kg, generacion: 0, ...mas });
+      const reparte = (filas, ci = new Map()) => {
+        const x = conGeneraciones(lista, () => repartirCosechas(filas, lista, ci));
+        return [1, 2, 3].map((n) => { const y = x.porGen.get(claveGen("Repollo bco", n)); return y ? [y.kg, y.repartido] : 0; }).concat(x.sueltos);
+      };
+      igual("kilos de cosechas: la que dice su generación va entera; la otra se reparte por superficie entre las que ya podían dar",
+        reparte([cos(aCos + 6, 10, { generacion: 1 }), cos(aCos + 6, 80)]), [[30, 20], [60, 60], 0, 0]);
+      igual("kilos de cosechas: con el bancal anotado no hay reparto",
+        reparte([cos(aCos + 6, 80, { sector: "Verano", bancales: [2] })]), [0, [80, 0], 0, 0]);
+      const ci = new Map([c("Repollo bco", 1, 999)]);
+      ci.get(claveGen("Repollo bco", 1)).fecha = dia(aCos + 2);
+      igual("kilos de cosechas: una terminada no recibe lo de después, y los kilos escritos en el cierre no cuentan",
+        [reparte([cos(aCos + 1, 40), cos(aCos + 6, 50)], ci),
+         [...conKilosDeCosechas(ci, repartirCosechas([], lista, ci)).values()][0].kg], [[[10, 10], [80, 30], 0, 0], 0]);
+      igual("kilos de cosechas: muy temprano es de la más vieja; antes de plantar o sin plan queda suelta",
+        [reparte([cos(6, 5)]), reparte([cos(-3, 7)])], [[[5, 0], 0, 0, 0], [0, 0, 0, 7]]);
       const vr = ["Nabo Hakurei|1", "Rabanito|1", "Mix|1", "Mix|2"].map((k) => ({ cultivo: k.split("|")[0], generacion: Number(k.split("|")[1]),
         camas: 1, kg: 100, dias: 14, ciclo: 60, enCampo: "2026-10-01", hasta: "2026-12-01" }));
       const rr = rindeLogrado(vr, new Map([c("Nabo Hakurei", 1, 129), c("Rabanito", 1, 70),
         c("Mix", 1, 10, "Cosecha completa", "Rindió poco: Malezas · mucho yuyo"), c("Mix", 2, 50)]));
       igual("rinde por cultivo: el que menos rindió va primero, con sus generaciones sumadas",
         rr.porCultivo.map((x) => [x.cultivo, x.pct]), [["Mix", 30], ["Rabanito", 70], ["Nabo Hakurei", 129]]);
+      const rs = rindeLogrado(vr, new Map([c("Rabanito", 1, 70), c("Nabo Hakurei", 1, 0), c("Mix", 1, 0, "Malezas")]));
+      igual("rinde: una cosecha completa sin cosechas cargadas no cuenta como 0 %; una pérdida sin kilos sí",
+        [rs.filas.filter((f) => f.sinCosechas).map((f) => f.cultivo), rs.porCultivo.map((x) => [x.cultivo, x.pct])],
+        [["Nabo Hakurei"], [["Mix", 0], ["Rabanito", 70]]]);
       igual("rindió poco: menos del 70 % pide la causa; la que no la tiene figura sin anotar",
         rr.rindieronPoco, [{ causa: "Malezas", generaciones: 1, faltaron: 90 }, { causa: "Sin anotar", generaciones: 1, faltaron: 50 }]);
 
