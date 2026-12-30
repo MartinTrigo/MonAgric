@@ -27,9 +27,7 @@ Albahaca: la siembra del 5/9 no germinó y se borró; la que se trasplanta ahora
 quedó con fecha estimada (13/11), así que no sirve para medir sus días en bandeja.
 
 App: **v145** (30/12, el Inicio pasa de siete relojes a cuatro preguntas, y dos
-controles al terminar una generación; no toca el servicio). **En la rama
-`claude/eloquent-lamport-jhvna9`, sin publicar: falta el OK de Martín.** Después:
-corregir en Tica los cierres del nabo (G1 y G2 suman 256,5 kg y se cosecharon
+controles al terminar una generación; no toca el servicio). Falta corregir en Tica los cierres del nabo (G1 y G2 suman 256,5 kg y se cosecharon
 129) y del pak choi (30 contra 22,4). Lo que sigue de esa charla: el **Balance de
 temporada** (diversidad por familia, suelo descubierto, trabajo) y **Plan →
 Fertilidad** (dosis por metro de bancal según extracción y rinde, con los
