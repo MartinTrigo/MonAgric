@@ -1366,6 +1366,14 @@ almacenamiento del teléfono.</p>
           const ya = new Map([[claveGen("Repollo bco", 2), { fecha: dia(aCos), motivo: "Cosecha completa" }]]);
           const r = conGeneraciones(l, () => repartirCosechas([cos(aCos - 1, 20)], l, ya)).porGen;
           return [1, 2].map((n) => (r.get(claveGen("Repollo bco", n)) || {}).kg); })(), [10, 10]);
+      const rep = (l) => { const r = repartoDelRinde(l.map(([cultivo, kg, esperado]) => ({ cultivo, kg, esperado, pct: kg / esperado * 100 })));
+        return r && [r.tipo, r.pocos, Math.round(r.parte), Math.round(r.sin)]; };
+      igual("reparto del rinde: dos cultivos juntan casi todo lo que faltó, y sin ellos los demás andan bien",
+        rep([["Pak choi", 22, 120], ["Mix", 97, 360], ["Nabo", 129, 216], ["Hakusai", 280, 288], ["Rabanito", 99, 72]]), ["pocos", ["Mix", "Pak choi"], 79, 88]);
+      igual("reparto del rinde: el mismo promedio con todos parecidos es parejo; con dos cultivos no se dice nada",
+        [rep([["A", 58, 100], ["B", 62, 100], ["C", 57, 100], ["D", 59, 100]])[0], rep([["A", 20, 100], ["B", 98, 100]])], ["parejo", null]);
+      igual("reparto del rinde: lo que faltó repartido entre muchos no es «unos pocos»",
+        rep([["A", 20, 100], ["B", 30, 100], ["C", 35, 100], ["D", 110, 100]])[0], "varios");
       const rs = rindeLogrado(vr, new Map([c("Rabanito", 1, 70), c("Nabo Hakurei", 1, 0), c("Mix", 1, 0, "Malezas")]));
       igual("rinde: una cosecha completa sin cosechas cargadas no cuenta como 0 %; una pérdida sin kilos sí",
         [rs.filas.filter((f) => f.sinCosechas).map((f) => f.cultivo), rs.porCultivo.map((x) => [x.cultivo, x.pct])],

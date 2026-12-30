@@ -256,6 +256,12 @@ varios se pisaban y ninguno miraba para adelante.
   la vieja «Rindió poco: » se sigue leyendo), sin tocar el servicio ni «¿Cómo
   terminó?». Las ya terminadas se completan con «Anotar», sin reabrirlas
   (`registro_editar` sobre Cierres: va la fila entera, el servicio la rearma).
+- **El reloj de adentro** (30/12, v149, pedido de Martín): en «¿Rinden los
+  bancales?», un punto por cultivo en su porcentaje (tamaño = kilos esperados).
+  Dice si todos andan igual o unos pocos mueven la aguja (`repartoDelRinde`:
+  pocos / parejo / varios; cortes en `REPARTO`, a ojo). Por cultivo y no por
+  generación: el kilo del cultivo es exacto, el de la generación puede ser un
+  reparto. Desde tres cultivos terminados.
 - **Los cortes de color (85 y 60) siguen siendo arbitrarios**: cambiarlos cuando
   haya una temporada entera contra la cual comparar.
 

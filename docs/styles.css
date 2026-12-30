@@ -2084,6 +2084,14 @@ h3.sub.stock-cat small { text-transform: none; letter-spacing: 0; font-weight: 6
 .reloj-pista { stroke: var(--linea); }
 .reloj.abierto .reloj-pista { stroke: var(--sage-light); }
 .reloj-arco { stroke: var(--tono); }
+/* El reloj de adentro: un punto por cultivo (v149). */
+.reloj-adentro { fill: none; stroke: var(--linea-fuerte); stroke-width: 1.2; }
+.reloj-punto { stroke: var(--blanco); stroke-width: 1.2; fill: var(--sage); }
+.reloj.abierto .reloj-punto { stroke: var(--sage-suave); }
+.reloj-punto.tono-ojo { fill: var(--amber); }
+.reloj-punto.tono-flojo { fill: var(--alerta); }
+.reloj b.con-puntos { font-size: 1.3rem; margin-top: -22px; }
+.reloj .reloj-detalle b { font-size: inherit; line-height: inherit; margin: 0; font-weight: 700; letter-spacing: 0; }
 .reloj b { font-size: 1.5rem; line-height: 1; margin-top: -27px; font-weight: 800; letter-spacing: -.5px; }
 .reloj b small { font-size: .82rem; font-weight: 700; letter-spacing: 0; }
 .reloj-titulo { font-size: .8rem; font-weight: 700; color: var(--sage-dark); margin-top: 9px; }

@@ -333,16 +333,32 @@ const tonoDeReloj = (pct) => (pct === null ? "sin" : pct >= 85 ? "bien" : pct >=
 /* Un reloj: medio círculo que se llena hasta el porcentaje, el valor en
    grande y abajo, en palabras, de qué está hecho. Es un botón: tocarlo abre
    el detalle. */
-function reloj(id, { pct, valor, titulo, detalle }) {
+/* El reloj de adentro: un punto por cultivo en su propio porcentaje, sobre un
+   arco más chico. El tamaño es cuánto pesa (los kilos que se esperaban) y el
+   color, el mismo corte que el reloj. Juntos: todos rinden parecido.
+   Desparramados: el número grande es un promedio de cosas muy distintas. Lo
+   que pasó del 100 % queda en la punta. */
+function relojDeAdentro(puntos) {
+  const mayor = Math.max(...puntos.map((x) => x.esperado));
+  return `<path class="reloj-adentro" d="M 27 62 A 33 33 0 0 1 93 62"/>`
+    + puntos.slice().sort((a, b) => b.esperado - a.esperado).map((x) => {
+      const angulo = Math.PI * (1 - Math.max(0, Math.min(100, x.pct)) / 100);
+      return `<circle class="reloj-punto tono-${tonoDeReloj(x.pct)}" cx="${(60 + 33 * Math.cos(angulo)).toFixed(1)}" cy="${
+        (62 - 33 * Math.sin(angulo)).toFixed(1)}" r="${Math.max(2.4, 5.4 * Math.sqrt(x.esperado / mayor)).toFixed(1)}"/>`;
+    }).join("");
+}
+const enLista = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} y ${l[l.length - 1]}` : l[0] || "");
+
+function reloj(id, { pct, valor, titulo, detalle, puntos = [] }) {
   const lleno = pct === null ? 0 : Math.max(0, Math.min(100, pct));
   const arco = "M 12 62 A 48 48 0 0 1 108 62";
   return `<button type="button" class="reloj tono-${tonoDeReloj(pct)}${relojAbierto === id ? " abierto" : ""}"
       data-reloj="${id}" aria-expanded="${relojAbierto === id}">
     <svg viewBox="0 0 120 70" aria-hidden="true">
       <path class="reloj-pista" d="${arco}" pathLength="100"/>
-      ${lleno > 0 ? `<path class="reloj-arco" d="${arco}" pathLength="100" stroke-dasharray="${lleno.toFixed(1)} 100"/>` : ""}
+      ${lleno > 0 ? `<path class="reloj-arco" d="${arco}" pathLength="100" stroke-dasharray="${lleno.toFixed(1)} 100"/>` : ""}${puntos.length ? relojDeAdentro(puntos) : ""}
     </svg>
-    <b>${valor}</b>
+    <b${puntos.length ? ' class="con-puntos"' : ""}>${valor}</b>
     <span class="reloj-titulo">${titulo}</span>
     <span class="reloj-detalle">${detalle}</span>
   </button>`;
@@ -354,6 +370,7 @@ const plural = (n, uno, muchos) => `${num(n)} ${n === 1 ? uno : muchos}`;
 
 function relojesDelTablero(d) {
   const { ritmo, serie, revisar, rinde } = d;
+  const repartido = repartoDelRinde(rinde.porCultivo);
   const h = serie.hoy;
   const tocaCosecha = h && h.plan >= 1;
   const pctCosecha = tocaCosecha ? (h.real / h.plan) * 100 : null;
@@ -376,11 +393,14 @@ function relojesDelTablero(d) {
         : (d.primeraCosecha ? `el plan empieza a cosechar el ${diaMes(d.primeraCosecha)}` : "el plan no tiene kilos cargados"),
     })}
     ${d.hayCierres ? reloj("rinde", {
-      pct: rinde.pct, titulo: "¿Rinden los bancales?",
+      pct: rinde.pct, titulo: "¿Rinden los bancales?", puntos: repartido ? rinde.porCultivo : [],
       valor: rinde.pct === null ? "—" : pctTexto(rinde.pct),
       detalle: rinde.pct === null ? (rinde.filas.length ? "lo terminado no llegó a ocupar bancal" : "todavía no se terminó ninguna generación")
         : `${num(rinde.kg)} de ${num(rinde.esperado)} kg de lo terminado${
-            rinde.porCultivo.length > 1 && rinde.porCultivo[0].pct < RINDE_BAJO
+            repartido ? ` · ${repartido.tipo === "pocos"
+              ? `<b>${esc(enLista(repartido.pocos))}</b> ${repartido.pocos.length > 1 ? "juntan" : "junta"} el ${num(repartido.parte)}% de lo que faltó`
+              : repartido.tipo === "parejo" ? "todos rinden parecido" : "muy distinto según el cultivo"}`
+            : rinde.porCultivo.length > 1 && rinde.porCultivo[0].pct < RINDE_BAJO
               ? ` · el más bajo: ${esc(rinde.porCultivo[0].cultivo)}, ${num(rinde.porCultivo[0].pct)}%` : ""}`,
     }) : ""}
     ${relojQueViene(d.viene)}
@@ -596,7 +616,17 @@ function detalleRinde(d) {
   const cuenta = (f) => f.etapa === "completa" ? ""
     : f.peso === 0 ? " · no llegó al bancal: no cuenta acá"
     : ` · usó ${num(f.usados)} de ${num(f.ciclo)} días de bancal: cuenta ${num(f.ponderado)} kg`;
-  return `<div class="reloj-panel">
+  const r = repartoDelRinde(porCultivo);
+  const reparto = !r ? "" : `<h3 class="subtitulo">¿Todos igual, o unos pocos?</h3>
+    <p class="nota">${r.tipo === "pocos"
+      ? `<b>Unos pocos mueven la aguja.</b> ${esc(enLista(r.pocos))} ${r.pocos.length > 1 ? "juntan" : "junta"} el ${num(r.parte)}% de los ${num(r.faltan)} kg que faltaron.
+        Los demás cultivos, juntos, rindieron el <b>${num(r.sin)}%</b>. Conviene mirar qué pasó en ${r.pocos.length > 1 ? "esos" : "ese"} antes que cambiar el manejo de toda la chacra.`
+      : r.tipo === "parejo"
+      ? `<b>Todos rinden parecido.</b> Cuando es parejo, la causa suele ser común: suelo, riego, clima, o un rinde esperado que está mal puesto en general.`
+      : `<b>Hay de todo.</b> Lo que faltó está repartido entre varios cultivos, sin uno o dos que lo expliquen.`}
+      Van del ${num(r.min)}% al ${num(r.max)}%. En el reloj, cada punto de adentro es un cultivo: más grande, más kilos se esperaban;
+      los que pasaron del 100% quedan en la punta.</p>`;
+  return `<div class="reloj-panel">${reparto}
     <p class="nota">De cada generación terminada: la barra es lo que dio y la marca, lo que se esperaba de sus bancales.
       Una pérdida pesa según los días de bancal que alcanzó a usar: perder un bancal a punto de cosechar
       cuesta más que perderlo recién plantado. Lo que se perdió en la bandeja va a «Siembras logradas».

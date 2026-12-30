@@ -26,7 +26,7 @@ trasplantar); la cosechada es ahora G1 y las de marzo, G2 y G3.
 Albahaca: la siembra del 5/9 no germinó y se borró; la que se trasplanta ahora
 quedó con fecha estimada (13/11), así que no sirve para medir sus días en bandeja.
 
-App: **v148** (30/12, al terminar se pregunta qué quedó en el campo y qué lo explica;
+App: **v149** (30/12, el reloj de adentro de «¿Rinden los bancales?»). Antes, **v148** (30/12, al terminar se pregunta qué quedó en el campo y qué lo explica;
 no toca el servicio). Falta en Tica: anotar las causas de las diez ya terminadas. Antes, **v147** (30/12, los kilos de una generación terminada salen de Cosechas y ya
 no se escriben; no toca el servicio). Falta en Tica: Lechuga G2 figura terminada el
 22/11 y la primera lechuga se cosechó el 27/11 (reabrirla y terminarla con la fecha

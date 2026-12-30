@@ -461,6 +461,36 @@ function rindeLogrado(ventanas, cierres) {
            motivos: Object.values(motivos).sort((a, b) => b.faltaron - a.faltaron) };
 }
 
+/* ¿Rinden todos igual, o unos pocos mueven la aguja? (30/12, v149, pedido de
+   Martín). El promedio no lo dice: 59 % puede ser todos en 59 o la mitad en 20
+   y la mitad en 100. Va por cultivo y no por generación, porque el total del
+   cultivo es exacto y el de cada generación a veces es un reparto.
+   - pocos: los menos cultivos posibles que juntan el 70 % de los kilos que
+     faltaron. `sin` es el rinde de los demás.
+   - tipo «pocos»: son la mitad o menos y sin ellos el rinde sube 15 puntos o
+     más. «parejo»: el desvío, pesado por lo esperado, es de 15 puntos o menos.
+     Si no, «varios». Los cortes son a ojo, como los de los colores.
+   Con menos de tres cultivos no hay reparto que mirar: null. */
+const REPARTO = { junta: 70, sube: 15, parejo: 15 };
+function repartoDelRinde(porCultivo) {
+  if (porCultivo.length < 3) return null;
+  const suma = (l, k) => l.reduce((a, x) => a + x[k], 0);
+  const kg = suma(porCultivo, "kg"), esperado = suma(porCultivo, "esperado"), pct = (kg / esperado) * 100;
+  const conFalta = porCultivo.map((x) => ({ ...x, falta: Math.max(0, x.esperado - x.kg) }))
+    .filter((x) => x.falta > 0).sort((a, b) => b.falta - a.falta);
+  const faltan = suma(conFalta, "falta");
+  const pocos = [];
+  while (pocos.length < conFalta.length && suma(pocos, "falta") < faltan * REPARTO.junta / 100) pocos.push(conFalta[pocos.length]);
+  const otroEsperado = esperado - suma(pocos, "esperado");
+  const sin = otroEsperado > 0 ? ((kg - suma(pocos, "kg")) / otroEsperado) * 100 : null;
+  const desvio = Math.sqrt(porCultivo.reduce((a, x) => a + x.esperado * (x.pct - pct) ** 2, 0) / esperado);
+  const tipo = desvio <= REPARTO.parejo ? "parejo"
+    : pocos.length && pocos.length <= porCultivo.length / 2 && sin !== null && sin - pct >= REPARTO.sube ? "pocos" : "varios";
+  return { tipo, pct, faltan, desvio, sin, pocos: pocos.map((x) => x.cultivo),
+           parte: faltan ? (suma(pocos, "falta") / faltan) * 100 : 0,
+           min: Math.min(...porCultivo.map((x) => x.pct)), max: Math.max(...porCultivo.map((x) => x.pct)) };
+}
+
 /* Siembras logradas (20/11): de las generaciones sembradas, cuántas llegaron
    al campo. Mide el manejo de las siembras y los almácigos, aparte del
    rinde de los bancales.
