@@ -271,10 +271,25 @@ const DIFERENCIA_VALLE = 4;         // °C que el valle está más frío que el 
 const UMBRAL_PUEDE_HELAR = 0 + DIFERENCIA_VALLE;      // ligera en el valle
 const UMBRAL_HELADA_FUERTE = -2 + DIFERENCIA_VALLE;   // fuerte: daña también lo que tolera las ligeras
 const PRONOSTICO_DURA_MS = 3 * 3600 * 1000;
+
+/* Varios pronósticos, no uno (31/12): el 30/12 hubo riesgo de helada y la app
+   no avisó. Tres modelos independientes —europeo, estadounidense y alemán— y,
+   de cada uno, cómo viene la noche. Si la mayoría da helada, es helada; si la
+   da uno solo, o la noche viene despejada y calma (las que más enfrían el
+   fondo del valle) con una mínima cerca del límite, es «posible».
+   SIN CALIBRAR: el margen, las nubes y el viento son criterio, no salen de
+   mediciones de acá. Los 4 °C se calcularon contra ERA5-Land, no contra estos
+   modelos. Se ajustan con mínimas medidas en el bancal. */
+const MODELOS_HELADA = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless"];
+const MARGEN_POSIBLE = 2;           // °C por encima del límite, si la noche viene para helar
+const NOCHE_NUBES_MAX = 40;         // %, promedio de la noche
+const NOCHE_VIENTO_MAX = 2;         // m/s, promedio de la noche
+const HORA_FIN_NOCHE = 10;          // desde esta hora, la helada de hoy ya pasó
 // Qué trae lo guardado: con la 2 (21/12) llegaron la lluvia y las nubes, con
-// la 3 el código del tiempo de cada día (para el dibujito). Lo
+// la 3 el código del tiempo de cada día (para el dibujito), con la 4 los
+// varios modelos para la helada. Lo
 // guardado con otra se pide de nuevo.
-const PRONOSTICO_VERSION = 3;
+const PRONOSTICO_VERSION = 4;
 
 // "-42,07" o "-42.07" → número redondeado a dos decimales. Vacío → null; fuera
 // de rango → false.
@@ -289,6 +304,44 @@ const ubicacionChacra = () => {
   return u || null;
 };
 
+/* Lo que dice cada modelo de cada noche: la mínima entre las 18 h del día
+   anterior y las 9 de la mañana, y el promedio de nubes y viento en esas
+   horas. Los nombres vienen con el modelo pegado (temperature_2m_gfs_seamless).
+   Devuelve { "2026-12-30": [{ modelo, min, nubes, viento }] }. */
+function nochesPorModelo(hourly) {
+  const h = hourly || {}, horas = h.time || [], res = {};
+  const promedio = (v) => (v.length ? v.reduce((a, x) => a + x, 0) / v.length : null);
+  MODELOS_HELADA.forEach((modelo) => {
+    const t = h[`temperature_2m_${modelo}`];
+    if (!t) return;
+    const noches = {};
+    horas.forEach((cuando, i) => {
+      const hora = Number(cuando.slice(11, 13)), dia = cuando.slice(0, 10);
+      if (t[i] == null || (hora >= HORA_FIN_NOCHE && hora < 18)) return;
+      const n = (noches[hora >= 18 ? sumarDias(dia, 1) : dia] ||= { t: [], nubes: [], viento: [], amanece: false });
+      n.t.push(t[i]);
+      if (hora >= 5 && hora < HORA_FIN_NOCHE) n.amanece = true;
+      const nubes = h[`cloud_cover_${modelo}`]?.[i], viento = h[`wind_speed_10m_${modelo}`]?.[i];
+      if (nubes != null) n.nubes.push(nubes);
+      if (viento != null) n.viento.push(viento);
+    });
+    // Una noche sin su madrugada (la última del pedido) no tiene mínima.
+    Object.entries(noches).filter(([, n]) => n.amanece).forEach(([dia, n]) => (res[dia] ||= []).push(
+      { modelo, min: Math.min(...n.t), nubes: promedio(n.nubes), viento: promedio(n.viento) }));
+  });
+  return res;
+}
+
+// Los modelos van en un pedido aparte: si falla, el pronóstico anda igual, con
+// uno solo, y la tarjeta lo dice.
+function pedirModelos(u) {
+  return fetch(`https://api.open-meteo.com/v1/forecast?latitude=${u.lat}&longitude=${u.lon}`
+    + "&hourly=temperature_2m,cloud_cover,wind_speed_10m&wind_speed_unit=ms"
+    + `&models=${MODELOS_HELADA.join(",")}&timezone=auto&forecast_days=7`)
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((d) => nochesPorModelo(d.hourly)).catch(() => ({}));
+}
+
 let pidiendoPronostico = false;
 let pronosticoFallo = 0;            // cuándo falló el último pedido: no insistir enseguida
 function traerPronostico() {
@@ -296,20 +349,22 @@ function traerPronostico() {
   if (!u || pidiendoPronostico || !navigator.onLine) return;
   const ya = leer(LS.pronostico, null);
   const mismaUbicacion = ya && ya.lat === u.lat && ya.lon === u.lon && ya.v === PRONOSTICO_VERSION;
-  if (mismaUbicacion && Date.now() - ya.pedido < PRONOSTICO_DURA_MS) return;
+  if (mismaUbicacion && Date.now() - ya.pedido
+      < (ya.dias.some((d) => d.modelos?.length) ? PRONOSTICO_DURA_MS : 30 * 60 * 1000)) return;
   if (Date.now() - pronosticoFallo < 10 * 60 * 1000) return;
   pidiendoPronostico = true;
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${u.lat}&longitude=${u.lon}`
     + "&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max,cloud_cover_mean,weather_code"
     + "&timezone=auto&forecast_days=7";
-  fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
+  Promise.all([fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(r.status))), pedirModelos(u)]).then(([d, noches]) => {
     const x = d.daily || {};
     const dias = (x.time || []).map((fecha, i) => ({
       fecha, min: x.temperature_2m_min[i], max: x.temperature_2m_max[i],
       lluvia: x.precipitation_sum?.[i] ?? null,            // mm
       prob: x.precipitation_probability_max?.[i] ?? null,  // %, la más alta del día
       nubes: x.cloud_cover_mean?.[i] ?? null,              // %, promedio del día
-      codigo: x.weather_code?.[i] ?? null }));             // código WMO del tiempo del día
+      codigo: x.weather_code?.[i] ?? null,
+      modelos: noches[fecha] || [] }));             // código WMO del tiempo del día
     if (!dias.length) throw new Error("sin días");
     escribir(LS.pronostico, { v: PRONOSTICO_VERSION, lat: u.lat, lon: u.lon, pedido: Date.now(), dias });
     redibujarConDatos("inicio");
@@ -317,25 +372,50 @@ function traerPronostico() {
     .finally(() => { pidiendoPronostico = false; });
 }
 
+/* ¿Hiela esa madrugada? "fuerte", "ligera", "posible" o "". El pronóstico
+   principal solo alcanza para avisar, como antes; los otros modelos suman
+   avisos, nunca los sacan. Se compara el grado entero, el que se ve en
+   pantalla: con 4,4 decía «4°» y no avisaba. */
+function riesgoDeHelada(d) {
+  const modelos = d.modelos || [];
+  const hasta = (t, umbral) => t != null && Math.round(t) <= umbral;
+  const mayoria = (umbral) => modelos.length > 1
+    && modelos.filter((m) => hasta(m.min, umbral)).length * 2 > modelos.length;
+  if (hasta(d.min, UMBRAL_HELADA_FUERTE) || mayoria(UMBRAL_HELADA_FUERTE)) return "fuerte";
+  if (hasta(d.min, UMBRAL_PUEDE_HELAR) || mayoria(UMBRAL_PUEDE_HELAR)) return "ligera";
+  if (modelos.some((m) => hasta(m.min, UMBRAL_PUEDE_HELAR))) return "posible";
+  const calma = modelos.some((m) => m.nubes != null && m.nubes <= NOCHE_NUBES_MAX
+    && m.viento != null && m.viento < NOCHE_VIENTO_MAX);
+  return calma && [d.min, ...modelos.map((m) => m.min)].some((t) => hasta(t, UMBRAL_PUEDE_HELAR + MARGEN_POSIBLE))
+    ? "posible" : "";
+}
+
+// La mínima más baja y la más alta que dan los pronósticos para ese día.
+function rangoDeMinimas(d) {
+  const v = [d.min, ...(d.modelos || []).map((m) => m.min)].filter((t) => t != null);
+  return { baja: Math.min(...v), alta: Math.max(...v) };
+}
+
 /* Los días que puede helar y qué hay a campo esos días. Cuenta lo que está en
    el bancal (de que va al campo hasta que termina, `tramosDe`) en un sector a
-   campo. Con helada ligera en el valle, lo sensible; con fuerte, también lo
-   que tolera las ligeras. Lo que resiste no se nombra. */
+   campo. Con helada ligera o posible, lo sensible; con fuerte, también lo que
+   tolera las ligeras. Lo que resiste no se nombra. Lo que no tiene ficha va
+   aparte (`sinDato`): callarlo parecía decir que aguanta. */
 function heladasDelPronostico(dias, gens = leer(LS.generaciones, []) || []) {
-  return dias.filter((d) => d.min != null && d.min <= UMBRAL_PUEDE_HELAR).map((d) => {
-    const tipo = d.min <= UMBRAL_HELADA_FUERTE ? "fuerte" : "ligera";
-    const expuestas = gens.filter((g) => {
+  const aguante = new Map(Object.entries(FICHAS?.fichas || {}).map(([c, f]) => [claveArea(c), f.helada || ""]));
+  return dias.map((d) => ({ ...d, tipo: riesgoDeHelada(d) })).filter((d) => d.tipo).map((d) => {
+    const aCampo = gens.filter((g) => {
       const t = tramosDe(g);
       if (!t?.campo || t.campo > d.fecha || (t.fin && t.fin < d.fecha)) return false;
       const sectoresDe = [...new Set(lugaresDe(g, gens).map((l) => l.sector))];
-      const aCampo = (sectoresDe.length ? sectoresDe : [g.sector]).some((s) => !bajoCubierta(s));
-      if (!aCampo) return false;
-      const aguanta = FICHAS?.fichas?.[g.cultivo]?.helada || "";
-      return aguanta === "sensible" || (tipo === "fuerte" && aguanta === "tolera");
+      return (sectoresDe.length ? sectoresDe : [g.sector]).some((s) => !bajoCubierta(s));
     });
     // Una generación partida se nombra una vez.
-    const nombres = [...new Set(expuestas.map((g) => `${g.cultivo} G${g.generacion}`))];
-    return { ...d, tipo, nombres };
+    const nombrar = (lista) => [...new Set(lista.map((g) => `${g.cultivo} G${g.generacion}`))];
+    const de = (g) => aguante.get(claveArea(g.cultivo)) || "";
+    return { ...d,
+      nombres: nombrar(aCampo.filter((g) => de(g) === "sensible" || (d.tipo === "fuerte" && de(g) === "tolera"))),
+      sinDato: nombrar(aCampo.filter((g) => !de(g))) };
   });
 }
 
@@ -376,7 +456,8 @@ function tarjetaPronostico() {
     return `<div class="tarjeta pronostico">
       <h2>Pronóstico</h2>
       <p class="nota">Cargá dónde está la chacra en Configuración → Heladas y acá
-      vas a ver la semana, con aviso si va a helar sobre algo plantado.</p>
+      vas a ver la semana, con aviso si va a helar sobre algo plantado.
+      <b>Sin la ubicación, la app no puede avisar heladas.</b></p>
     </div>`;
   }
   traerPronostico();
@@ -390,8 +471,8 @@ function tarjetaPronostico() {
   const dias = p.dias.filter((d) => d.fecha >= hoyIso);
   const riesgos = heladasDelPronostico(dias);
   const porFecha = new Map(riesgos.map((r) => [r.fecha, r]));
-  const TEXTO = { fuerte: "helada fuerte", ligera: "helada ligera" };
-  const conPlantas = riesgos.filter((r) => r.nombres.length);
+  const TEXTO = { fuerte: "helada fuerte", ligera: "helada", posible: "puede helar" };
+  const COPOS = { fuerte: "❄❄", ligera: "❄", posible: "❄?" };
   const hace = Math.round((Date.now() - p.pedido) / 3600000);
   const conLluvia = dias.some((d) => d.lluvia != null);
   const totalLluvia = dias.reduce((a, d) => a + (d.lluvia || 0), 0);
@@ -407,22 +488,55 @@ function tarjetaPronostico() {
         <span>${d.fecha === hoyIso ? "hoy" : diaSemana(d.fecha)}</span>
         ${tiempo ? `<em class="pron-cielo" aria-label="${esc(tiempo[1])}">${tiempo[0]}</em>` : ""}
         <b>${grados(d.min)}°</b><small>${grados(d.max)}°</small>
+        ${r ? `<i class="pron-helada" aria-label="${TEXTO[r.tipo]}">${COPOS[r.tipo]}</i>` : ""}
         ${conLluvia ? `<span class="pron-lluvia${lluvia ? "" : " seca"}">${lluvia ? `💧${esc(lluvia)}` : "—"}${
           lluvia && d.prob != null ? `<br>${d.prob} %` : ""}</span>` : ""}
-        ${r ? "<i>❄</i>" : ""}
       </div>`;
     }).join("")}</div>
     ${conLluvia ? `<p class="nota pron-total">En la semana: ${totalLluvia >= 0.5
       ? `<b>${num(totalLluvia, totalLluvia < 10 ? 1 : 0)} mm</b> de lluvia` : "sin lluvia"}.
       El porcentaje es la probabilidad de que llueva ese día.</p>` : ""}
-    ${conPlantas.length ? `<div class="aviso-heladas">${conPlantas.map((r) =>
-      `<b class="aviso-helada">❄ ${diaSemana(r.fecha)} ${diaMes(r.fecha)}, ${TEXTO[r.tipo]}
-        (pronóstico ${grados(r.min)} °C, en el valle unos ${grados(r.min - DIFERENCIA_VALLE)} °C):</b>
-       ${esc(r.nombres.join(", "))} ${r.nombres.length > 1 ? "están" : "está"} a campo.`).join("<br>")}
-       <br><small>Si se puede, cubrir con manta antiheladas. El pronóstico es de una grilla
-       de kilómetros; en el valle hace unos ${DIFERENCIA_VALLE} °C menos (comparado con la
-       estación de El Bolsón).</small></div>`
-      : riesgos.length ? `<p class="nota">❄ Puede helar ${riesgos.map((r) => diaSemana(r.fecha)).join(", ")}, pero no
-       hay nada sensible a campo esos días.</p>` : ""}
+    ${avisoDelPronostico(riesgos, hoyIso)}
+    ${dias.some((d) => d.modelos?.length) ? "" : `<p class="nota">Sin los otros modelos por ahora:
+      el riesgo de helada sale de un solo pronóstico.</p>`}
+    ${hace >= 12 ? `<p class="nota"><b class="alerta">Este pronóstico es de hace ${hace} h</b>: pudo
+      cambiar. Con señal se actualiza solo.</p>` : ""}
   </div>`;
+}
+
+/* Debajo de los días: la próxima madrugada con riesgo, destacada solo si hay
+   algo que perder (en otoño e invierno hiela casi a diario, y un cartel de
+   todos los días no lo lee nadie), y las demás en un renglón. */
+function avisoDelPronostico(riesgos, hoyIso, hora = new Date().getHours()) {
+  const vienen = riesgos.filter((r) => r.fecha > hoyIso || hora < HORA_FIN_NOCHE);
+  if (!vienen.length) return "";
+  const manana = sumarDias(hoyIso, 1);
+  const cuando = (r) => (r.fecha === hoyIso ? "Esta madrugada" : r.fecha === manana
+    ? "La próxima madrugada" : `${diaSemana(r.fecha)} ${diaMes(r.fecha)}`);
+  const QUE = { fuerte: "helada fuerte", ligera: "helada", posible: "puede helar" };
+  const minimas = (r) => {
+    const { baja, alta } = rangoDeMinimas(r);
+    const entre = (a, b) => (grados(a) === grados(b) ? `${grados(a)} °C` : `${grados(a)} a ${grados(b)} °C`);
+    return `pronóstico ${entre(baja, alta)}, en el valle unos ${entre(baja - DIFERENCIA_VALLE, alta - DIFERENCIA_VALLE)}`;
+  };
+  // Sin las fichas o sin el plan no se sabe qué hay: no decir que no hay nada.
+  const seSabe = !!FICHAS && leer(LS.generaciones, null) != null;
+  const importa = vienen.filter((r) => !seSabe || r.nombres.length || r.sinDato.length);
+  if (!importa.length) {
+    return `<p class="nota">❄ ${vienen.map((r) => `${diaSemana(r.fecha)}: ${QUE[r.tipo]}`).join(" · ")}.
+      Nada de lo que hay a campo en el plan es sensible a eso.</p>`;
+  }
+  const primera = importa[0];
+  const detalle = (r) => [
+    !seSabe ? "Todavía no bajó qué hay a campo: revisalo." : "",
+    r.nombres.length ? `<b>A campo:</b> ${esc(r.nombres.join(", "))}.` : "",
+    r.sinDato.length ? `No sé si aguanta: ${esc(r.sinDato.join(", "))}.` : ""].filter(Boolean).join(" ");
+  const otras = vienen.filter((r) => r !== primera);
+  return `<div class="aviso-heladas destacado${primera.tipo === "posible" ? " posible" : ""}">
+    <b class="aviso-helada">❄ ${cuando(primera)}: ${QUE[primera.tipo]}</b>
+    <small>(${minimas(primera)})</small><br>${detalle(primera)}
+    ${otras.length ? `<br><small>También: ${otras.map((r) => `${diaSemana(r.fecha)}, ${QUE[r.tipo]}${
+      r.nombres.length ? ` (${esc(r.nombres.join(", "))})` : ""}`).join(" · ")}.</small>` : ""}
+    <br><small>Si se puede, cubrir con manta antiheladas. En el valle hace unos ${DIFERENCIA_VALLE} °C
+    menos que en el pronóstico, y más todavía en noches despejadas y sin viento.</small></div>`;
 }

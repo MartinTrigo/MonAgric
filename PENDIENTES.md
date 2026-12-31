@@ -1,4 +1,4 @@
-# Dónde quedamos — 26 de diciembre de 2026
+# Dónde quedamos — 31 de diciembre de 2026
 
 Lo que sigue en **AMA Producción** y en el sistema en general (lo de AMA
 Economía está en `economia\PLAN.md`). Este archivo es corto a propósito: lo
@@ -26,7 +26,9 @@ trasplantar); la cosechada es ahora G1 y las de marzo, G2 y G3.
 Albahaca: la siembra del 5/9 no germinó y se borró; la que se trasplanta ahora
 quedó con fecha estimada (13/11), así que no sirve para medir sus días en bandeja.
 
-App: **v144** (26/12, dos sugerencias de Martín: Stock recuerda el formato y el
+App: **v145** (31/12, la helada sale de varios pronósticos y se ve más en Inicio;
+no toca el servicio). **Falta** verla con una respuesta real de Open-Meteo (se probó
+con respuestas simuladas) y calibrarla con mínimas medidas en el bancal. Antes, **v144** (26/12, dos sugerencias de Martín: Stock recuerda el formato y el
 peso de cada producto, y se puede corregir una tarea ya anotada). **Falta la
 Nueva versión de `Code.gs`** para corregir tareas ya enviadas (`cfg.tareas_editar`;
 hasta entonces el lápiz sale solo en las que no se enviaron). La misma versión

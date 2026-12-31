@@ -2482,7 +2482,16 @@ body.mapa-completo .aviso { z-index: 60; }
 .pron-dia span { color: var(--tenue); font-size: .72rem; }
 .pron-dia b { font-size: 1rem; }
 .pron-dia small { color: var(--tenue); }
-.pron-dia i { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .7rem; color: var(--helada-tx); }
+/* La helada, un símbolo más del día pero que se ve de lejos (31/12). */
+.pron-helada {
+  align-self: stretch; margin: 3px 3px 0; padding: 1px 0; border-radius: 7px; text-align: center;
+  font-style: normal; font-weight: 700; font-size: 1.05rem; line-height: 1.35;
+  background: var(--helada-tx); color: var(--helada-ligera);
+}
+.riesgo-posible .pron-helada { background: transparent; color: var(--helada-tx); box-shadow: inset 0 0 0 1.5px var(--helada-tx); }
+.aviso-heladas.destacado { border-left-width: 6px; border-left-color: var(--helada-tx); }
+.aviso-heladas.destacado > .aviso-helada { font-size: 1.05rem; }
+.aviso-heladas.posible { background: transparent; }
 .pron-dia.riesgo-ligera { background: var(--helada-ligera); outline: 1.5px solid var(--helada-fuerte); }
 .pron-dia.riesgo-fuerte { background: var(--helada-fuerte); }
 .pron-dia.riesgo-fuerte b, .pron-dia.riesgo-ligera b { color: var(--helada-tx); }

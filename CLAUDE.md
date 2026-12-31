@@ -551,6 +551,16 @@ La tanda 3 del análisis de Heirloom. Sin cambios en el servicio.
   en el pronóstico es helada ligera en el valle** (avisa por lo sensible) y
   **2 °C o menos, fuerte** (también lo que tolera las ligeras). El aviso
   muestra el pronóstico y la temperatura estimada en el valle.
+- **La helada sale de varios pronósticos** (31/12, v145; el 30/12 hubo riesgo
+  y la app no avisó): además del principal, ECMWF, GFS e ICON en un pedido
+  aparte (`pedirModelos`; si falla, queda uno solo y la tarjeta lo dice).
+  `riesgoDeHelada`: el principal o la mayoría de los modelos hasta 4 °C = ❄
+  (hasta 2 °C = ❄❄); uno solo, o hasta 6 °C con noche despejada y calma =
+  **❄?** «puede helar». Los modelos suman avisos, nunca los sacan. Se compara
+  el grado entero que se ve. **Sin calibrar**: falta comparar con mínimas
+  medidas en el bancal. El cartel destacado sale solo si hay algo sensible a
+  campo (hiela casi a diario buena parte del año). Martín no quiso, por ahora,
+  avisos fuera de la app (Telegram, correo).
 - **Lluvia y cielo** (v126): cada día trae un dibujito del tiempo
   (`tiempoDelDia`, por el código WMO de Open-Meteo: sol, nubes, llovizna,
   lluvia, chaparrones, nieve 🌨️, tormenta; nunca ❄, que es la helada), los

@@ -167,6 +167,27 @@ almacenamiento del teléfono.</p>
       [["2026-10-18", "fuerte", ["Lechuga G1"]],
        ["2026-10-25", "fuerte", ["Tomate G1", "Lechuga G1"]],
        ["2026-10-26", "ligera", ["Tomate G1"]]]);
+    // Varios modelos (31/12): suman avisos, nunca sacan el del principal.
+    const noche = (min, nubes = 90, viento = 5) => ({ min, nubes, viento });
+    igual("helada: el grado que se ve es el que avisa; mayoría, uno solo, noche calma y sin riesgo",
+      [{ min: 4.4 }, { min: 4, modelos: [noche(9), noche(9), noche(9)] },
+       { min: 7, modelos: [noche(4), noche(3), noche(8)] }, { min: 7, modelos: [noche(2), noche(1), noche(8)] },
+       { min: 7, modelos: [noche(4), noche(8), noche(8)] }, { min: 7, modelos: [noche(6, 10, 1), noche(8), noche(8)] },
+       { min: 6, modelos: [noche(6), noche(8), noche(8)] }, { min: 8, modelos: [noche(8, 0, 0), noche(9)] }].map(riesgoDeHelada),
+      ["ligera", "ligera", "ligera", "fuerte", "posible", "posible", "", ""]);
+    igual("helada: la noche va de las 18 a las 9 y es del día en que amanece",
+      nochesPorModelo({ time: ["2026-12-29T17:00", "2026-12-29T20:00", "2026-12-30T06:00", "2026-12-30T12:00", "2026-12-30T22:00"],
+        temperature_2m_gfs_seamless: [1, 9, 4, 0, 5], cloud_cover_gfs_seamless: [100, 20, 0, 100, 0],
+        wind_speed_10m_gfs_seamless: [9, 2, 1, 9, 0] }),
+      { "2026-12-30": [{ modelo: "gfs_seamless", min: 4, nubes: 10, viento: 1.5 }] });
+    igual("helada: el nombre en plural se reconoce y lo que no tiene ficha se dice",
+      heladasDelPronostico([{ fecha: "2026-10-25", min: 3 }],
+        [{ ...gens[0], cultivo: "tomates" }, { ...gens[0], id: "p", cultivo: "Poroto" }]).map((r) => [r.nombres, r.sinDato]),
+      [[["tomates G1"], ["Poroto G1"]]]);
+    igual("helada: a la tarde, la de hoy ya no se avisa",
+      [avisoDelPronostico([{ fecha: "2026-10-25", min: 3, tipo: "ligera", nombres: ["Tomate G1"], sinDato: [] }], "2026-10-25", 15),
+       /Esta madrugada/.test(avisoDelPronostico([{ fecha: "2026-10-25", min: 3, tipo: "ligera", nombres: ["Tomate G1"], sinDato: [] }], "2026-10-25", 5))],
+      ["", true]);
     igual("pronóstico: la ubicación, con coma o punto, a dos decimales",
       [leerUbicacion("-42,0712", "-71.5249"), leerUbicacion("", ""), leerUbicacion("-142", "10")],
       [{ lat: -42.07, lon: -71.52 }, null, false]);

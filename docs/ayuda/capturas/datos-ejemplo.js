@@ -123,11 +123,12 @@
   poner(LS.tareas, tareas);
   // Un pronóstico inventado desde hoy, con una helada: así no se le pide nada
   // a Open-Meteo (lo guardado es de esta ubicación y recién pedido).
-  poner(LS.pronostico, { v: 3, lat: -42, lon: -71.5, pedido: Date.now(), dias: [
+  poner(LS.pronostico, { v: 4, lat: -42, lon: -71.5, pedido: Date.now(), dias: [
     [9, 21, 0, 10, 10, 1], [3.5, 18, 0, 5, 30, 2], [1.5, 16, 0, 5, 20, 0], [6, 14, 12, 90, 90, 63],
     [7, 15, 4.5, 70, 80, 81], [8, 19, 0, 10, 60, 3], [10, 24, 0, 5, 10, 0],
   ].map(([min, max, lluvia, prob, nubes, codigo], i) => ({
-    fecha: i ? sumarDias(hoy(), i) : hoy(), min, max, lluvia, prob, nubes, codigo })) });
+    fecha: i ? sumarDias(hoy(), i) : hoy(), min, max, lluvia, prob, nubes, codigo,
+    modelos: [0, 1, -1].map((x) => ({ modelo: "ejemplo", min: min + x, nubes, viento: 3 })) })) });
 
   CFG = CFG_EJEMPLO;
   // El plan de cada cultivo sale de sumar sus generaciones, como en la app.
